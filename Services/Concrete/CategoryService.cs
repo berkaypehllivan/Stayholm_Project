@@ -1,32 +1,52 @@
-﻿using MYAcademy_StayholmProject.Dtos.CategoryDtos;
+﻿using AutoMapper;
+using Microsoft.Extensions.Options;
+using MongoDB.Driver;
+using MYAcademy_StayholmProject.Dtos.CategoryDtos;
+using MYAcademy_StayholmProject.Entities;
 using MYAcademy_StayholmProject.Services.Abstract;
+using MYAcademy_StayholmProject.Settings;
 
 namespace MYAcademy_StayholmProject.Services.Concrete;
 
 public class CategoryService : ICategoryService
 {
-    public Task CreateCategoryAsync(CreateCategoryDto categoryDto)
+    private readonly IMongoCollection<Category> _categoryCollection;
+    private readonly IMapper _mapper;
+
+    public CategoryService(IMapper mapper, IOptions<DatabaseSettings> databaseSettings)
     {
-        throw new NotImplementedException();
+        var mongoClient = new MongoClient(databaseSettings.Value.ConnectionString);
+        var mongoDatabase = mongoClient.GetDatabase(databaseSettings.Value.DatabaseName);
+        _categoryCollection = mongoDatabase.GetCollection<Category>(databaseSettings.Value.CategoryCollectionName);
+        _mapper = mapper;
     }
 
-    public Task DeleteCategoryAsync(string id)
+    public async Task CreateCategoryAsync(CreateCategoryDto createCategoryDto)
     {
-        throw new NotImplementedException();
+        var value = _mapper.Map<Category>(createCategoryDto);
+        await _categoryCollection.InsertOneAsync(value);
     }
 
-    public Task<List<ResultCategoryDto>> GetAllCategoriesAsync()
+    public async Task DeleteCategoryAsync(string id)
     {
-        throw new NotImplementedException();
+        await _categoryCollection.DeleteOneAsync(x => x.CategoryId == id);
     }
 
-    public Task<GetByIdCategoryDto> GetByIdCategoryAsync(string id)
+    public async Task<List<ResultCategoryDto>> GetAllCategoriesAsync()
     {
-        throw new NotImplementedException();
+        var values = await _categoryCollection.Find(x => true).ToListAsync();
+        return _mapper.Map<List<ResultCategoryDto>>(values);
     }
 
-    public Task UpdateCategoryAsync(UpdateCategoryDto categoryDto)
+    public async Task<GetByIdCategoryDto> GetByIdCategoryAsync(string id)
     {
-        throw new NotImplementedException();
+        var value = await _categoryCollection.Find(x => x.CategoryId == id).FirstOrDefaultAsync();
+        return _mapper.Map<GetByIdCategoryDto>(value);
+    }
+
+    public async Task UpdateCategoryAsync(UpdateCategoryDto updateCategoryDto)
+    {
+        var value = _mapper.Map<Category>(updateCategoryDto);
+        await _categoryCollection.FindOneAndReplaceAsync(x => x.CategoryId == updateCategoryDto.CategoryId, value);
     }
 }

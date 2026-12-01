@@ -1,0 +1,127 @@
+﻿    <script>
+            (() => {
+              "use strict";
+
+              /* Bildirim (toast) — diğer sayfalar da window.adminToast ile kullanabilir */
+              const toastEl = document.getElementById("toast");
+              let toastTimer;
+              window.adminToast = (message) => {
+                document.getElementById("toastText").textContent = message;
+                toastEl.classList.add("is-visible");
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => toastEl.classList.remove("is-visible"), 3000);
+              };
+
+              /* ── Sidebar ─────────────────────────────────────────────────────────
+                 Masaüstü: ikon moduna daralır (tercih localStorage'da saklanır)
+                 Mobil  : soldan açılan çekmece                                        */
+              const admin = document.getElementById("admin");
+              const sidebar = document.getElementById("sidebar");
+              const toggle = document.getElementById("sidebarToggle");
+              const backdrop = document.getElementById("sidebarBackdrop");
+              const groups = [...document.querySelectorAll(".nav-group")];
+              const COLLAPSE_KEY = "nordbo.sidebar.collapsed";
+              const mobileQuery = window.matchMedia("(max-width: 992px)");
+              const isMobile = () => mobileQuery.matches;
+              const store = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+                              set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+              const setDrawer = (open) => {
+                sidebar.classList.toggle("is-open", open);
+                backdrop.classList.toggle("is-visible", open);
+                document.body.classList.toggle("is-locked", open);
+                toggle.setAttribute("aria-expanded", String(open));
+                toggle.setAttribute("aria-label", open ? "Menüyü kapat" : "Menüyü aç");
+              };
+
+              let groupStates = null;   // daraltmadan önceki grup açık/kapalı durumları
+              const setCollapsed = (collapsed, persist = true) => {
+                admin.classList.toggle("is-collapsed", collapsed);
+                toggle.setAttribute("aria-expanded", String(!collapsed));
+                toggle.setAttribute("aria-label", collapsed ? "Menüyü genişlet" : "Menüyü daralt");
+                // Daraltılmışken tüm ikonlar görünsün diye gruplar açılır, genişletilince eski hâline döner
+                if (collapsed) { groupStates = groups.map((g) => g.open); groups.forEach((g) => { g.open = true; }); }
+                else if (groupStates) { groups.forEach((g, i) => { g.open = groupStates[i]; }); groupStates = null; }
+                if (persist) store.set(COLLAPSE_KEY, collapsed ? "1" : "0");
+                hideTooltip();
+              };
+              const isCollapsed = () => admin.classList.contains("is-collapsed");
+
+              toggle.addEventListener("click", () => {
+                if (isMobile()) setDrawer(!sidebar.classList.contains("is-open"));
+                else setCollapsed(!isCollapsed());
+              });
+              backdrop.addEventListener("click", () => setDrawer(false));
+              mobileQuery.addEventListener("change", () => {
+                setDrawer(false);
+                toggle.setAttribute("aria-expanded", String(isMobile() ? false : !isCollapsed()));
+              });
+
+              /* Grup açık/kapalı durumunu hatırla (daraltılmış moddayken kaydetme) */
+              groups.forEach((group, i) => {
+                const key = `nordbo.nav.${i}`;
+                if (store.get(key) === "0") group.open = false;
+                group.addEventListener("toggle", () => { if (!isCollapsed()) store.set(key, group.open ? "1" : "0"); });
+              });
+
+              /* Daraltılmış modda menü adını ipucu olarak göster */
+              const tooltip = document.getElementById("navTooltip");
+              function showTooltip(link) {
+                const label = link.querySelector("span:not(.nav-badge)").textContent;
+                const badge = link.querySelector(".nav-badge");
+                tooltip.textContent = badge ? `${label} · ${badge.textContent}` : label;
+                const r = link.getBoundingClientRect();
+                tooltip.style.left = `${r.right + 12}px`;
+                tooltip.style.top = `${r.top + r.height / 2}px`;
+                tooltip.hidden = false;
+                requestAnimationFrame(() => tooltip.classList.add("is-visible"));
+              }
+              function hideTooltip() { tooltip.classList.remove("is-visible"); tooltip.hidden = true; }
+              sidebar.addEventListener("mouseover", (e) => { const l = e.target.closest(".nav-link"); if (l && isCollapsed() && !isMobile()) showTooltip(l); });
+              sidebar.addEventListener("mouseout", (e) => { if (e.target.closest(".nav-link")) hideTooltip(); });
+              sidebar.addEventListener("focusin", (e) => { const l = e.target.closest(".nav-link"); if (l && isCollapsed() && !isMobile()) showTooltip(l); });
+              sidebar.addEventListener("focusout", hideTooltip);
+              sidebar.querySelector(".sidebar__nav").addEventListener("scroll", hideTooltip);
+
+              /* Başlangıç durumu: kayıtlı tercih yoksa genişletilmiş */
+              setCollapsed(store.get(COLLAPSE_KEY) === "1", false);
+
+              /* Açılır menüler (bildirim, profil) */
+              const closeDropdowns = (except) => document.querySelectorAll("[data-dropdown].is-open").forEach((d) => {
+                if (d === except) return;
+                d.classList.remove("is-open");
+                d.querySelector("[data-dropdown-toggle]").setAttribute("aria-expanded", "false");
+              });
+              document.addEventListener("click", (e) => {
+                const btn = e.target.closest("[data-dropdown-toggle]");
+                if (btn) {
+                  const dd = btn.closest("[data-dropdown]");
+                  const open = !dd.classList.contains("is-open");
+                  closeDropdowns(dd);
+                  dd.classList.toggle("is-open", open);
+                  btn.setAttribute("aria-expanded", String(open));
+                  return;
+                }
+                if (!e.target.closest(".dropdown__panel")) closeDropdowns();
+                const t = e.target.closest("[data-toast]");
+                if (t) window.adminToast(t.dataset.toast);
+              });
+
+              /* Klavye: Esc kapatır, "/" global aramaya odaklar */
+              document.addEventListener("keydown", (e) => {
+                if (e.key === "Escape") { closeDropdowns(); setDrawer(false); }
+                const typing = /input|textarea|select/i.test(document.activeElement.tagName);
+                if (e.key === "[" && !typing && !isMobile() && !document.querySelector("dialog[open]")) setCollapsed(!isCollapsed());
+                if (e.key === "/" && !typing && !document.querySelector("dialog[open]")) {
+                  e.preventDefault();
+                  document.getElementById("globalSearch").focus();
+                }
+              });
+
+              /* Stockholm saati (navbar) */
+              const clock = document.getElementById("stockholmClock");
+              const tick = () => { clock.textContent = new Intl.DateTimeFormat("sv-SE", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Stockholm" }).format(new Date()); };
+              tick();
+              setInterval(tick, 30000);
+            })();
+    </script>

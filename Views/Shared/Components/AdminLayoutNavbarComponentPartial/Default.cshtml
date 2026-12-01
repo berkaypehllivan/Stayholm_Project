@@ -1,0 +1,70 @@
+﻿        <header class="navbar admin__navbar">
+            <a href="#" class="navbar__brand" aria-label="Nordbo Admin ana sayfa">
+                <svg class="brand-logo" viewBox="0 0 36 36" aria-hidden="true">
+                    <rect width="36" height="36" rx="10" fill="#0B5CAD" />
+                    <rect x="11" y="0" width="5" height="36" fill="#FFCD00" />
+                    <rect x="0" y="15.5" width="36" height="5" fill="#FFCD00" />
+                    <path d="M21 13.5l5-4 5 4v0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span class="brand-text"><b>Nordbo</b><small>Yönetim Paneli</small></span>
+            </a>
+
+            <div class="navbar__body">
+                <!-- Masaüstünde sidebar'ı daraltır/genişletir, mobilde çekmece olarak açar -->
+                <button type="button" class="icon-btn navbar__menu-btn" id="sidebarToggle" aria-label="Menüyü daralt" aria-controls="sidebar" aria-expanded="true" title="Menüyü daralt / genişlet ( [ )">
+                    <svg class="icon"><use href="#i-sidebar" /></svg>
+                </button>
+
+                <form class="navbar__search" role="search" action="#" onsubmit="return false">
+                    <label for="globalSearch" class="sr-only">Panelde ara</label>
+                    <svg class="icon icon-sm"><use href="#i-search" /></svg>
+                    <input type="search" id="globalSearch" name="q" placeholder="İlan, rezervasyon, misafir veya ev sahibi ara…" autocomplete="off">
+                    <kbd>/</kbd>
+                </form>
+
+                <div class="navbar__actions">
+                    <span class="navbar__chip navbar__chip--clock" title="İsveç saati">
+                        <svg class="icon icon-sm"><use href="#i-clock" /></svg>
+                        <span>Stockholm <b id="stockholmClock">--:--</b></span>
+                    </span>
+                    <span class="navbar__chip" title="Platform para birimi">
+                        <svg class="flag" viewBox="0 0 16 10" aria-hidden="true"><use href="#flag-se" /></svg>
+                        SEK <small>· moms %12</small>
+                    </span>
+
+                    <button type="button" class="icon-btn" aria-label="Yardım merkezi" data-toast="Yardım merkezi yakında eklenecek.">
+                        <svg class="icon"><use href="#i-help" /></svg>
+                    </button>
+
+                    <div class="dropdown" data-dropdown>
+                        <button type="button" class="icon-btn" aria-label="Bildirimler (3 yeni)" aria-haspopup="true" aria-expanded="false" data-dropdown-toggle>
+                            <svg class="icon"><use href="#i-bell" /></svg>
+                            <span class="icon-btn__dot" aria-hidden="true"></span>
+                        </button>
+                        <div class="dropdown__panel" style="width:320px">
+                            <div class="dropdown__head">Bildirimler <a href="#">Tümünü gör</a></div>
+                            <a href="#" class="notif"><span class="notif__icon"><svg class="icon icon-sm"><use href="#i-shield" /></svg></span><span><b>4 ev sahibi BankID doğrulaması bekliyor</b><small>12 dakika önce</small></span></a>
+                            <a href="#" class="notif"><span class="notif__icon"><svg class="icon icon-sm"><use href="#i-home" /></svg></span><span><b>Yeni ilan: Åre'de fjällstuga</b><small>1 saat önce · onay bekliyor</small></span></a>
+                            <a href="#" class="notif"><span class="notif__icon"><svg class="icon icon-sm"><use href="#i-undo" /></svg></span><span><b>2 iade talebi incelenmeli</b><small>Bugün 09:14</small></span></a>
+                        </div>
+                    </div>
+
+                    <span class="navbar__divider" aria-hidden="true"></span>
+
+                    <div class="dropdown" data-dropdown>
+                        <button type="button" class="user-btn" aria-haspopup="true" aria-expanded="false" data-dropdown-toggle>
+                            <span class="avatar" aria-hidden="true">EL</span>
+                            <span class="user-btn__text"><b>Elin Lindberg</b><small>Süper Yönetici</small></span>
+                            <svg class="icon icon-sm"><use href="#i-chevron-down" /></svg>
+                        </button>
+                        <div class="dropdown__panel">
+                            <a href="#" class="dropdown__item"><svg class="icon icon-sm"><use href="#i-user" /></svg>Profilim</a>
+                            <a href="#" class="dropdown__item"><svg class="icon icon-sm"><use href="#i-settings" /></svg>Hesap ayarları</a>
+                            <div class="dropdown__sep"></div>
+                            <!-- Razor: <form asp-controller="Account" asp-action="Logout" method="post"> -->
+                            <a href="#" class="dropdown__item dropdown__item--danger"><svg class="icon icon-sm"><use href="#i-logout" /></svg>Çıkış yap</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
