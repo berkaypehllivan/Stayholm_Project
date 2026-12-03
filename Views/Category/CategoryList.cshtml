@@ -1,0 +1,299 @@
+﻿@model List<MYAcademy_StayholmProject.Dtos.CategoryDtos.ResultCategoryDto>
+@{
+    ViewData["Title"] = "Kategoriler";
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+
+    var items = Model ?? new List<MYAcademy_StayholmProject.Dtos.CategoryDtos.ResultCategoryDto>();
+    var total = items.Count;
+    var activeCount = items.Count(x => x.IsActive);
+    var passiveCount = total - activeCount;
+    var activeRate = total == 0 ? 0 : (int)Math.Round(activeCount * 100.0 / total);
+
+    var successMessage = TempData["Success"] as string;
+    var errorMessage = TempData["Error"] as string;
+}
+
+@functions {
+    // Create sayfasındaki ikon listesiyle aynı: ikon değeri → (etiket, renk tonu)
+    static readonly Dictionary<string, (string Label, string Tone)> IconMeta = new()
+    {
+        ["c-stuga"]      = ("Kır Evi", "forest"),
+        ["c-fjallstuga"] = ("Dağ Kulübesi", "fjall"),
+        ["c-skargard"]   = ("Takımada", "sea"),
+        ["c-lagenhet"]   = ("Daire", "city"),
+        ["c-herrgard"]   = ("Malikâne", "manor"),
+        ["c-glaskupol"]  = ("Cam Kubbe", "aurora"),
+        ["c-tradhus"]    = ("Ağaç Ev", "tree"),
+        ["c-husbat"]     = ("Tekne Ev", "canal"),
+        ["c-torp"]       = ("Köy Evi", "falu"),
+        ["c-fyr"]        = ("Deniz Feneri", "light")
+    };
+
+    static (string Label, string Tone) Meta(string icon) =>
+        !string.IsNullOrWhiteSpace(icon) && IconMeta.TryGetValue(icon, out var m) ? m : ("Özel ikon", "city");
+
+    // Listede olmayan / boş ikon değerinde genel etiket ikonu gösterilir
+    static string IconId(string icon) =>
+        !string.IsNullOrWhiteSpace(icon) && IconMeta.ContainsKey(icon) ? icon : "i-tag";
+
+    static string ShortId(string id) =>
+        string.IsNullOrEmpty(id) ? "—" : (id.Length > 8 ? "…" + id[^6..] : id);
+}
+
+@await Component.InvokeAsync("_CategoryListStyleComponentPartial")
+
+<main class="admin__main" id="main">
+    <div class="container">
+
+        <!-- Sayfa başlığı -->
+        <section class="page-header">
+            <div>
+                <ol class="breadcrumb">
+                    <li><a href="#">Gösterge Paneli</a></li>
+                    <li><a href="#">İlan Yönetimi</a></li>
+                    <li><span aria-current="page">Kategoriler</span></li>
+                </ol>
+                <h1 class="page-title">Kategoriler <span class="count-pill">@total</span></h1>
+                <p class="page-subtitle">İsveç'e özgü konaklama türlerini yönetin. Aktif kategoriler misafir sitesindeki filtrelerde ve ilan oluşturma adımında kullanılır.</p>
+            </div>
+            <div class="page-actions">
+                @if (total > 0)
+                {
+                    <button type="button" class="btn btn--secondary" id="exportBtn">
+                        <svg class="icon icon-sm"><use href="#i-download" /></svg>Dışa Aktar
+                    </button>
+                }
+                <a asp-action="CreateCategory" class="btn btn--primary">
+                    <svg class="icon icon-sm"><use href="#i-plus" /></svg>Yeni Kategori
+                </a>
+            </div>
+        </section>
+
+        <!-- Özet kartları -->
+        <section class="stats" aria-label="Kategori özeti">
+            <article class="stat">
+                <span class="stat__icon stat__icon--blue"><svg class="icon"><use href="#i-layers" /></svg></span>
+                <div><p class="stat__label">Toplam Kategori</p><p class="stat__value">@total</p></div>
+            </article>
+            <article class="stat">
+                <span class="stat__icon stat__icon--green"><svg class="icon"><use href="#i-check-circle" /></svg></span>
+                <div><p class="stat__label">Aktif Kategori</p><p class="stat__value">@activeCount<small>/ @total</small></p></div>
+            </article>
+            <article class="stat">
+                <span class="stat__icon stat__icon--gray"><svg class="icon"><use href="#i-x" /></svg></span>
+                <div><p class="stat__label">Pasif Kategori</p><p class="stat__value">@passiveCount</p></div>
+            </article>
+            <article class="stat">
+                <span class="stat__icon stat__icon--yellow"><svg class="icon"><use href="#i-chart" /></svg></span>
+                <div>
+                    <p class="stat__label">Aktiflik Oranı</p>
+                    <p class="stat__value">%@activeRate</p>
+                    <div class="stat__bar" aria-hidden="true"><span style="width:@(activeRate)%"></span></div>
+                </div>
+            </article>
+        </section>
+
+        <section class="card" aria-labelledby="listTitle">
+            <div class="card__header">
+                <div>
+                    <h2 class="card__title" id="listTitle">Kategori Listesi</h2>
+                    <p class="card__header-meta">Düzenlemek için kalem, silmek için çöp kutusu ikonunu kullanın.</p>
+                </div>
+            </div>
+
+            @if (total == 0)
+            {
+                <!-- Hiç kategori yok -->
+                <div class="empty-state" style="border-top:1px solid var(--c-border)">
+                    <span class="empty-state__icon"><svg class="icon"><use href="#i-tag" /></svg></span>
+                    <h3>Henüz kategori eklenmemiş</h3>
+                    <p>İlk konaklama türünü ekleyin; ev sahipleri ilan oluştururken bu kategorilerden seçim yapacak.</p>
+                    <a asp-action="CreateCategory" class="btn btn--primary" style="margin-top:6px">
+                        <svg class="icon icon-sm"><use href="#i-plus" /></svg>İlk Kategoriyi Ekle
+                    </a>
+                </div>
+            }
+            else
+            {
+                <!-- Filtreler -->
+                <div class="list-toolbar" role="search">
+                    <div class="table-toolbar__search">
+                        <label for="filterSearch" class="sr-only">Kategorilerde ara</label>
+                        <svg class="icon icon-sm"><use href="#i-search" /></svg>
+                        <input type="search" class="input" id="filterSearch" placeholder="Kategori adı veya ikon ara" autocomplete="off">
+                    </div>
+
+                    <div class="segmented" role="radiogroup" aria-label="Durum filtresi">
+                        <label><input type="radio" name="statusFilter" value="" checked><span>Tümü <b>@total</b></span></label>
+                        <label><input type="radio" name="statusFilter" value="active"><span>Aktif <b>@activeCount</b></span></label>
+                        <label><input type="radio" name="statusFilter" value="passive"><span>Pasif <b>@passiveCount</b></span></label>
+                    </div>
+
+                    <label for="sortSelect" class="sr-only">Sırala</label>
+                    <select class="select" id="sortSelect" style="width:auto;min-width:170px">
+                        <option value="default">Varsayılan sıra</option>
+                        <option value="az">Ada göre (A → Z)</option>
+                        <option value="za">Ada göre (Z → A)</option>
+                        <option value="active">Önce aktifler</option>
+                        <option value="passive">Önce pasifler</option>
+                    </select>
+
+                    <div class="view-switch" role="group" aria-label="Görünüm">
+                        <button type="button" data-view="table" aria-pressed="true" title="Tablo görünümü"><svg class="icon icon-sm"><use href="#i-menu" /></svg></button>
+                        <button type="button" data-view="grid" aria-pressed="false" title="Kart görünümü"><svg class="icon icon-sm"><use href="#i-dashboard" /></svg></button>
+                    </div>
+                </div>
+
+                <p class="list-meta" id="listMeta"><b>@total</b> kategori gösteriliyor</p>
+
+                <!-- Tablo görünümü -->
+                <div class="table-wrap" id="tableView">
+                    <table class="table cat-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">#</th>
+                                <th scope="col">Kategori</th>
+                                <th scope="col">İkon Kodu</th>
+                                <th scope="col">Durum</th>
+                                <th scope="col">Kayıt Id</th>
+                                <th scope="col" class="text-right">İşlemler</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody">
+                            @{ var i = 0; }
+                            @foreach (var c in items)
+                            {
+                                i++;
+                                var meta = Meta(c.CategoryIcon);
+                                <tr class="@(c.IsActive ? "" : "is-passive")" data-item data-index="@i" data-id="@c.CategoryId" data-name="@c.CategoryName" data-icon="@c.CategoryIcon" data-label="@meta.Label" data-status="@(c.IsActive ? "active" : "passive")">
+                                    <td><span class="row-index">@i.ToString("00")</span></td>
+                                    <td>
+                                        <div class="category">
+                                            <span class="category__icon tone-@meta.Tone"><svg class="icon"><use href="#@IconId(c.CategoryIcon)" /></svg></span>
+                                            <div>
+                                                <span class="category__name">@c.CategoryName</span>
+                                                <span class="category__sv">@meta.Label</span>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td><code class="slug">@(string.IsNullOrWhiteSpace(c.CategoryIcon) ? "—" : c.CategoryIcon)</code></td>
+                                    <td>
+                                        @if (c.IsActive)
+                                        {
+                                            <span class="badge badge--dot badge--success">Aktif</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge badge--dot badge--neutral">Pasif</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <button type="button" class="id-chip" data-copy="@c.CategoryId" title="Id'yi kopyala">
+                                            @ShortId(c.CategoryId)<svg class="icon icon-xs"><use href="#i-layers" /></svg>
+                                        </button>
+                                    </td>
+                                    <td class="text-right">
+                                        <div class="row-actions">
+                                            <a asp-action="UpdateCategory" asp-route-id="@c.CategoryId" class="action-btn" aria-label="@c.CategoryName düzenle" title="Düzenle">
+                                                <svg class="icon icon-sm"><use href="#i-edit" /></svg>
+                                            </a>
+                                            <button type="button" class="action-btn action-btn--danger" data-delete data-id="@c.CategoryId" data-name="@c.CategoryName" aria-label="@c.CategoryName sil" title="Sil">
+                                                <svg class="icon icon-sm"><use href="#i-trash" /></svg>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                            <tr class="table-empty" id="tableEmpty" hidden>
+                                <td colspan="6"><b>Kategori bulunamadı</b>Arama veya filtre kriterlerini değiştirerek tekrar deneyin.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Kart görünümü -->
+                <div class="cat-grid" id="gridView" hidden>
+                    @{ var j = 0; }
+                    @foreach (var c in items)
+                    {
+                        j++;
+                        var meta = Meta(c.CategoryIcon);
+                        <article class="cat-card @(c.IsActive ? "" : "is-passive")" data-item data-index="@j" data-name="@c.CategoryName" data-icon="@c.CategoryIcon" data-label="@meta.Label" data-status="@(c.IsActive ? "active" : "passive")">
+                            <div class="cat-card__top">
+                                <span class="cat-card__icon tone-@meta.Tone"><svg class="icon"><use href="#@IconId(c.CategoryIcon)" /></svg></span>
+                                @if (c.IsActive)
+                                {
+                                    <span class="badge badge--dot badge--success">Aktif</span>
+                                }
+                                else
+                                {
+                                    <span class="badge badge--dot badge--neutral">Pasif</span>
+                                }
+                            </div>
+                            <div style="min-width:0">
+                                <h3 class="cat-card__name" title="@c.CategoryName">@c.CategoryName</h3>
+                                <p class="cat-card__sub">@meta.Label</p>
+                            </div>
+                            <div class="cat-card__foot">
+                                <code class="slug">@(string.IsNullOrWhiteSpace(c.CategoryIcon) ? "—" : c.CategoryIcon)</code>
+                                <div class="row-actions">
+                                    <a asp-action="UpdateCategory" asp-route-id="@c.CategoryId" class="action-btn" aria-label="@c.CategoryName düzenle" title="Düzenle">
+                                        <svg class="icon icon-sm"><use href="#i-edit" /></svg>
+                                    </a>
+                                    <button type="button" class="action-btn action-btn--danger" data-delete data-id="@c.CategoryId" data-name="@c.CategoryName" aria-label="@c.CategoryName sil" title="Sil">
+                                        <svg class="icon icon-sm"><use href="#i-trash" /></svg>
+                                    </button>
+                                </div>
+                            </div>
+                        </article>
+                    }
+                    <div class="grid-empty" id="gridEmpty" hidden>
+                        <b>Kategori bulunamadı</b>Arama veya filtre kriterlerini değiştirerek tekrar deneyin.
+                    </div>
+                </div>
+
+                <div class="card__footer">
+                    <p class="table-toolbar__meta" style="margin:0">Toplam <b>@total</b> kategori · <b>@activeCount</b> aktif · <b>@passiveCount</b> pasif</p>
+                    <a asp-action="CreateCategory" class="btn btn--secondary btn--sm">
+                        <svg class="icon icon-sm"><use href="#i-plus" /></svg>Kategori Ekle
+                    </a>
+                </div>
+            }
+        </section>
+
+    </div>
+</main>
+
+<!-- Silme onayı -->
+<dialog class="modal modal--sm" id="deleteModal" aria-labelledby="deleteTitle">
+    <form asp-action="DeleteCategory" method="post" class="modal__form">
+        <input type="hidden" name="id" id="deleteId" />
+        <div class="modal__header">
+            <div>
+                <h2 class="modal__title" id="deleteTitle">Kategoriyi sil</h2>
+                <p class="modal__subtitle">Bu işlem geri alınamaz.</p>
+            </div>
+            <button type="button" class="icon-btn" data-close aria-label="Kapat"><svg class="icon"><use href="#i-x" /></svg></button>
+        </div>
+        <div class="modal__body">
+            <div class="alert alert--danger">
+                <svg class="icon"><use href="#i-alert" /></svg>
+                <div><b id="deleteName"></b> kategorisi kalıcı olarak silinecek. Bu kategoriye bağlı ilanlar kategorisiz kalabilir; yalnızca gizlemek istiyorsanız kategoriyi <b>Pasif</b> yapmayı tercih edin.</div>
+            </div>
+        </div>
+        <div class="modal__footer">
+            <button type="button" class="btn btn--secondary" data-close>Vazgeç</button>
+            <button type="submit" class="btn btn--danger" id="deleteSubmit">
+                <svg class="icon icon-sm"><use href="#i-trash" /></svg>Evet, sil
+            </button>
+        </div>
+    </form>
+</dialog>
+
+<!-- Bildirim: Controller'da TempData["Success"] / TempData["Error"] atanırsa gösterilir -->
+<div class="page-toast @(errorMessage != null ? "is-error" : "")" id="pageToast" role="status" aria-live="polite">
+    <svg class="icon"><use href="#@(errorMessage != null ? "i-alert" : "i-check-circle")" /></svg>
+    <span id="pageToastText">@(errorMessage ?? successMessage)</span>
+</div>
+
+    @await Component.InvokeAsync("_CategoryListScriptsComponentPartial")

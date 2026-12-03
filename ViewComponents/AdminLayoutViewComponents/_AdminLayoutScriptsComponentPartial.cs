@@ -2,7 +2,7 @@
 
 namespace MYAcademy_StayholmProject.ViewComponents.AdminLayoutViewComponents;
 
-public class AdminLayoutStyleComponentPartial : ViewComponent
+public class _AdminLayoutScriptsComponentPartial : ViewComponent
 {
     public IViewComponentResult Invoke()
     {

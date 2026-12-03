@@ -1,0 +1,297 @@
+﻿
+<!-- ── Sayfa: Kategori Listesi (istersen admin.css'e taşıyabilirsin) ── -->
+<style>
+    .stat__bar {
+        height: 6px;
+        margin-top: 8px;
+        border-radius: 999px;
+        background: var(--c-border-soft);
+        overflow: hidden;
+        width: 120px
+    }
+
+        .stat__bar span {
+            display: block;
+            height: 100%;
+            border-radius: inherit;
+            background: var(--c-green)
+        }
+
+    .stat__icon--red {
+        background: var(--c-red-50);
+        color: var(--c-red)
+    }
+
+    .card__header-meta {
+        font-size: 13px;
+        color: var(--c-muted);
+        margin-top: 2px
+    }
+
+    .list-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        padding: 0 22px 18px
+    }
+
+    .view-switch {
+        display: inline-flex;
+        padding: 3px;
+        gap: 2px;
+        border-radius: 10px;
+        background: var(--c-bg);
+        border: 1px solid var(--c-border);
+        margin-left: auto
+    }
+
+        .view-switch button {
+            display: grid;
+            place-items: center;
+            width: 36px;
+            height: 34px;
+            border-radius: 8px;
+            color: var(--c-muted);
+            transition: background .15s,color .15s
+        }
+
+            .view-switch button[aria-pressed="true"] {
+                background: var(--c-surface);
+                color: var(--c-ink);
+                box-shadow: var(--shadow-sm)
+            }
+
+    .list-meta {
+        padding: 0 22px 14px;
+        font-size: 13px;
+        color: var(--c-muted)
+    }
+
+        .list-meta b {
+            color: var(--c-ink)
+        }
+
+    /* Tablo görünümü */
+    .cat-table {
+        min-width: 760px
+    }
+
+        .cat-table th:first-child, .cat-table td:first-child {
+            width: auto
+        }
+
+    .row-index {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--c-faint);
+        font-variant-numeric: tabular-nums
+    }
+
+    .id-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 6px 3px 8px;
+        border-radius: 6px;
+        background: var(--c-bg);
+        font-family: var(--font-mono);
+        font-size: 12px;
+        color: var(--c-muted);
+        transition: background .15s,color .15s
+    }
+
+        .id-chip:hover {
+            background: var(--c-primary-50);
+            color: var(--c-primary)
+        }
+
+    tr.is-passive .category__icon, .cat-card.is-passive .cat-card__icon {
+        filter: grayscale(.7);
+        opacity: .65
+    }
+
+    tr.is-passive .category__name {
+        color: var(--c-muted)
+    }
+
+    /* Kart (grid) görünümü */
+    .cat-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill,minmax(240px,1fr));
+        gap: 16px;
+        padding: 20px 22px 22px;
+        border-top: 1px solid var(--c-border)
+    }
+
+    .cat-card {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        padding: 18px;
+        border: 1px solid var(--c-border);
+        border-radius: var(--radius-lg);
+        background: var(--c-surface);
+        transition: border-color .15s,box-shadow .15s,transform .15s
+    }
+
+        .cat-card:hover {
+            border-color: #CBD5E1;
+            box-shadow: var(--shadow-sm);
+            transform: translateY(-2px)
+        }
+
+    .cat-card__top {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 10px
+    }
+
+    .cat-card__icon {
+        display: grid;
+        place-items: center;
+        width: 52px;
+        height: 52px;
+        border-radius: 14px
+    }
+
+        .cat-card__icon .icon {
+            width: 26px;
+            height: 26px
+        }
+
+    .cat-card__name {
+        font-size: 16px;
+        font-weight: 700;
+        color: var(--c-ink);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap
+    }
+
+    .cat-card__sub {
+        font-size: 13px;
+        color: var(--c-muted);
+        margin-top: 2px
+    }
+
+    .cat-card__foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        padding-top: 12px;
+        border-top: 1px solid var(--c-border-soft);
+        margin-top: auto
+    }
+
+    .grid-empty {
+        grid-column: 1/-1;
+        padding: 40px 20px;
+        text-align: center;
+        color: var(--c-muted)
+    }
+
+        .grid-empty b {
+            display: block;
+            font-size: 15px;
+            color: var(--c-ink);
+            margin-bottom: 4px
+        }
+
+    /* Hiç kategori yokken */
+    .empty-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        gap: 12px;
+        padding: 64px 24px
+    }
+
+    .empty-state__icon {
+        display: grid;
+        place-items: center;
+        width: 72px;
+        height: 72px;
+        border-radius: 20px;
+        background: var(--c-primary-50);
+        color: var(--c-primary)
+    }
+
+        .empty-state__icon .icon {
+            width: 34px;
+            height: 34px
+        }
+
+    .empty-state h3 {
+        font-size: 18px
+    }
+
+    .empty-state p {
+        color: var(--c-muted);
+        max-width: 42ch
+    }
+
+    /* Sayfa bildirimi */
+    .page-toast {
+        position: fixed;
+        right: 24px;
+        bottom: 24px;
+        z-index: 100;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        max-width: min(420px,calc(100% - 32px));
+        padding: 12px 16px;
+        border-radius: var(--radius);
+        background: var(--c-ink);
+        color: #fff;
+        font-size: 14px;
+        font-weight: 500;
+        box-shadow: var(--shadow-lg);
+        opacity: 0;
+        transform: translateY(8px);
+        pointer-events: none;
+        transition: opacity .2s,transform .2s
+    }
+
+        .page-toast.is-visible {
+            opacity: 1;
+            transform: none
+        }
+
+        .page-toast .icon {
+            color: #4ADE80
+        }
+
+        .page-toast.is-error .icon {
+            color: #F87171
+        }
+
+    @@media (max-width:768px) {
+        .list-toolbar, .list-meta {
+            padding-left: 16px;
+            padding-right: 16px
+        }
+
+            .list-toolbar .table-toolbar__search {
+                flex-basis: 100%;
+                max-width: none
+            }
+
+        .view-switch {
+            margin-left: 0
+        }
+
+        .cat-grid {
+            padding: 16px;
+            gap: 12px
+        }
+
+        .stat__bar {
+            width: 100%
+        }
+    }
+</style>

@@ -1,4 +1,12 @@
+using MYAcademy_StayholmProject.Services.Abstract;
+using MYAcademy_StayholmProject.Services.Concrete;
+using MYAcademy_StayholmProject.Settings;
+
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.Configure<DatabaseSettings>(builder.Configuration.GetSection("DatabaseSettingsKey"));
+builder.Services.AddAutoMapper(typeof(Program));
+builder.Services.AddScoped<ICategoryService, CategoryService>();
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();

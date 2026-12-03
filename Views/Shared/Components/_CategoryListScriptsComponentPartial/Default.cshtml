@@ -1,0 +1,132 @@
+﻿
+<script>
+    (() => {
+        "use strict";
+
+        /* ── Bildirim ─────────────────────────────────────────── */
+        const toast = document.getElementById("pageToast");
+        const toastText = document.getElementById("pageToastText");
+        let toastTimer;
+        const showToast = (message, isError = false) => {
+            if (message) toastText.textContent = message;
+            toast.classList.toggle("is-error", isError);
+            toast.querySelector("use").setAttribute("href", isError ? "#i-alert" : "#i-check-circle");
+            toast.classList.add("is-visible");
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.remove("is-visible"), 3500);
+        };
+        if (toastText.textContent.trim()) showToast(null, toast.classList.contains("is-error"));
+
+        /* ── Silme modalı ─────────────────────────────────────── */
+        const modal = document.getElementById("deleteModal");
+        document.addEventListener("click", (e) => {
+            const del = e.target.closest("[data-delete]");
+            if (del) {
+                document.getElementById("deleteId").value = del.dataset.id;
+                document.getElementById("deleteName").textContent = `“${del.dataset.name}”`;
+                modal.showModal();
+                return;
+            }
+            if (e.target.closest("[data-close]")) modal.close();
+        });
+        modal.addEventListener("click", (e) => { if (e.target === modal) modal.close(); }); // arka plana tıklayınca kapat
+        modal.querySelector("form").addEventListener("submit", () => {
+            const btn = document.getElementById("deleteSubmit");
+            btn.disabled = true;
+            btn.lastChild.textContent = "Siliniyor…";
+        });
+
+        /* Liste yoksa (boş durum) buradan sonrası gerekmez */
+        const tableBody = document.getElementById("tableBody");
+        if (!tableBody) return;
+
+        /* ── Id kopyalama ─────────────────────────────────────── */
+        document.addEventListener("click", async (e) => {
+            const chip = e.target.closest("[data-copy]");
+            if (!chip) return;
+            try { await navigator.clipboard.writeText(chip.dataset.copy); showToast("Kategori Id'si kopyalandı."); }
+            catch { showToast("Kopyalanamadı.", true); }
+        });
+
+        /* ── Filtre, arama, sıralama ──────────────────────────── */
+        const gridView = document.getElementById("gridView");
+        const tableView = document.getElementById("tableView");
+        const searchInput = document.getElementById("filterSearch");
+        const sortSelect = document.getElementById("sortSelect");
+        const rows = [...tableBody.querySelectorAll("tr[data-item]")];
+        const cards = [...gridView.querySelectorAll("[data-item]")];
+        const norm = (s) => (s || "").toLocaleLowerCase("tr");
+
+        const apply = () => {
+            const q = norm(searchInput.value.trim());
+            const status = document.querySelector('input[name="statusFilter"]:checked').value;
+            let visible = 0;
+
+            const match = (el) =>
+                (!status || el.dataset.status === status) &&
+                (!q || norm(el.dataset.name).includes(q) || norm(el.dataset.label).includes(q) || norm(el.dataset.icon).includes(q));
+
+            rows.forEach((r) => { const ok = match(r); r.hidden = !ok; if (ok) visible++; });
+            cards.forEach((c) => { c.hidden = !match(c); });
+
+            document.getElementById("tableEmpty").hidden = visible > 0;
+            document.getElementById("gridEmpty").hidden = visible > 0;
+            document.getElementById("listMeta").innerHTML = `<b>${visible}</b> kategori gösteriliyor`;
+        };
+
+        const sorters = {
+            default: (a, b) => a.dataset.index - b.dataset.index,
+            az: (a, b) => a.dataset.name.localeCompare(b.dataset.name, "tr"),
+            za: (a, b) => b.dataset.name.localeCompare(a.dataset.name, "tr"),
+            active: (a, b) => (a.dataset.status === "active" ? -1 : 1) - (b.dataset.status === "active" ? -1 : 1) || a.dataset.index - b.dataset.index,
+            passive: (a, b) => (a.dataset.status === "passive" ? -1 : 1) - (b.dataset.status === "passive" ? -1 : 1) || a.dataset.index - b.dataset.index
+        };
+        const sort = () => {
+            const fn = sorters[sortSelect.value] || sorters.default;
+            const tableEmpty = document.getElementById("tableEmpty");
+            const gridEmpty = document.getElementById("gridEmpty");
+            [...rows].sort(fn).forEach((r) => tableBody.insertBefore(r, tableEmpty));
+            [...cards].sort(fn).forEach((c) => gridView.insertBefore(c, gridEmpty));
+        };
+
+        searchInput.addEventListener("input", apply);
+        document.querySelectorAll('input[name="statusFilter"]').forEach((r) => r.addEventListener("change", apply));
+        sortSelect.addEventListener("change", sort);
+
+        /* ── Tablo / kart görünümü (tercih hatırlanır) ────────── */
+        const VIEW_KEY = "nordbo.categories.view";
+        const setView = (view) => {
+            const grid = view === "grid";
+            gridView.hidden = !grid;
+            tableView.hidden = grid;
+            document.querySelectorAll(".view-switch button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === view)));
+            try { localStorage.setItem(VIEW_KEY, view); } catch { }
+        };
+        document.querySelectorAll(".view-switch button").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
+        let savedView = "table";
+        try { savedView = localStorage.getItem(VIEW_KEY) || "table"; } catch { }
+        setView(savedView);
+
+        /* ── CSV dışa aktarma (Excel uyumlu, ; ayraçlı) ───────── */
+        document.getElementById("exportBtn")?.addEventListener("click", () => {
+            const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+            const lines = [["Id", "Kategori Adı", "İkon", "Durum"].map(esc).join(";")];
+            rows.forEach((r) => lines.push([r.dataset.id, r.dataset.name, r.dataset.icon, r.dataset.status === "active" ? "Aktif" : "Pasif"].map(esc).join(";")));
+            const blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+            const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: `kategoriler-${new Date().toISOString().slice(0, 10)}.csv` });
+            a.click();
+            URL.revokeObjectURL(a.href);
+            showToast("Kategori listesi CSV olarak indirildi.");
+        });
+
+        /* "/" kısayolu layout'ta global aramaya gider; bu sayfada liste aramasına odaklansın */
+        document.addEventListener("keydown", (e) => {
+            const typing = /input|textarea|select/i.test(document.activeElement.tagName);
+            if (e.key === "/" && !typing && !document.querySelector("dialog[open]")) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                searchInput.focus();
+            }
+        }, true);
+    })();
+</script>

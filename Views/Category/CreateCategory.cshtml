@@ -1,0 +1,647 @@
+﻿@model MYAcademy_StayholmProject.Dtos.CategoryDtos.CreateCategoryDto
+@{
+    ViewData["Title"] = "Yeni Kategori";
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+
+    // İlk açılışta (Model == null) varsayılanlar: Aktif + ilk ikon seçili.
+    // Doğrulama hatasıyla geri dönüldüğünde kullanıcının girdiği değerler korunur.
+    var isActive = Model?.IsActive ?? true;
+    var selectedIcon = string.IsNullOrWhiteSpace(Model?.CategoryIcon) ? "c-stuga" : Model.CategoryIcon;
+
+    // Value = kaydedilecek ikon adı (SVG symbol id), Tone = yalnızca görsel renk
+    var icons = new[]
+    {
+        new { Value = "c-stuga",      Label = "Kır Evi",      Tone = "forest" },
+        new { Value = "c-fjallstuga", Label = "Dağ Kulübesi", Tone = "fjall"  },
+        new { Value = "c-skargard",   Label = "Takımada",     Tone = "sea"    },
+        new { Value = "c-lagenhet",   Label = "Daire",        Tone = "city"   },
+        new { Value = "c-herrgard",   Label = "Malikâne",     Tone = "manor"  },
+        new { Value = "c-glaskupol",  Label = "Cam Kubbe",    Tone = "aurora" },
+        new { Value = "c-tradhus",    Label = "Ağaç Ev",      Tone = "tree"   },
+        new { Value = "c-husbat",     Label = "Tekne Ev",     Tone = "canal"  },
+        new { Value = "c-torp",       Label = "Köy Evi",      Tone = "falu"   },
+        new { Value = "c-fyr",        Label = "Deniz Feneri", Tone = "light"  }
+    };
+    var selectedTone = icons.FirstOrDefault(i => i.Value == selectedIcon)?.Tone ?? "forest";
+}
+
+<!-- ── Sayfa: Kategori Ekle (istersen admin.css'e "7b. SAYFA: KATEGORİ EKLE" olarak taşıyabilirsin) ── -->
+<style>
+    .create-grid {
+        display: grid;
+        grid-template-columns: minmax(0,1fr) 340px;
+        gap: 20px;
+        align-items: start
+    }
+
+    .form-section {
+        padding: 22px;
+        border-top: 1px solid var(--c-border)
+    }
+
+    .form-section__head {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        margin-bottom: 18px
+    }
+
+    .form-section__step {
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: var(--c-primary-50);
+        color: var(--c-primary);
+        font-size: 13px;
+        font-weight: 800;
+        flex: none
+    }
+
+    .form-section__title {
+        font-size: 15px;
+        font-weight: 700
+    }
+
+    .form-section__desc {
+        font-size: 13px;
+        color: var(--c-muted);
+        margin-top: 2px
+    }
+
+    .field__label .req {
+        color: var(--c-red);
+        margin-left: 2px
+    }
+
+    .field__row {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px
+    }
+
+    .char-count {
+        font-size: 12px;
+        color: var(--c-faint);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap
+    }
+
+        .char-count.is-near {
+            color: var(--c-amber)
+        }
+
+    .field.has-error .icon-picker {
+        outline: 1px solid var(--c-red);
+        outline-offset: 6px;
+        border-radius: var(--radius)
+    }
+
+    /* İkon seçici */
+    .icon-picker {
+        display: grid;
+        grid-template-columns: repeat(auto-fill,minmax(108px,1fr));
+        gap: 10px
+    }
+
+    .icon-option {
+        position: relative
+    }
+
+        .icon-option input {
+            position: absolute;
+            opacity: 0;
+            pointer-events: none
+        }
+
+    .icon-option__tile {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        padding: 16px 8px 12px;
+        border: 1px solid var(--c-border);
+        border-radius: var(--radius);
+        background: var(--c-surface);
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--c-text);
+        text-align: center;
+        cursor: pointer;
+        transition: border-color .15s,background .15s,box-shadow .15s
+    }
+
+        .icon-option__tile:hover {
+            border-color: #CBD5E1;
+            background: #FAFBFC
+        }
+
+    .icon-option__glyph {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        border-radius: 12px
+    }
+
+        .icon-option__glyph .icon {
+            width: 22px;
+            height: 22px
+        }
+
+    .icon-option__check {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        display: grid;
+        place-items: center;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: var(--c-primary);
+        color: #fff;
+        opacity: 0;
+        transform: scale(.6);
+        transition: opacity .15s,transform .15s
+    }
+
+        .icon-option__check .icon {
+            width: 12px;
+            height: 12px;
+            stroke-width: 2.6
+        }
+
+    .icon-option input:checked + .icon-option__tile {
+        border-color: var(--c-primary);
+        background: var(--c-primary-50);
+        box-shadow: var(--ring);
+        color: var(--c-ink)
+    }
+
+        .icon-option input:checked + .icon-option__tile .icon-option__check {
+            opacity: 1;
+            transform: none
+        }
+
+    .icon-option input:focus-visible + .icon-option__tile {
+        outline: 2px solid var(--c-primary);
+        outline-offset: 2px
+    }
+
+    .selected-icon-code {
+        margin-top: 12px;
+        font-size: 12.5px;
+        color: var(--c-muted)
+    }
+
+    /* Durum seçimi */
+    .status-hint {
+        display: flex;
+        gap: 10px;
+        margin-top: 12px;
+        padding: 12px 14px;
+        border-radius: var(--radius);
+        background: var(--c-bg);
+        font-size: 13px;
+        color: var(--c-text)
+    }
+
+        .status-hint .icon {
+            color: var(--c-muted);
+            margin-top: 1px
+        }
+
+    .segmented .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--c-faint)
+    }
+
+    .segmented input:checked + span .dot--on {
+        background: var(--c-green)
+    }
+
+    .segmented input:checked + span .dot--off {
+        background: var(--c-gray)
+    }
+
+    /* Önizleme */
+    .preview {
+        position: sticky;
+        top: calc(var(--navbar-h) + 20px);
+        display: grid;
+        gap: 16px
+    }
+
+    .preview__body {
+        padding: 0 22px 22px;
+        display: grid;
+        gap: 18px
+    }
+
+    .preview__label {
+        font-size: 11.5px;
+        font-weight: 700;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+        color: var(--c-faint);
+        margin-bottom: 8px
+    }
+
+    .preview__row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px;
+        border: 1px solid var(--c-border-soft);
+        border-radius: var(--radius);
+        background: #FAFCFF
+    }
+
+    .preview__name.is-placeholder {
+        color: var(--c-faint);
+        font-weight: 600
+    }
+
+    .guest-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px
+    }
+
+    .guest-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        height: 38px;
+        padding: 0 14px;
+        border: 1px solid var(--c-border);
+        border-radius: 999px;
+        background: var(--c-surface);
+        font-size: 13.5px;
+        font-weight: 600;
+        color: var(--c-muted);
+        max-width: 100%
+    }
+
+        .guest-chip span {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap
+        }
+
+    .guest-chip--active {
+        border-color: var(--c-ink);
+        color: var(--c-ink);
+        box-shadow: 0 0 0 1px var(--c-ink)
+    }
+
+    .guest-chips.is-hidden-on-site .guest-chip--active {
+        opacity: .45;
+        border-style: dashed;
+        box-shadow: none
+    }
+
+    .preview__note {
+        font-size: 12.5px;
+        color: var(--c-muted)
+    }
+
+    .tips {
+        padding: 18px 22px
+    }
+
+        .tips ul {
+            margin: 10px 0 0;
+            padding: 0;
+            list-style: none;
+            display: grid;
+            gap: 10px
+        }
+
+        .tips li {
+            display: flex;
+            gap: 10px;
+            font-size: 13px;
+            color: var(--c-text)
+        }
+
+            .tips li .icon {
+                color: var(--c-green);
+                margin-top: 1px
+            }
+
+    .form-footer-actions {
+        display: flex;
+        gap: 10px
+    }
+
+    @@media (max-width:1100px) {
+        .create-grid {
+            grid-template-columns: minmax(0,1fr)
+        }
+
+        .preview {
+            position: static
+        }
+    }
+
+    @@media (max-width:768px) {
+        .form-section {
+            padding: 18px 16px
+        }
+
+        .icon-picker {
+            grid-template-columns: repeat(auto-fill,minmax(92px,1fr))
+        }
+
+        .form-footer-actions {
+            width: 100%
+        }
+
+            .form-footer-actions .btn {
+                flex: 1
+            }
+    }
+</style>
+
+<main class="admin__main" id="main">
+    <div class="container">
+
+        <!-- Sayfa başlığı -->
+        <section class="page-header">
+            <div>
+                <ol class="breadcrumb">
+                    <li><a href="#">Gösterge Paneli</a></li>
+                    <li><a href="#">İlan Yönetimi</a></li>
+                    <li><a asp-action="CategoryList">Kategoriler</a></li>
+                    <li><span aria-current="page">Yeni Kategori</span></li>
+                </ol>
+                <h1 class="page-title">Yeni Kategori</h1>
+                <p class="page-subtitle">Misafir sitesindeki filtrelerde ve ilan oluşturma adımında görünecek yeni bir konaklama türü ekleyin.</p>
+            </div>
+            <div class="page-actions">
+                <a asp-action="CategoryList" class="btn btn--secondary">
+                    <svg class="icon icon-sm"><use href="#i-chevron-left" /></svg>Listeye Dön
+                </a>
+            </div>
+        </section>
+
+        <form asp-action="CreateCategory" method="post" id="categoryForm" novalidate>
+            <div class="create-grid">
+
+                <!-- Sol: Form -->
+                <section class="card" aria-labelledby="formTitle">
+                    <div class="card__header">
+                        <h2 class="card__title" id="formTitle">Kategori Bilgileri</h2>
+                        <span class="badge badge--outline">Zorunlu alanlar <b style="color:var(--c-red)">*</b></span>
+                    </div>
+
+                    <div asp-validation-summary="ModelOnly" class="alert alert--danger" style="margin:0 22px 18px" role="alert"></div>
+
+                    <!-- 1. Ad -->
+                    <div class="form-section">
+                        <div class="form-section__head">
+                            <span class="form-section__step">1</span>
+                            <div>
+                                <h3 class="form-section__title">Kategori adı</h3>
+                                <p class="form-section__desc">Misafirlerin göreceği ad. Kısa ve tanıdık olsun.</p>
+                            </div>
+                        </div>
+
+                        <div class="field" id="nameField">
+                            <div class="field__row">
+                                <label asp-for="CategoryName" class="field__label">Kategori Adı<span class="req">*</span></label>
+                                <span class="char-count" id="nameCount">0 / 60</span>
+                            </div>
+                            <input asp-for="CategoryName" class="input" maxlength="60" placeholder="Örn. Kır Evi, Dağ Kulübesi, Cam Kubbe" autocomplete="off" />
+                            <span asp-validation-for="CategoryName" class="field__error" id="nameError"></span>
+                        </div>
+                    </div>
+
+                    <!-- 2. İkon -->
+                    <div class="form-section">
+                        <div class="form-section__head">
+                            <span class="form-section__step">2</span>
+                            <div>
+                                <h3 class="form-section__title">İkon</h3>
+                                <p class="form-section__desc">Liste, filtre ve ilan kartlarında kategoriyi temsil eder.</p>
+                            </div>
+                        </div>
+
+                        <div class="field" id="iconField">
+                            <span class="field__label" id="iconLabel">Kategori İkonu<span class="req">*</span></span>
+                            <div class="icon-picker" role="radiogroup" aria-labelledby="iconLabel">
+                                @foreach (var icon in icons)
+                                {
+                                    <label class="icon-option">
+                                        <input type="radio" name="CategoryIcon" value="@icon.Value" data-tone="@icon.Tone" data-label="@icon.Label" checked="@(icon.Value == selectedIcon)" />
+                                        <span class="icon-option__tile">
+                                            <span class="icon-option__check" aria-hidden="true"><svg class="icon"><use href="#i-check" /></svg></span>
+                                            <span class="icon-option__glyph tone-@icon.Tone"><svg class="icon"><use href="#@icon.Value" /></svg></span>
+                                            @icon.Label
+                                        </span>
+                                    </label>
+                                }
+                            </div>
+                            <p class="selected-icon-code">Kaydedilecek değer: <code class="slug" id="iconValue">@selectedIcon</code></p>
+                            <span asp-validation-for="CategoryIcon" class="field__error" id="iconError"></span>
+                        </div>
+                    </div>
+
+                    <!-- 3. Durum -->
+                    <div class="form-section">
+                        <div class="form-section__head">
+                            <span class="form-section__step">3</span>
+                            <div>
+                                <h3 class="form-section__title">Yayın durumu</h3>
+                                <p class="form-section__desc">Pasif kategoriler panelde kalır ama misafir sitesinde listelenmez.</p>
+                            </div>
+                        </div>
+
+                        <div class="field">
+                            <span class="field__label" id="statusLabel">Durum</span>
+                            <div class="segmented" role="radiogroup" aria-labelledby="statusLabel">
+                                <label>
+                                    <input type="radio" name="IsActive" value="true" checked="@isActive" />
+                                    <span><i class="dot dot--on"></i>Aktif</span>
+                                </label>
+                                <label>
+                                    <input type="radio" name="IsActive" value="false" checked="@(!isActive)" />
+                                    <span><i class="dot dot--off"></i>Pasif</span>
+                                </label>
+                            </div>
+                            <div class="status-hint">
+                                <svg class="icon icon-sm"><use href="#i-help" /></svg>
+                                <span id="statusHint">
+                                    @(isActive
+                                                                        ? "Kaydedildiği anda misafir sitesindeki filtrelerde görünür."
+                                                                        : "Kategori kaydedilir ancak misafir sitesinde gizli kalır.")
+                                </span>
+                            </div>
+                            <span asp-validation-for="IsActive" class="field__error"></span>
+                        </div>
+                    </div>
+
+                    <div class="card__footer">
+                        <p class="table-toolbar__meta" style="margin:0">Kaydettikten sonra kategori listesine yönlendirilirsiniz.</p>
+                        <div class="form-footer-actions">
+                            <a asp-action="CategoryList" class="btn btn--secondary">İptal</a>
+                            <button type="submit" class="btn btn--primary" id="submitBtn">
+                                <svg class="icon icon-sm"><use href="#i-check" /></svg>Kategoriyi Kaydet
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Sağ: Canlı önizleme -->
+                <aside class="preview" aria-label="Önizleme">
+                    <section class="card">
+                        <div class="card__header">
+                            <h2 class="card__title">Canlı Önizleme</h2>
+                            <span class="badge badge--dot @(isActive ? "badge--success" : "badge--neutral")" id="previewBadge">@(isActive ? "Aktif" : "Pasif")</span>
+                        </div>
+                        <div class="preview__body">
+                            <div>
+                                <p class="preview__label">Admin listesi</p>
+                                <div class="preview__row">
+                                    <div class="category" style="min-width:0">
+                                        <span class="category__icon tone-@selectedTone" id="previewIcon"><svg class="icon"><use id="previewIconUse" href="#@selectedIcon" /></svg></span>
+                                        <div style="min-width:0">
+                                            <span class="category__name preview__name" id="previewName">Kategori adı</span>
+                                            <span class="category__sv" id="previewIconLabel">@selectedIcon</span>
+                                        </div>
+                                    </div>
+                                    <span class="count-pill">0</span>
+                                </div>
+                            </div>
+
+                            <div>
+                                <p class="preview__label">Misafir sitesi filtresi</p>
+                                <div class="guest-chips @(isActive ? "" : "is-hidden-on-site")" id="guestChips">
+                                    <span class="guest-chip"><svg class="icon icon-sm"><use href="#c-stuga" /></svg><span>Kır Evi</span></span>
+                                    <span class="guest-chip guest-chip--active"><svg class="icon icon-sm"><use id="chipIconUse" href="#@selectedIcon" /></svg><span id="chipName">Kategori adı</span></span>
+                                </div>
+                                <p class="preview__note" id="chipNote" style="margin-top:8px">@(isActive ? "Misafirler bu filtreyi görecek." : "Pasif olduğu için misafirlere gösterilmeyecek.")</p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="card tips">
+                        <h2 class="card__title" style="font-size:14.5px">İpuçları</h2>
+                        <ul>
+                            <li><svg class="icon icon-sm"><use href="#i-check-circle" /></svg>Ad tekil olsun; benzer kategoriler misafirin kafasını karıştırır.</li>
+                            <li><svg class="icon icon-sm"><use href="#i-check-circle" /></svg>Hazır değilse Pasif kaydedin, ilanlar eklenince aktifleştirin.</li>
+                            <li><svg class="icon icon-sm"><use href="#i-check-circle" /></svg>İkon, listede kategoriyi ilk bakışta ayırt ettirir.</li>
+                        </ul>
+                    </section>
+                </aside>
+            </div>
+        </form>
+
+    </div>
+</main>
+
+<script>
+    (() => {
+        "use strict";
+
+        const form = document.getElementById("categoryForm");
+        const nameInput = document.getElementById("CategoryName");
+        const nameField = document.getElementById("nameField");
+        const nameError = document.getElementById("nameError");
+        const nameCount = document.getElementById("nameCount");
+        const iconField = document.getElementById("iconField");
+        const iconError = document.getElementById("iconError");
+        const max = Number(nameInput.getAttribute("maxlength")) || 60;
+
+        const el = (id) => document.getElementById(id);
+        const PLACEHOLDER = "Kategori adı";
+
+        /* Ad → önizleme + karakter sayacı */
+        const syncName = () => {
+            const value = nameInput.value.trim();
+            el("previewName").textContent = value || PLACEHOLDER;
+            el("previewName").classList.toggle("is-placeholder", !value);
+            el("chipName").textContent = value || PLACEHOLDER;
+            nameCount.textContent = `${nameInput.value.length} / ${max}`;
+            nameCount.classList.toggle("is-near", nameInput.value.length >= max - 10);
+            if (value) { nameField.classList.remove("has-error"); nameError.textContent = ""; }
+        };
+
+        /* İkon → önizleme */
+        const syncIcon = () => {
+            const checked = form.querySelector('input[name="CategoryIcon"]:checked');
+            if (!checked) return;
+            const tone = checked.dataset.tone;
+            el("previewIcon").className = `category__icon tone-${tone}`;
+            el("previewIconUse").setAttribute("href", `#${checked.value}`);
+            el("chipIconUse").setAttribute("href", `#${checked.value}`);
+            el("previewIconLabel").textContent = checked.dataset.label;
+            el("iconValue").textContent = checked.value;
+            iconField.classList.remove("has-error");
+            iconError.textContent = "";
+        };
+
+        /* Durum → rozet + açıklamalar */
+        const syncStatus = () => {
+            const active = form.querySelector('input[name="IsActive"]:checked')?.value === "true";
+            const badge = el("previewBadge");
+            badge.textContent = active ? "Aktif" : "Pasif";
+            badge.classList.toggle("badge--success", active);
+            badge.classList.toggle("badge--neutral", !active);
+            el("guestChips").classList.toggle("is-hidden-on-site", !active);
+            el("chipNote").textContent = active ? "Misafirler bu filtreyi görecek." : "Pasif olduğu için misafirlere gösterilmeyecek.";
+            el("statusHint").textContent = active
+                ? "Kaydedildiği anda misafir sitesindeki filtrelerde görünür."
+                : "Kategori kaydedilir ancak misafir sitesinde gizli kalır.";
+        };
+
+        nameInput.addEventListener("input", syncName);
+        form.addEventListener("change", (e) => {
+            if (e.target.name === "CategoryIcon") syncIcon();
+            if (e.target.name === "IsActive") syncStatus();
+        });
+
+        /* İstemci tarafı basit doğrulama (sunucu doğrulaması yine de çalışır) */
+        form.addEventListener("submit", (e) => {
+            let firstInvalid = null;
+
+            if (!nameInput.value.trim()) {
+                nameField.classList.add("has-error");
+                nameError.textContent = "Kategori adı zorunludur.";
+                firstInvalid = nameInput;
+            }
+            if (!form.querySelector('input[name="CategoryIcon"]:checked')) {
+                iconField.classList.add("has-error");
+                iconError.textContent = "Lütfen bir ikon seçin.";
+                firstInvalid ??= form.querySelector('input[name="CategoryIcon"]');
+            }
+
+            if (firstInvalid) {
+                e.preventDefault();
+                firstInvalid.focus();
+                return;
+            }
+
+            const btn = el("submitBtn");
+            btn.disabled = true;
+            btn.style.opacity = ".7";
+            btn.lastChild.textContent = "Kaydediliyor…";
+        });
+
+        /* Sunucudan hata ile dönüldüyse alanları işaretle */
+        if (nameError.textContent.trim()) nameField.classList.add("has-error");
+        if (iconError.textContent.trim()) iconField.classList.add("has-error");
+
+        syncName();
+        syncIcon();
+        syncStatus();
+        nameInput.focus();
+    })();
+</script>
+
