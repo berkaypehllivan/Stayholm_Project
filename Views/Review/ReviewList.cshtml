@@ -1,0 +1,554 @@
+﻿@{
+    ViewData["Title"] = "Değerlendirmeler";
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+
+    var tr = new System.Globalization.CultureInfo("tr-TR");
+    var items = Reviews;
+
+    var total = items.Count;
+    var publishedCount = items.Count(x => x.Status == "published");
+    var pendingCount = items.Count(x => x.Status == "pending");
+    var reportedCount = items.Count(x => x.Status == "reported");
+    var hiddenCount = items.Count(x => x.Status == "hidden");
+    var avgRating = total == 0 ? 0 : items.Average(x => x.Rating);
+    var repliedCount = items.Count(x => !string.IsNullOrEmpty(x.Reply));
+    var replyRate = publishedCount == 0 ? 0 : (int)Math.Round(repliedCount * 100.0 / total);
+
+    var successMessage = TempData["Success"] as string;
+    var errorMessage = TempData["Error"] as string;
+}
+
+@functions {
+    // ── Statik örnek veri ──────────────────────────────────────────────────
+    public record ReviewRow(
+        string Id, string Guest, string Initials, string Lang,
+        string Listing, string Region, string Host,
+        int Rating, string Comment, string? Reply,
+        string Stay, string Date, string Status);
+
+    static readonly List<ReviewRow> Reviews = new()
+    {
+        new("R-10482", "Anna Svensson", "AS", "SV", "Sjöstuga vid Siljan", "Dalarna", "Lars Eriksson", 5,
+            "Göl kenarında çok huzurlu bir hafta geçirdik. Bastu harikaydı, ev sahibi her sorumuza dakikalar içinde yanıt verdi. Kesinlikle tekrar geleceğiz.",
+            "Tack så mycket Anna! Sizi yeniden ağırlamaktan mutluluk duyarız.", "12–19 Kas 2026", "2026-11-20", "published"),
+        new("R-10479", "Mehmet Kaya", "MK", "TR", "Glaskupol under norrsken", "Norrbotten", "Sofia Lind", 5,
+            "Kuzey ışıklarını yataktan izledik. Hayatımızın en özel gecelerinden biriydi. Kahvaltı sepeti de çok düşünceliydi.",
+            null, "3–6 Ara 2026", "2026-12-07", "pending"),
+        new("R-10475", "Jonas Weber", "JW", "DE", "Fjällstuga i Åre", "Jämtland", "Erik Nilsson", 3,
+            "Konum muhteşem ama ilk gece ısıtma çalışmadı. Ev sahibi ertesi sabah sorunu çözdü, yine de soğuk bir gece geçirdik.",
+            "Yaşanan aksaklık için özür dileriz Jonas, kombi servisini yeniledik.", "28 Kas – 2 Ara 2026", "2026-12-03",
+"published"),
+        new("R-10471", "Emma Johansson", "EJ", "SV", "Lägenhet på Södermalm", "Stockholm", "Karin Berg", 2,
+            "İlandaki fotoğraflar gerçeği yansıtmıyor. Banyo oldukça eskiydi ve giriş kodu ilk gün çalışmadı.",
+            null, "24–27 Kas 2026", "2026-11-28", "reported"),
+        new("R-10468", "Olivia Brown", "OB", "EN", "Skärgårdshus på Utö", "Stockholm", "Nils Holm", 4,
+            "Takımadada sakin bir hafta sonu. Feribot saatlerini mutlaka önceden kontrol edin, son sefer erken kalkıyor.",
+            null, "21–23 Kas 2026", "2026-11-24", "published"),
+        new("R-10463", "Ali Demir", "AD", "TR", "Trädhus i Harads", "Norrbotten", "Maja Ek", 5,
+            "Ağaç ev konsepti çocuklarımızın en sevdiği tatil oldu. Temizlik kusursuzdu, manzara inanılmaz.",
+            null, "1–4 Ara 2026", "2026-12-05", "pending"),
+        new("R-10459", "Freja Andersson", "FA", "SV", "Herrgård i Skåne", "Skåne", "Gustav Ahl", 4,
+            "Aile buluşmamız için ideal bir malikâne. Mutfak donanımı çok iyiydi, sadece Wi-Fi zaman zaman kesildi.",
+            "Geri bildiriminiz için teşekkürler Freja, yeni modem kuruldu.", "14–17 Kas 2026", "2026-11-18", "published"),
+        new("R-10455", "Lukas Meyer", "LM", "DE", "Husbåt i Göteborg", "Västra Götaland", "Hanna Strand", 1,
+            "Berbat!!! Kesinlikle tavsiye etmiyorum, paramı geri istiyorum. (Yorum topluluk kurallarına aykırı ifadeler içerdiği için gizlendi.)",
+            null, "8–10 Kas 2026", "2026-11-11", "hidden"),
+        new("R-10451", "Sara Nilsson", "SN", "SV", "Torp i Småland", "Kronoberg", "Per Lund", 5,
+            "Kırmızı ahşap evde tam bir İsveç masalı yaşadık. Göle yürüme mesafesi, sabahları geyik gördük.",
+            "Ne güzel bir yorum, teşekkür ederiz Sara!", "5–9 Kas 2026", "2026-11-10", "published"),
+        new("R-10447", "Daniel Rossi", "DR", "EN", "Fyrvaktarbostad på Gotland", "Gotland", "Ida Wall", 4,
+            "Deniz feneri bekçisi evinde kalmak eşsiz bir deneyimdi. Rüzgâr çok sert olabiliyor, ekstra kat giysi getirin.",
+            null, "29 Kas – 3 Ara 2026", "2026-12-04", "pending")
+    };
+
+    // Alt puan ortalamaları (statik)
+    static readonly (string Label, double Score)[] SubScores =
+    {
+        ("Temizlik", 4.7), ("Doğruluk", 4.4), ("İletişim", 4.8),
+        ("Konum", 4.9), ("Giriş süreci", 4.5), ("Fiyat / Performans", 4.2)
+    };
+
+    static readonly string[] Tones = { "forest", "fjall", "sea", "manor", "aurora", "tree", "canal", "falu", "light", "city" };
+    static string ToneFor(int i) => Tones[i % Tones.Length];
+
+    static (string Text, string Css) StatusMeta(string s) => s switch
+    {
+        "published" => ("Yayında", "badge--success"),
+        "pending" => ("Onay Bekliyor", "badge--warning"),
+        "reported" => ("Şikayet Edildi", "badge--danger"),
+        "hidden" => ("Gizlendi", "badge--neutral"),
+        _ => (s, "badge--neutral")
+    };
+
+    static string FormatDate(string iso) =>
+        DateTime.TryParse(iso, out var d) ? d.ToString("dd.MM.yyyy") : iso;
+
+    void RenderStars(int rating, string size = "icon-xs")
+    {
+        <span class="stars" role="img" aria-label="5 üzerinden @rating puan">
+            @for (var s = 1; s <= 5; s++)
+            {
+                <svg class="icon @size @(s <= rating ? "is-on" : "")" aria-hidden="true">
+                    <use href="#i-star" />
+                </svg>
+            }
+        </span>
+    }
+}
+
+<!-- Sayfaya özel ikonlar (layout sprite'ında olmayanlar) -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+    <symbol id="i-eye" viewBox="0 0 24 24">
+        <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
+        <circle cx="12" cy="12" r="3" />
+    </symbol>
+    <symbol id="i-eye-off" viewBox="0 0 24 24">
+        <path
+        d="M4 4l16 16M10.6 6.2A9.6 9.6 0 0112 6c6 0 9.5 6 9.5 6a17 17 0 01-2.7 3.4M6.6 7.6C4 9.3 2.5 12 2.5 12S6 18 12 18c1.6 0 3-.4 4.3-1M9.9 9.9a3 3 0 004.2 4.2" />
+    </symbol>
+    <symbol id="i-reply" viewBox="0 0 24 24">
+        <path d="M9.5 8L4.5 12.5l5 4.5M4.5 12.5H14a5.5 5.5 0 015.5 5.5v.5" />
+    </symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24">
+        <path d="M5 21V4.5M5 4.5h11l-2 4 2 4H5" />
+    </symbol>
+</svg>
+
+@await Component.InvokeAsync("_ReviewStyleComponentPartial")
+
+<main class="admin__main" id="main">
+    <div class="container">
+
+        <!-- Sayfa başlığı -->
+        <section class="page-header">
+            <div>
+                <ol class="breadcrumb">
+                    <li><a href="#">Gösterge Paneli</a></li>
+                    <li><a href="#">Topluluk</a></li>
+                    <li><span aria-current="page">Değerlendirmeler</span></li>
+                </ol>
+                <h1 class="page-title">Değerlendirmeler <span class="count-pill">@total</span></h1>
+                <p class="page-subtitle">Misafirlerin konaklama sonrası bıraktığı yorumları inceleyin, onaylayın veya
+                    gizleyin. Yayındaki değerlendirmeler ilan sayfasında ve ev sahibi puanında görünür.</p>
+                </div>
+                <div class="page-actions">
+                    <button type="button" class="btn btn--secondary" id="exportBtn">
+                        <svg class="icon icon-sm">
+                            <use href="#i-download" />
+                        </svg>Dışa Aktar
+                    </button>
+                    <button type="button" class="btn btn--primary" data-quick-filter="pending">
+                        <svg class="icon icon-sm">
+                            <use href="#i-check-circle" />
+                        </svg>Bekleyenleri İncele
+                    </button>
+                </div>
+            </section>
+
+            <!-- Moderasyon uyarısı -->
+            @if (pendingCount > 0 || reportedCount > 0)
+            {
+                <div class="alert alert--warning" role="status">
+                    <svg class="icon">
+                        <use href="#i-alert" />
+                    </svg>
+                    <div><b>@pendingCount değerlendirme</b> onay bekliyor, <b>@reportedCount değerlendirme</b> ev sahibi
+                        tarafından şikayet edildi. Şikayetler 48 saat içinde yanıtlanmalıdır.</div>
+                        <div class="alert__actions">
+                            <button type="button" class="btn btn--secondary btn--sm" data-quick-filter="reported">
+                                <svg class="icon icon-sm">
+                                    <use href="#i-flag" />
+                                </svg>Şikayetleri Gör
+                            </button>
+                        </div>
+                    </div>
+                }
+
+                <!-- Özet kartları -->
+                <section class="stats" aria-label="Değerlendirme özeti">
+                    <article class="stat">
+                        <span class="stat__icon stat__icon--blue"><svg class="icon">
+                            <use href="#i-chat" />
+                        </svg></span>
+                        <div>
+                            <p class="stat__label">Toplam Değerlendirme</p>
+                            <p class="stat__value">@total</p>
+                        </div>
+                    </article>
+                    <article class="stat">
+                        <span class="stat__icon stat__icon--yellow"><svg class="icon">
+                            <use href="#i-star" />
+                        </svg></span>
+                        <div>
+                            <p class="stat__label">Ortalama Puan</p>
+                            <p class="stat__value">@avgRating.ToString("0.0", tr)<small>/ 5</small></p>
+                        </div>
+                    </article>
+                    <article class="stat">
+                        <span class="stat__icon stat__icon--red"><svg class="icon">
+                            <use href="#i-flag" />
+                        </svg></span>
+                        <div>
+                            <p class="stat__label">Onay Bekleyen / Şikayet</p>
+                            <p class="stat__value">@pendingCount<small>· @reportedCount şikayet</small></p>
+                        </div>
+                    </article>
+                    <article class="stat">
+                        <span class="stat__icon stat__icon--green"><svg class="icon">
+                            <use href="#i-reply" />
+                        </svg></span>
+                        <div>
+                            <p class="stat__label">Ev Sahibi Yanıt Oranı</p>
+                            <p class="stat__value">%@replyRate</p>
+                            <div class="stat__bar" aria-hidden="true"><span style="width:@(replyRate)%"></span></div>
+                        </div>
+                    </article>
+                </section>
+
+                <!-- Puan dağılımı + alt puanlar -->
+                <section class="insight-grid">
+                    <article class="card">
+                        <div class="card__header">
+                            <div>
+                                <h2 class="card__title">Puan Dağılımı</h2>
+                                <p class="card__header-meta">Son 30 gün · tüm ilanlar</p>
+                            </div>
+                        </div>
+                        <div class="insight-body">
+                            <div class="score-hero">
+                                <span class="score-hero__value">@avgRating.ToString("0.0", tr)</span>
+                                <div>
+                                    @{
+                                        RenderStars((int)Math.Round(avgRating), "icon-sm");
+                                    }
+                                    <small>@total değerlendirmeye göre</small>
+                                </div>
+                            </div>
+                            <div class="dist">
+                                @for (var star = 5; star >= 1; star--)
+                                {
+                                    var count = items.Count(x => x.Rating == star);
+                                    var pct = total == 0 ? 0 : (int)Math.Round(count * 100.0 / total);
+                                    <div class="dist__row">
+                                        <span>@star<svg class="icon" aria-hidden="true">
+                                            <use href="#i-star" />
+                                        </svg></span>
+                                        <span class="dist__track" aria-hidden="true"><span style="width:@(pct)%"></span></span>
+                                        <span class="dist__count">@count</span>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="card">
+                        <div class="card__header">
+                            <div>
+                                <h2 class="card__title">Alt Puan Ortalamaları</h2>
+                                <p class="card__header-meta">Misafirlerin kriter bazlı puanları</p>
+                            </div>
+                        </div>
+                        <div class="insight-body">
+                            <div class="subscores">
+                                @foreach (var sc in SubScores)
+                                {
+                                    <div>
+                                        <div class="subscore__head"><span>@sc.Label</span><b>@sc.Score.ToString("0.0", tr)</b></div>
+                                        <div class="subscore__track" aria-hidden="true"><span
+                                            style="width:@((int)(sc.Score * 20))%"></span></div>
+                                        </div>
+                                    }
+                                </div>
+                                <p class="insight-note">
+                                    <svg class="icon icon-sm">
+                                        <use href="#i-sparkle" />
+                                    </svg>
+                                    <span>En düşük puan <b>Fiyat / Performans</b> kriterinde. Stockholm bölgesindeki ilanlarda
+                                        belirgin şekilde düşüyor.</span>
+                                    </p>
+                                </div>
+                            </article>
+                        </section>
+
+                        <!-- Liste -->
+                        <section class="card" aria-labelledby="listTitle">
+                            <div class="card__header">
+                                <div>
+                                    <h2 class="card__title" id="listTitle">Değerlendirme Listesi</h2>
+                                    <p class="card__header-meta">Detay için göz, onaylamak için tik, gizlemek için çizgili göz ikonunu
+                                        kullanın.</p>
+                                    </div>
+                                </div>
+
+                                <!-- Filtreler -->
+                                <div class="list-toolbar" role="search">
+                                    <div class="table-toolbar__search">
+                                        <label for="filterSearch" class="sr-only">Değerlendirmelerde ara</label>
+                                        <svg class="icon icon-sm">
+                                            <use href="#i-search" />
+                                        </svg>
+                                        <input type="search" class="input" id="filterSearch" placeholder="Misafir, ilan, yorum veya Id ara"
+                                               autocomplete="off">
+                                    </div>
+
+                                    <div class="segmented" role="radiogroup" aria-label="Durum filtresi">
+                                        <label><input type="radio" name="statusFilter" value="" checked><span>Tümü
+                                            <b>@total</b></span></label>
+                                            <label><input type="radio" name="statusFilter" value="published"><span>Yayında
+                                                <b>@publishedCount</b></span></label>
+                                                <label><input type="radio" name="statusFilter" value="pending"><span>Bekleyen
+                                                    <b>@pendingCount</b></span></label>
+                                                    <label><input type="radio" name="statusFilter" value="reported"><span>Şikayet
+                                                        <b>@reportedCount</b></span></label>
+                                                        <label><input type="radio" name="statusFilter" value="hidden"><span>Gizli
+                                                            <b>@hiddenCount</b></span></label>
+                                                        </div>
+
+                                                        <label for="ratingFilter" class="sr-only">Puan</label>
+                                                        <select class="select" id="ratingFilter" style="width:auto;min-width:140px">
+                                                            <option value="">Tüm puanlar</option>
+                                                            <option value="5">5 yıldız</option>
+                                                            <option value="4">4 yıldız</option>
+                                                            <option value="3">3 yıldız</option>
+                                                            <option value="2">2 yıldız</option>
+                                                            <option value="1">1 yıldız</option>
+                                                        </select>
+
+                                                        <label for="sortSelect" class="sr-only">Sırala</label>
+                                                        <select class="select" id="sortSelect" style="width:auto;min-width:170px">
+                                                            <option value="newest">En yeni</option>
+                                                            <option value="oldest">En eski</option>
+                                                            <option value="high">Puan (yüksek → düşük)</option>
+                                                            <option value="low">Puan (düşük → yüksek)</option>
+                                                        </select>
+                                                    </div>
+
+                                                    <p class="list-meta" id="listMeta"><b>@total</b> değerlendirme gösteriliyor</p>
+
+                                                    <div class="table-wrap">
+                                                        <table class="table rv-table">
+                                                            <thead>
+                                                                <tr>
+                                                                    <th scope="col">Id</th>
+                                                                    <th scope="col">Misafir</th>
+                                                                    <th scope="col">İlan</th>
+                                                                    <th scope="col">Puan</th>
+                                                                    <th scope="col">Yorum</th>
+                                                                    <th scope="col">Tarih</th>
+                                                                    <th scope="col">Durum</th>
+                                                                    <th scope="col" class="text-right">İşlemler</th>
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody id="tableBody">
+                                                                @{
+                                                                    var i = 0;
+                                                                }
+                                                                @foreach (var r in items)
+                                                                {
+                                                                    var st = StatusMeta(r.Status);
+                                                                    var tone = ToneFor(i++);
+                                                                    var rowCss = r.Status == "hidden" ? "is-hidden-review" : r.Status == "reported" ? "is-reported" : "";
+                                                                    <tr class="@rowCss" data-item data-id="@r.Id" data-guest="@r.Guest" data-initials="@r.Initials"
+                                                                        data-tone="@tone" data-lang="@r.Lang" data-listing="@r.Listing" data-region="@r.Region"
+                                                                        data-host="@r.Host" data-rating="@r.Rating" data-comment="@r.Comment" data-reply="@r.Reply"
+                                                                        data-stay="@r.Stay" data-date="@r.Date" data-date-text="@FormatDate(r.Date)"
+                                                                        data-status="@r.Status" data-status-text="@st.Text">
+                                                                        <td><span class="rv-id">@r.Id</span></td>
+                                                                        <td>
+                                                                            <div class="guest">
+                                                                                <span class="avatar tone-@tone" aria-hidden="true">@r.Initials</span>
+                                                                                <div>
+                                                                                    <b>@r.Guest</b>
+                                                                                    <small><span class="lang">@r.Lang</span>@r.Stay</small>
+                                                                                </div>
+                                                                            </div>
+                                                                        </td>
+                                                                        <td>
+                                                                            <div class="listing">
+                                                                                <b>@r.Listing</b>
+                                                                                <small><svg class="icon icon-xs">
+                                                                                    <use href="#i-pin" />
+                                                                                </svg>@r.Region · @r.Host</small>
+                                                                            </div>
+                                                                        </td>
+                                                                        <td>
+                                                                            <div class="rating-cell">
+                                                                                <b>@r.Rating.ToString("0.0", tr)</b>
+                                                                                @{
+                                                                                    RenderStars(r.Rating);
+                                                                                }
+                                                                            </div>
+                                                                        </td>
+                                                                        <td>
+                                                                            <p class="excerpt" title="@r.Comment">@r.Comment</p>
+                                                                            @if (!string.IsNullOrEmpty(r.Reply))
+                                                                            {
+                                                                                <span class="replied"><svg class="icon icon-xs">
+                                                                                    <use href="#i-reply" />
+                                                                                </svg>Ev sahibi yanıtladı</span>
+                                                                            }
+                                                                        </td>
+                                                                        <td><span class="updated">@FormatDate(r.Date)</span></td>
+                                                                        <td><span class="badge badge--dot @st.Css">@st.Text</span></td>
+                                                                        <td class="text-right">
+                                                                            <div class="row-actions">
+                                                                                <button type="button" class="action-btn" data-view
+                                                                                        aria-label="@r.Guest değerlendirmesini görüntüle" title="Görüntüle">
+                                                                                    <svg class="icon icon-sm">
+                                                                                        <use href="#i-eye" />
+                                                                                    </svg>
+                                                                                </button>
+                                                                                @if (r.Status == "pending" || r.Status == "reported" || r.Status == "hidden")
+                                                                                {
+                                                                                    <button type="button" class="action-btn action-btn--success"
+                                                                                            data-demo="@r.Id onaylandı ve yayına alındı."
+                                                                                            aria-label="@r.Guest değerlendirmesini onayla" title="Onayla / Yayınla">
+                                                                                        <svg class="icon icon-sm">
+                                                                                            <use href="#i-check" />
+                                                                                        </svg>
+                                                                                    </button>
+                                                                                }
+                                                                                @if (r.Status != "hidden")
+                                                                                {
+                                                                                    <button type="button" class="action-btn" data-demo="@r.Id gizlendi."
+                                                                                            aria-label="@r.Guest değerlendirmesini gizle" title="Gizle">
+                                                                                        <svg class="icon icon-sm">
+                                                                                            <use href="#i-eye-off" />
+                                                                                        </svg>
+                                                                                    </button>
+                                                                                }
+                                                                                <button type="button" class="action-btn action-btn--danger" data-delete
+                                                                                        data-id="@r.Id" data-name="@r.Guest" aria-label="@r.Guest değerlendirmesini sil"
+                                                                                        title="Sil">
+                                                                                    <svg class="icon icon-sm">
+                                                                                        <use href="#i-trash" />
+                                                                                    </svg>
+                                                                                </button>
+                                                                            </div>
+                                                                        </td>
+                                                                    </tr>
+                                                                }
+                                                                <tr class="table-empty" id="tableEmpty" hidden>
+                                                                    <td colspan="8"><b>Değerlendirme bulunamadı</b>Arama veya filtre kriterlerini değiştirerek
+                                                                        tekrar deneyin.</td>
+                                                                    </tr>
+                                                                </tbody>
+                                                            </table>
+                                                        </div>
+
+                                                        <div class="card__footer">
+                                                            <p class="table-toolbar__meta" style="margin:0">Toplam <b>@total</b> değerlendirme ·
+                                                                <b>@publishedCount</b> yayında · <b>@pendingCount</b> bekleyen · <b>@reportedCount</b> şikayet</p>
+                                                                <nav class="pagination" aria-label="Sayfalama">
+                                                                    <span class="is-disabled" aria-hidden="true"><svg class="icon icon-sm">
+                                                                        <use href="#i-chevron-left" />
+                                                                    </svg></span>
+                                                                    <a href="#" aria-current="page">1</a>
+                                                                    <a href="#">2</a>
+                                                                    <a href="#">3</a>
+                                                                    <a href="#" aria-label="Sonraki sayfa"><svg class="icon icon-sm">
+                                                                        <use href="#i-chevron-right" />
+                                                                    </svg></a>
+                                                                </nav>
+                                                            </div>
+                                                        </section>
+
+                                                    </div>
+                                                </main>
+
+                                                <!-- Detay + yanıt modalı -->
+                                                <dialog class="modal" id="detailModal" aria-labelledby="detailTitle">
+                                                    <form asp-action="ReplyReview" method="post" class="modal__form" data-static>
+                                                        <input type="hidden" name="id" id="detailId" />
+                                                        <div class="modal__header">
+                                                            <div>
+                                                                <h2 class="modal__title" id="detailTitle">Değerlendirme detayı</h2>
+                                                                <p class="modal__subtitle" id="detailSubtitle"></p>
+                                                            </div>
+                                                            <button type="button" class="icon-btn" data-close aria-label="Kapat"><svg class="icon">
+                                                                <use href="#i-x" />
+                                                            </svg></button>
+                                                        </div>
+                                                        <div class="modal__body">
+                                                            <div class="rv-detail__guest">
+                                                                <span class="avatar" id="detailAvatar" aria-hidden="true"></span>
+                                                                <div>
+                                                                    <b id="detailGuest"></b>
+                                                                    <small id="detailGuestMeta"></small>
+                                                                </div>
+                                                                <span class="badge badge--dot" id="detailStatus" style="margin-left:auto"></span>
+                                                            </div>
+
+                                                            <div class="rv-detail__meta">
+                                                                <div><small>İlan</small><b id="detailListing"></b></div>
+                                                                <div><small>Konaklama</small><b id="detailStay"></b></div>
+                                                                <div><small>Puan</small><b id="detailRating"></b></div>
+                                                            </div>
+
+                                                            <blockquote class="rv-quote" id="detailComment" style="margin:0"></blockquote>
+
+                                                            <div class="rv-reply" id="detailReply" hidden>
+                                                                <b><svg class="icon icon-xs">
+                                                                    <use href="#i-reply" />
+                                                                </svg><span id="detailReplyHost"></span> yanıtı</b>
+                                                                <span id="detailReplyText"></span>
+                                                            </div>
+
+                                                            <div class="field rv-detail__form">
+                                                                <label class="field__label" for="adminNote">Moderasyon notu</label>
+                                                                <textarea class="textarea" id="adminNote" name="note"
+                                                                          placeholder="Örn. Ev sahibiyle iletişime geçildi, fotoğraflar güncellenecek."></textarea>
+                                                                <span class="field__hint">Not yalnızca yöneticiler tarafından görülür.</span>
+                                                            </div>
+                                                        </div>
+                                                        <div class="modal__footer">
+                                                            <button type="button" class="btn btn--secondary" data-close>Kapat</button>
+                                                            <button type="submit" class="btn btn--primary">
+                                                                <svg class="icon icon-sm">
+                                                                    <use href="#i-check" />
+                                                                </svg>Notu Kaydet
+                                                            </button>
+                                                        </div>
+                                                    </form>
+                                                </dialog>
+                                                <!-- Silme onayı -->
+                                                <dialog class="modal modal--sm" id="deleteModal" aria-labelledby="deleteTitle">
+                                                    <form asp-action="DeleteReview" method="post" class="modal__form" data-static>
+                                                        <input type="hidden" name="id" id="deleteId" />
+                                                        <div class="modal__header">
+                                                            <div>
+                                                                <h2 class="modal__title" id="deleteTitle">Değerlendirmeyi sil</h2>
+                                                                <p class="modal__subtitle">Bu işlem geri alınamaz.</p>
+                                                            </div>
+                                                            <button type="button" class="icon-btn" data-close aria-label="Kapat"><svg class="icon">
+                                                                <use href="#i-x" />
+                                                            </svg></button>
+                                                        </div>
+                                                        <div class="modal__body">
+                                                            <div class="alert alert--danger">
+                                                                <svg class="icon">
+                                                                    <use href="#i-alert" />
+                                                                </svg>
+                                                                <div><b id="deleteName"></b> tarafından yazılan değerlendirme kalıcı olarak silinecek ve ilan puanı
+                                                                    yeniden hesaplanacak. Yalnızca yayından kaldırmak istiyorsanız <b>Gizle</b> seçeneğini tercih edin.
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <div class="modal__footer">
+                                                            <button type="button" class="btn btn--secondary" data-close>Vazgeç</button>
+                                                            <button type="submit" class="btn btn--danger" id="deleteSubmit">
+                                                                <svg class="icon icon-sm">
+                                                                    <use href="#i-trash" />
+                                                                </svg>Evet, sil
+                                                            </button>
+                                                        </div>
+                                                    </form>
+                                                </dialog>
+                                                <!-- Bildirim: Controller'da TempData["Success"] / TempData["Error"] atanırsa gösterilir -->
+                                                <div class="page-toast @(errorMessage != null ? "is-error" : "")" id="pageToast" role="status" aria-live="polite">
+                                                    <svg class="icon">
+                                                        <use href="#@(errorMessage != null ? "i-alert" : "i-check-circle")" />
+                                                    </svg>
+                                                    <span id="pageToastText">@(errorMessage ?? successMessage)</span>
+                                                </div>
+                                                @await Component.InvokeAsync(name: "_ReviewScriptComponentPartial")

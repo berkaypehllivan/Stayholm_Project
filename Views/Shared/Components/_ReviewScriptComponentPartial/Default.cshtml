@@ -1,0 +1,150 @@
+<script>
+    (() => {
+        "use strict";
+
+        /* ── Bildirim ─────────────────────────────────────────── */
+        const toast = document.getElementById("pageToast");
+        const toastText = document.getElementById("pageToastText");
+        let toastTimer;
+        const showToast = (message, isError = false) => {
+            if (message) toastText.textContent = message;
+            toast.classList.toggle("is-error", isError);
+            toast.querySelector("use").setAttribute("href", isError ? "#i-alert" : "#i-check-circle");
+            toast.classList.add("is-visible");
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.remove("is-visible"), 3500);
+        };
+        if (toastText.textContent.trim()) showToast(null, toast.classList.contains("is-error"));
+
+        /* ── Modallar ─────────────────────────────────────────── */
+        const detailModal = document.getElementById("detailModal");
+        const deleteModal = document.getElementById("deleteModal");
+        const $ = (id) => document.getElementById(id);
+        const starsText = (n) => "★".repeat(n) + "☆".repeat(5 - n);
+        const statusCss = { published: "badge--success", pending: "badge--warning", reported: "badge--danger", hidden: "badge--neutral" };
+
+        const openDetail = (row) => {
+            const d = row.dataset;
+            $("detailId").value = d.id;
+            ("detailSubtitle").textContent = `{d.id} · ${d.dateText}`;
+            $("detailAvatar").textContent = d.initials;
+            ("detailAvatar").className = `avatartone-{d.tone}`;
+            $("detailGuest").textContent = d.guest;
+            $("detailGuestMeta").textContent = `Dil: ${d.lang}`;
+            $("detailStatus").textContent = d.statusText;
+            $("detailStatus").className = `badge badge--dot ${statusCss[d.status] || "badge--neutral"}`;
+            ("detailListing").textContent = `{d.listing} · ${d.region}`;
+            $("detailStay").textContent = d.stay;
+            ("detailRating").textContent = `{d.rating}/5  ${starsText(+d.rating)}`;
+            $("detailComment").textContent = d.comment;
+            $("detailReply").hidden = !d.reply;
+            $("detailReplyHost").textContent = d.host;
+            $("detailReplyText").textContent = d.reply || "";
+            $("adminNote").value = "";
+            detailModal.showModal();
+        };
+
+        document.addEventListener("click", (e) => {
+            const view = e.target.closest("[data-view]");
+            if (view) { openDetail(view.closest("tr")); return; }
+
+            const del = e.target.closest("[data-delete]");
+            if (del) {
+                $("deleteId").value = del.dataset.id;
+                ("deleteName").textContent = `“{del.dataset.name}”`;
+                deleteModal.showModal();
+                return;
+            }
+
+            const demo = e.target.closest("[data-demo]");
+            if (demo) { showToast(`${demo.dataset.demo} (statik demo)`); return; }
+
+            if (e.target.closest("[data-close]")) e.target.closest("dialog")?.close();
+        });
+        [detailModal, deleteModal].forEach((m) => m.addEventListener("click", (e) => { if (e.target === m) m.close(); }));
+
+        /* Statik sürüm: formlar gönderilmez. Backend bağlanınca data-static özniteliğini kaldırın. */
+        document.querySelectorAll("form[data-static]").forEach((f) => f.addEventListener("submit", (e) => {
+            e.preventDefault();
+            f.closest("dialog").close();
+            showToast(f.closest("#deleteModal") ? "Değerlendirme silindi. (statik demo)" : "Moderasyon notu kaydedildi. (statik demo)");
+        }));
+
+        /* ── Filtre, arama, sıralama ──────────────────────────── */
+        const tableBody = $("tableBody");
+        const rows = [...tableBody.querySelectorAll("tr[data-item]")];
+        const searchInput = $("filterSearch");
+        const ratingFilter = $("ratingFilter");
+        const sortSelect = $("sortSelect");
+        const norm = (s) => (s || "").toLocaleLowerCase("tr");
+
+        const apply = () => {
+            const q = norm(searchInput.value.trim());
+            const status = document.querySelector('input[name="statusFilter"]:checked').value;
+            const rating = ratingFilter.value;
+            let visible = 0;
+
+            rows.forEach((r) => {
+                const d = r.dataset;
+                const ok = (!status || d.status === status) &&
+                    (!rating || d.rating === rating) &&
+                    (!q || [d.id, d.guest, d.listing, d.region, d.comment, d.host].some((v) => norm(v).includes(q)));
+                r.hidden = !ok;
+                if (ok) visible++;
+            });
+
+            $("tableEmpty").hidden = visible > 0;
+            ("listMeta").innerHTML = `<b>{visible}</b> değerlendirme gösteriliyor`;
+        };
+
+        const sorters = {
+            newest: (a, b) => b.dataset.date.localeCompare(a.dataset.date),
+            oldest: (a, b) => a.dataset.date.localeCompare(b.dataset.date),
+            high: (a, b) => b.dataset.rating - a.dataset.rating || b.dataset.date.localeCompare(a.dataset.date),
+            low: (a, b) => a.dataset.rating - b.dataset.rating || b.dataset.date.localeCompare(a.dataset.date)
+        };
+        const sort = () => {
+            const fn = sorters[sortSelect.value] || sorters.newest;
+            const empty = $("tableEmpty");
+            [...rows].sort(fn).forEach((r) => tableBody.insertBefore(r, empty));
+        };
+
+        searchInput.addEventListener("input", apply);
+        ratingFilter.addEventListener("change", apply);
+        document.querySelectorAll('input[name="statusFilter"]').forEach((r) => r.addEventListener("change", apply));
+        sortSelect.addEventListener("change", sort);
+        sort();
+
+        /* Hızlı filtre butonları (Bekleyenleri İncele, Şikayetleri Gör) */
+        document.querySelectorAll("[data-quick-filter]").forEach((b) => b.addEventListener("click", () => {
+            const radio = document.querySelector(`input[name="statusFilter"][value="${b.dataset.quickFilter}"]`);
+            if (radio) { radio.checked = true; apply(); }
+            $("listTitle").scrollIntoView({ behavior: "smooth", block: "start" });
+        }));
+
+        /* ── CSV dışa aktarma (Excel uyumlu, ; ayraçlı) ───────── */
+        $("exportBtn")?.addEventListener("click", () => {
+            const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+            const lines = [["Id", "Misafir", "İlan", "Bölge", "Puan", "Yorum", "Tarih", "Durum"].map(esc).join(";")];
+            rows.forEach((r) => {
+                const d = r.dataset;
+                lines.push([d.id, d.guest, d.listing, d.region, d.rating, d.comment, d.dateText, d.statusText].map(esc).join(";"));
+            });
+            const blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+            const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: `degerlendirmeler-${new Date().toISOString().slice(0, 10)}.csv` });
+            a.click();
+            URL.revokeObjectURL(a.href);
+            showToast("Değerlendirme listesi CSV olarak indirildi.");
+        });
+
+        /* "/" kısayolu bu sayfada liste aramasına odaklansın */
+        document.addEventListener("keydown", (e) => {
+            const typing = /input|textarea|select/i.test(document.activeElement.tagName);
+            if (e.key === "/" && !typing && !document.querySelector("dialog[open]")) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                searchInput.focus();
+            }
+        }, true);
+    })();
+</script>

@@ -1,0 +1,182 @@
+﻿@* 
+<section class="card" aria-labelledby="listTitle">
+    <div class="card__header">
+        <div>
+            <h2 class="card__title" id="listTitle">Değerlendirme Listesi</h2>
+            <p class="card__header-meta">Detay için göz, onaylamak için tik, gizlemek için çizgili göz ikonunu
+                kullanın.</p>
+            </div>
+        </div>
+
+        <!-- Filtreler -->
+        <div class="list-toolbar" role="search">
+            <div class="table-toolbar__search">
+                <label for="filterSearch" class="sr-only">Değerlendirmelerde ara</label>
+                <svg class="icon icon-sm">
+                    <use href="#i-search" />
+                </svg>
+                <input type="search" class="input" id="filterSearch" placeholder="Misafir, ilan, yorum veya Id ara"
+                       autocomplete="off">
+            </div>
+
+            <div class="segmented" role="radiogroup" aria-label="Durum filtresi">
+                <label><input type="radio" name="statusFilter" value="" checked><span>Tümü
+                    <b>@total</b></span></label>
+                    <label><input type="radio" name="statusFilter" value="published"><span>Yayında
+                        <b>@publishedCount</b></span></label>
+                        <label><input type="radio" name="statusFilter" value="pending"><span>Bekleyen
+                            <b>@pendingCount</b></span></label>
+                            <label><input type="radio" name="statusFilter" value="reported"><span>Şikayet
+                                <b>@reportedCount</b></span></label>
+                                <label><input type="radio" name="statusFilter" value="hidden"><span>Gizli
+                                    <b>@hiddenCount</b></span></label>
+                                </div>
+
+                                <label for="ratingFilter" class="sr-only">Puan</label>
+                                <select class="select" id="ratingFilter" style="width:auto;min-width:140px">
+                                    <option value="">Tüm puanlar</option>
+                                    <option value="5">5 yıldız</option>
+                                    <option value="4">4 yıldız</option>
+                                    <option value="3">3 yıldız</option>
+                                    <option value="2">2 yıldız</option>
+                                    <option value="1">1 yıldız</option>
+                                </select>
+
+                                <label for="sortSelect" class="sr-only">Sırala</label>
+                                <select class="select" id="sortSelect" style="width:auto;min-width:170px">
+                                    <option value="newest">En yeni</option>
+                                    <option value="oldest">En eski</option>
+                                    <option value="high">Puan (yüksek → düşük)</option>
+                                    <option value="low">Puan (düşük → yüksek)</option>
+                                </select>
+                            </div>
+
+                            <p class="list-meta" id="listMeta"><b>@total</b> değerlendirme gösteriliyor</p>
+
+                            <div class="table-wrap">
+                                <table class="table rv-table">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Id</th>
+                                            <th scope="col">Misafir</th>
+                                            <th scope="col">İlan</th>
+                                            <th scope="col">Puan</th>
+                                            <th scope="col">Yorum</th>
+                                            <th scope="col">Tarih</th>
+                                            <th scope="col">Durum</th>
+                                            <th scope="col" class="text-right">İşlemler</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tableBody">
+                                        @{
+                                            var i = 0;
+                                        }
+                                        @foreach (var r in items)
+                                        {
+                                            var st = StatusMeta(r.Status);
+                                            var tone = ToneFor(i++);
+                                            var rowCss = r.Status == "hidden" ? "is-hidden-review" : r.Status == "reported" ? "is-reported" : "";
+                                            <tr class="@rowCss" data-item data-id="@r.Id" data-guest="@r.Guest" data-initials="@r.Initials"
+                                                data-tone="@tone" data-lang="@r.Lang" data-listing="@r.Listing" data-region="@r.Region"
+                                                data-host="@r.Host" data-rating="@r.Rating" data-comment="@r.Comment" data-reply="@r.Reply"
+                                                data-stay="@r.Stay" data-date="@r.Date" data-date-text="@FormatDate(r.Date)" data-status="@r.Status"
+                                                data-status-text="@st.Text">
+                                                <td><span class="rv-id">@r.Id</span></td>
+                                                <td>
+                                                    <div class="guest">
+                                                        <span class="avatar tone-@tone" aria-hidden="true">@r.Initials</span>
+                                                        <div>
+                                                            <b>@r.Guest</b>
+                                                            <small><span class="lang">@r.Lang</span>@r.Stay</small>
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    <div class="listing">
+                                                        <b>@r.Listing</b>
+                                                        <small><svg class="icon icon-xs">
+                                                            <use href="#i-pin" />
+                                                        </svg>@r.Region · @r.Host</small>
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    <div class="rating-cell">
+                                                        <b>@r.Rating.ToString("0.0", tr)</b>
+                                                        @{
+                                                            RenderStars(r.Rating);
+                                                        }
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    <p class="excerpt" title="@r.Comment">@r.Comment</p>
+                                                    @if (!string.IsNullOrEmpty(r.Reply))
+                                                    {
+                                                        <span class="replied"><svg class="icon icon-xs">
+                                                            <use href="#i-reply" />
+                                                        </svg>Ev sahibi yanıtladı</span>
+                                                    }
+                                                </td>
+                                                <td><span class="updated">@FormatDate(r.Date)</span></td>
+                                                <td><span class="badge badge--dot @st.Css">@st.Text</span></td>
+                                                <td class="text-right">
+                                                    <div class="row-actions">
+                                                        <button type="button" class="action-btn" data-view
+                                                                aria-label="@r.Guest değerlendirmesini görüntüle" title="Görüntüle">
+                                                            <svg class="icon icon-sm">
+                                                                <use href="#i-eye" />
+                                                            </svg>
+                                                        </button>
+                                                        @if (r.Status == "pending" || r.Status == "reported" || r.Status == "hidden")
+                                                        {
+                                                            <button type="button" class="action-btn action-btn--success"
+                                                                    data-demo="@r.Id onaylandı ve yayına alındı."
+                                                                    aria-label="@r.Guest değerlendirmesini onayla" title="Onayla / Yayınla">
+                                                                <svg class="icon icon-sm">
+                                                                    <use href="#i-check" />
+                                                                </svg>
+                                                            </button>
+                                                        }
+                                                        @if (r.Status != "hidden")
+                                                        {
+                                                            <button type="button" class="action-btn" data-demo="@r.Id gizlendi."
+                                                                    aria-label="@r.Guest değerlendirmesini gizle" title="Gizle">
+                                                                <svg class="icon icon-sm">
+                                                                    <use href="#i-eye-off" />
+                                                                </svg>
+                                                            </button>
+                                                        }
+                                                        <button type="button" class="action-btn action-btn--danger" data-delete data-id="@r.Id"
+                                                                data-name="@r.Guest" aria-label="@r.Guest değerlendirmesini sil" title="Sil">
+                                                            <svg class="icon icon-sm">
+                                                                <use href="#i-trash" />
+                                                            </svg>
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        }
+                                        <tr class="table-empty" id="tableEmpty" hidden>
+                                            <td colspan="8"><b>Değerlendirme bulunamadı</b>Arama veya filtre kriterlerini değiştirerek
+                                                tekrar deneyin.</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <div class="card__footer">
+                                    <p class="table-toolbar__meta" style="margin:0">Toplam <b>@total</b> değerlendirme ·
+                                        <b>@publishedCount</b> yayında · <b>@pendingCount</b> bekleyen · <b>@reportedCount</b> şikayet
+                                    </p>
+                                    <nav class="pagination" aria-label="Sayfalama">
+                                        <span class="is-disabled" aria-hidden="true"><svg class="icon icon-sm">
+                                            <use href="#i-chevron-left" />
+                                        </svg></span>
+                                        <a href="#" aria-current="page">1</a>
+                                        <a href="#">2</a>
+                                        <a href="#">3</a>
+                                        <a href="#" aria-label="Sonraki sayfa"><svg class="icon icon-sm">
+                                            <use href="#i-chevron-right" />
+                                        </svg></a>
+                                    </nav>
+                                </div>
+                            </section> *@

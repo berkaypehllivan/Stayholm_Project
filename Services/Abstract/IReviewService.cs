@@ -1,6 +1,12 @@
-﻿namespace MYAcademy_StayholmProject.Services.Abstract;
+﻿using MYAcademy_StayholmProject.Dtos.ReviewDtos;
+
+namespace MYAcademy_StayholmProject.Services.Abstract;
 
 public interface IReviewService
 {
-
+    Task<List<ResultReviewDto>> GetAllReviewsAsync();
+    Task CreateReviewAsync(CreateReviewDto createReviewDto);
+    Task UpdateReviewAsync(UpdateReviewDto updateReviewDto);
+    Task DeleteReviewAsync(string id);
+    Task<GetByIdReviewDto> GetByIdReviewAsync(string id);
 }

@@ -1,0 +1,420 @@
+﻿@model MYAcademy_StayholmProject.Dtos.ReviewDtos.CreateReviewDto
+@*
+    Değerlendirme Ekleme Sayfası
+    Konum: Views/Review/CreateReview.cshtml
+    POST → ReviewController.CreateReview(CreateReviewDto dto)
+*@
+@{
+    ViewData["Title"] = "Yeni Değerlendirme";
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+
+    var currentStatus = string.IsNullOrWhiteSpace(Model?.Status) ? "pending" : Model!.Status;
+    var currentRating = Model?.Rating ?? 0;
+    var createdValue = (Model == null || Model.CreatedDate == default ? DateTime.Now : Model.CreatedDate)
+                        .ToString("yyyy-MM-ddTHH:mm");
+
+    var errorMessage = TempData["Error"] as string;
+
+    // Durum kodları liste sayfasıyla aynı olmalı
+    var statuses = new[]
+    {
+        (Code: "published", Text: "Yayında",        Hint: "İlan sayfasında hemen görünür.", Icon: "i-check-circle"),
+        (Code: "pending",   Text: "Onay Bekliyor",  Hint: "Moderasyon kuyruğuna düşer.",     Icon: "i-clock"),
+        (Code: "reported",  Text: "Şikayet Edildi", Hint: "İnceleme gerektirir.",             Icon: "i-flag"),
+        (Code: "hidden",    Text: "Gizlendi",       Hint: "Yalnızca yöneticiler görür.",      Icon: "i-eye-off")
+    };
+    var ratingLabels = new[] { "", "Çok kötü", "Kötü", "Orta", "İyi", "Mükemmel" };
+}
+
+<!-- Sayfaya özel ikonlar (layout sprite'ında olmayanlar) -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="3" /></symbol>
+    <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M4 4l16 16M10.6 6.2A9.6 9.6 0 0112 6c6 0 9.5 6 9.5 6a17 17 0 01-2.7 3.4M6.6 7.6C4 9.3 2.5 12 2.5 12S6 18 12 18c1.6 0 3-.4 4.3-1M9.9 9.9a3 3 0 004.2 4.2" /></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4.5M5 4.5h11l-2 4 2 4H5" /></symbol>
+</svg>
+
+<!-- ── Sayfa stilleri (istersen _ReviewCreateStyleComponentPartial'a taşıyabilirsin) ── -->
+<style>
+    .form-layout { display: grid; grid-template-columns: minmax(0,1fr) 360px; gap: 20px; align-items: start }
+    .form-section { padding: 0 22px 22px }
+    .form-section + .form-section { padding-top: 22px; border-top: 1px solid var(--c-border-soft) }
+    .form-section__title { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--c-muted) }
+    .card__header-meta { font-size: 13px; color: var(--c-muted); margin-top: 2px }
+    .required { color: var(--c-red); margin-left: 2px }
+
+    .input--mono { font-family: var(--font-mono); font-size: 13px; letter-spacing: .01em }
+    .field--icon { position: relative }
+    .field--icon > .icon { position: absolute; left: 12px; top: 37px; color: var(--c-faint); pointer-events: none }
+    .field--icon .input { padding-left: 38px }
+    .field.has-error .textarea { border-color: var(--c-red) }
+    .field__error:empty { display: none }
+
+    /* Yıldız seçici */
+    .rating-picker { display: flex; align-items: center; gap: 14px; flex-wrap: wrap }
+    .rating-picker__stars { display: inline-flex; gap: 4px }
+    .rating-picker input { position: absolute; opacity: 0; pointer-events: none }
+    .rating-picker label { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--c-border); background: var(--c-surface); cursor: pointer; transition: border-color .15s, background .15s, transform .1s }
+    .rating-picker label:hover { transform: translateY(-1px) }
+    .rating-picker label .icon { width: 24px; height: 24px; stroke: #CBD3DD; transition: fill .12s, stroke .12s }
+    .rating-picker label.is-on { border-color: #F2D46B; background: var(--c-yellow-50) }
+    .rating-picker label.is-on .icon { fill: var(--c-yellow); stroke: #E0A800 }
+    .rating-picker input:focus-visible + label { outline: 2px solid var(--c-primary); outline-offset: 2px }
+    .rating-picker__text { font-size: 14px; font-weight: 700; color: var(--c-ink) }
+    .rating-picker__text small { display: block; font-weight: 500; font-size: 12.5px; color: var(--c-muted) }
+
+    /* Durum kartları */
+    .status-options { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px }
+    .status-option { position: relative }
+    .status-option input { position: absolute; opacity: 0; pointer-events: none }
+    .status-option label { display: flex; gap: 12px; padding: 12px 14px; border: 1px solid var(--c-border); border-radius: var(--radius); cursor: pointer; transition: border-color .15s, background .15s, box-shadow .15s }
+    .status-option label:hover { border-color: #CBD5E1 }
+    .status-option .icon { color: var(--c-muted); margin-top: 1px }
+    .status-option b { display: block; font-size: 14px; color: var(--c-ink) }
+    .status-option small { display: block; font-size: 12.5px; color: var(--c-muted) }
+    .status-option input:checked + label { border-color: var(--c-primary); background: var(--c-primary-50); box-shadow: var(--ring) }
+    .status-option input:checked + label .icon { color: var(--c-primary) }
+    .status-option input:focus-visible + label { outline: 2px solid var(--c-primary); outline-offset: 2px }
+
+    .char-count { margin-left: auto; font-size: 12px; color: var(--c-faint); font-variant-numeric: tabular-nums }
+    .char-count.is-warn { color: var(--c-amber) }
+    .field__row { display: flex; align-items: center; gap: 8px }
+
+    .form-actions { display: flex; justify-content: flex-end; gap: 10px; padding: 16px 22px; border-top: 1px solid var(--c-border); background: #FAFBFD; border-radius: 0 0 var(--radius-lg) var(--radius-lg) }
+
+    /* Önizleme */
+    .preview { position: sticky; top: calc(var(--navbar-h) + 20px) }
+    .preview__body { padding: 0 22px 22px }
+    .preview-review { padding: 16px; border: 1px solid var(--c-border); border-radius: var(--radius); background: var(--c-surface) }
+    .preview-review__head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px }
+    .preview-review__head .avatar { width: 38px; height: 38px; font-size: 12px; background: var(--c-primary) }
+    .preview-review__head b { display: block; font-size: 14px; color: var(--c-ink) }
+    .preview-review__head small { font-size: 12px; color: var(--c-muted) }
+    .preview-review__head .badge { margin-left: auto }
+    .stars { display: inline-flex; gap: 1px }
+    .stars .icon { width: 16px; height: 16px; stroke: #CBD3DD }
+    .stars .icon.is-on { fill: var(--c-yellow); stroke: #E0A800 }
+    .preview-review__comment { margin-top: 10px; font-size: 14px; line-height: 1.6; color: var(--c-ink); white-space: pre-line; word-break: break-word }
+    .preview-review__comment.is-empty { color: var(--c-faint); font-style: italic }
+    .preview-meta { display: grid; gap: 8px; margin-top: 16px }
+    .preview-meta div { display: flex; justify-content: space-between; gap: 10px; font-size: 13px }
+    .preview-meta span { color: var(--c-muted) }
+    .preview-meta code { font-family: var(--font-mono); font-size: 12px; color: var(--c-ink); max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+    .tip { display: flex; gap: 10px; margin-top: 16px; padding: 12px 14px; border-radius: var(--radius); background: var(--c-primary-50); font-size: 13px; color: var(--c-primary-600) }
+
+    .page-toast { position: fixed; right: 24px; bottom: 24px; z-index: 100; display: flex; align-items: center; gap: 10px; max-width: min(420px,calc(100% - 32px)); padding: 12px 16px; border-radius: var(--radius); background: var(--c-ink); color: #fff; font-size: 14px; font-weight: 500; box-shadow: var(--shadow-lg); opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity .2s,transform .2s }
+    .page-toast.is-visible { opacity: 1; transform: none }
+    .page-toast .icon { color: #F87171 }
+
+    @@media (max-width:1100px) {
+        .form-layout { grid-template-columns: 1fr }
+        .preview { position: static }
+    }
+
+    @@media (max-width:768px) {
+        .form-section, .preview__body { padding-left: 16px; padding-right: 16px }
+        .form-actions { padding: 14px 16px }
+        .form-actions .btn { flex: 1 }
+        .status-options { grid-template-columns: 1fr }
+        .rating-picker label { width: 40px; height: 40px }
+    }
+</style>
+
+<main class="admin__main" id="main">
+    <div class="container">
+
+        <!-- Sayfa başlığı -->
+        <section class="page-header">
+            <div>
+                <ol class="breadcrumb">
+                    <li><a href="#">Gösterge Paneli</a></li>
+                    <li><a href="#">Topluluk</a></li>
+                    <li><a asp-action="ReviewList">Değerlendirmeler</a></li>
+                    <li><span aria-current="page">Yeni Değerlendirme</span></li>
+                </ol>
+                <h1 class="page-title">Yeni Değerlendirme</h1>
+                <p class="page-subtitle">Bir rezervasyona bağlı misafir değerlendirmesini manuel olarak ekleyin. Kaydedilen değerlendirme seçtiğiniz duruma göre ilan sayfasında yayınlanır veya moderasyon kuyruğuna düşer.</p>
+            </div>
+            <div class="page-actions">
+                <a asp-action="ReviewList" class="btn btn--secondary">
+                    <svg class="icon icon-sm"><use href="#i-chevron-left" /></svg>Listeye Dön
+                </a>
+            </div>
+        </section>
+
+        <form asp-action="CreateReview" method="post" id="reviewForm" novalidate>
+            <div class="form-layout">
+
+                <!-- Form -->
+                <section class="card" aria-labelledby="formTitle">
+                    <div class="card__header">
+                        <div>
+                            <h2 class="card__title" id="formTitle">Değerlendirme Bilgileri</h2>
+                            <p class="card__header-meta"><span class="required">*</span> ile işaretli alanlar zorunludur.</p>
+                        </div>
+                    </div>
+
+                    <div asp-validation-summary="ModelOnly" class="alert alert--danger" style="margin:0 22px 18px" role="alert"></div>
+
+                    <!-- 1. İlişkiler -->
+                    <div class="form-section">
+                        <p class="form-section__title"><svg class="icon icon-sm"><use href="#i-layers" /></svg>Bağlantılar</p>
+                        <div class="form-grid">
+                            <div class="field field--icon">
+                                <label asp-for="HouseId" class="field__label">İlan (House) Id<span class="required">*</span></label>
+                                <svg class="icon icon-sm"><use href="#i-home" /></svg>
+                                <input asp-for="HouseId" class="input input--mono" placeholder="6b11b3687c061ff6bbbf039c" autocomplete="off" required data-preview="house">
+                                <span asp-validation-for="HouseId" class="field__error"></span>
+                            </div>
+
+                            <div class="field field--icon">
+                                <label asp-for="AppUserId" class="field__label">Misafir (AppUser) Id<span class="required">*</span></label>
+                                <svg class="icon icon-sm"><use href="#i-user" /></svg>
+                                <input asp-for="AppUserId" class="input input--mono" placeholder="6b11b39f7c061ff6bbbf039d" autocomplete="off" required data-preview="user">
+                                <span asp-validation-for="AppUserId" class="field__error"></span>
+                            </div>
+
+                            <div class="field field--icon span-2">
+                                <label asp-for="ReservationId" class="field__label">Rezervasyon Id<span class="required">*</span></label>
+                                <svg class="icon icon-sm"><use href="#i-booking" /></svg>
+                                <input asp-for="ReservationId" class="input input--mono" placeholder="6b11b3fb62356051bf97025d" autocomplete="off" required data-preview="reservation">
+                                <span class="field__hint">Değerlendirme yalnızca tamamlanmış bir rezervasyona bağlanmalıdır.</span>
+                                <span asp-validation-for="ReservationId" class="field__error"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. Puan ve yorum -->
+                    <div class="form-section">
+                        <p class="form-section__title"><svg class="icon icon-sm"><use href="#i-star" /></svg>Puan &amp; Yorum</p>
+
+                        <div class="field" style="margin-bottom:18px">
+                            <span class="field__label" id="ratingLabel">Puan<span class="required">*</span></span>
+                            <div class="rating-picker" role="radiogroup" aria-labelledby="ratingLabel">
+                                <div class="rating-picker__stars">
+                                    @for (var s = 1; s <= 5; s++)
+                                    {
+                                        <input type="radio" name="Rating" id="rating-@s" value="@s" @(currentRating == s ? "checked" : "")>
+                                        <label for="rating-@s" title="@s yıldız · @ratingLabels[s]">
+                                            <svg class="icon"><use href="#i-star" /></svg>
+                                            <span class="sr-only">@s yıldız</span>
+                                        </label>
+                                    }
+                                </div>
+                                <p class="rating-picker__text" id="ratingText" aria-live="polite">
+                                    @(currentRating > 0 ? $"{currentRating} / 5" : "Puan seçin")
+                                    <small>@(currentRating > 0 ? ratingLabels[currentRating] : "1–5 arası yıldız")</small>
+                                </p>
+                            </div>
+                            <span asp-validation-for="Rating" class="field__error" id="ratingError"></span>
+                        </div>
+
+                        <div class="field">
+                            <div class="field__row">
+                                <label asp-for="Comment" class="field__label">Yorum<span class="required">*</span></label>
+                                <span class="char-count" id="charCount">0 / 1000</span>
+                            </div>
+                            <textarea asp-for="Comment" class="textarea" rows="6" maxlength="1000" required
+                                      placeholder="Misafirin konaklama deneyimini yazın. Örn. Göl kenarında çok huzurlu bir hafta geçirdik…"></textarea>
+                            <span class="field__hint">En az 10 karakter. Kişisel veri (telefon, e-posta, adres) içermemelidir.</span>
+                            <span asp-validation-for="Comment" class="field__error"></span>
+                        </div>
+                    </div>
+
+                    <!-- 3. Durum ve tarih -->
+                    <div class="form-section">
+                        <p class="form-section__title"><svg class="icon icon-sm"><use href="#i-settings" /></svg>Yayın Ayarları</p>
+
+                        <div class="field" style="margin-bottom:18px">
+                            <span class="field__label" id="statusLabel">Durum<span class="required">*</span></span>
+                            <div class="status-options" role="radiogroup" aria-labelledby="statusLabel">
+                                @foreach (var st in statuses)
+                                {
+                                    <div class="status-option">
+                                        <input type="radio" name="Status" id="status-@st.Code" value="@st.Code" data-text="@st.Text" @(currentStatus == st.Code ? "checked" : "")>
+                                        <label for="status-@st.Code">
+                                            <svg class="icon icon-sm"><use href="#@st.Icon" /></svg>
+                                            <span><b>@st.Text</b><small>@st.Hint</small></span>
+                                        </label>
+                                    </div>
+                                }
+                            </div>
+                            <span asp-validation-for="Status" class="field__error"></span>
+                        </div>
+
+                        <div class="form-grid">
+                            <div class="field">
+                                <label asp-for="CreatedDate" class="field__label">Oluşturulma Tarihi<span class="required">*</span></label>
+                                <input asp-for="CreatedDate" type="datetime-local" class="input" value="@createdValue" required>
+                                <span class="field__hint">Varsayılan: şu an. Geçmiş tarihli kayıtlar için değiştirin.</span>
+                                <span asp-validation-for="CreatedDate" class="field__error"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <a asp-action="ReviewList" class="btn btn--secondary">Vazgeç</a>
+                        <button type="submit" class="btn btn--primary" id="submitBtn">
+                            <svg class="icon icon-sm"><use href="#i-check" /></svg><span>Değerlendirmeyi Kaydet</span>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- Canlı önizleme -->
+                <aside class="card preview" aria-labelledby="previewTitle">
+                    <div class="card__header">
+                        <div>
+                            <h2 class="card__title" id="previewTitle">Önizleme</h2>
+                            <p class="card__header-meta">İlan sayfasında böyle görünecek.</p>
+                        </div>
+                    </div>
+                    <div class="preview__body">
+                        <article class="preview-review">
+                            <div class="preview-review__head">
+                                <span class="avatar" id="pvAvatar" aria-hidden="true">?</span>
+                                <div>
+                                    <b id="pvUser">Misafir —</b>
+                                    <small id="pvDate">—</small>
+                                </div>
+                                <span class="badge badge--dot badge--warning" id="pvStatus">Onay Bekliyor</span>
+                            </div>
+                            <span class="stars" id="pvStars" role="img" aria-label="Puan">
+                                @for (var s = 1; s <= 5; s++)
+                                {
+                                    <svg class="icon" aria-hidden="true"><use href="#i-star" /></svg>
+                                }
+                            </span>
+                            <p class="preview-review__comment is-empty" id="pvComment">Yorum metni burada görünecek…</p>
+                        </article>
+
+                        <div class="preview-meta">
+                            <div><span>İlan Id</span><code id="pvHouse">—</code></div>
+                            <div><span>Misafir Id</span><code id="pvUserId">—</code></div>
+                            <div><span>Rezervasyon Id</span><code id="pvReservation">—</code></div>
+                        </div>
+
+                        <p class="tip">
+                            <svg class="icon icon-sm"><use href="#i-help" /></svg>
+                            <span>Aynı rezervasyon için ikinci bir değerlendirme eklemeyin; ilan puanı ortalaması bozulur.</span>
+                        </p>
+                    </div>
+                </aside>
+
+            </div>
+        </form>
+
+    </div>
+</main>
+
+<!-- Hata bildirimi: Controller'da TempData["Error"] atanırsa gösterilir -->
+<div class="page-toast" id="pageToast" role="alert" aria-live="assertive">
+    <svg class="icon"><use href="#i-alert" /></svg>
+    <span id="pageToastText">@errorMessage</span>
+</div>
+
+<script>
+    (() => {
+        "use strict";
+
+        const $ = (id) => document.getElementById(id);
+        const form = $("reviewForm");
+        const labels = ["", "Çok kötü", "Kötü", "Orta", "İyi", "Mükemmel"];
+        const statusCss = { published: "badge--success", pending: "badge--warning", reported: "badge--danger", hidden: "badge--neutral" };
+        const shortId = (v) => !v ? "—" : v.length > 8 ? "…" + v.slice(-6) : v;
+
+        /* ── Hata bildirimi ─────────────────────────────────── */
+        const toast = $("pageToast");
+        if ($("pageToastText").textContent.trim()) {
+            toast.classList.add("is-visible");
+            setTimeout(() => toast.classList.remove("is-visible"), 4500);
+        }
+
+        /* ── Yıldız seçici ──────────────────────────────────── */
+        const ratingInputs = [...form.querySelectorAll('input[name="Rating"]')];
+        const ratingLabelsEl = ratingInputs.map((i) => form.querySelector(`label[for="${i.id}"]`));
+        const currentRating = () => +(ratingInputs.find((i) => i.checked)?.value || 0);
+        const paintStars = (n) => ratingLabelsEl.forEach((l, idx) => l.classList.toggle("is-on", idx < n));
+
+        ratingLabelsEl.forEach((l, idx) => {
+            l.addEventListener("mouseenter", () => paintStars(idx + 1));
+            l.addEventListener("mouseleave", () => paintStars(currentRating()));
+        });
+
+        /* ── Önizleme ───────────────────────────────────────── */
+        const comment = form.querySelector('textarea[name="Comment"]');
+        const dateInput = form.querySelector('input[name="CreatedDate"]');
+        const field = (key) => form.querySelector(`[data-preview="${key}"]`);
+
+        const update = () => {
+            const r = currentRating();
+            paintStars(r);
+            ("ratingText").innerHTML=r?`{r} / 5<small>${labels[r]}</small>` : `Puan seçin<small>1–5 arası yıldız</small>`;
+            [...$("pvStars").children].forEach((s, i) => s.classList.toggle("is-on", i < r));
+            $("pvStars").setAttribute("aria-label", `5 üzerinden ${r} puan`);
+
+            const text = comment.value.trim();
+            $("pvComment").textContent = text || "Yorum metni burada görünecek…";
+            $("pvComment").classList.toggle("is-empty", !text);
+            ("charCount").textContent=`{comment.value.length} / 1000`;
+            $("charCount").classList.toggle("is-warn", comment.value.length > 900);
+
+            const userId = field("user").value.trim();
+            $("pvUser").textContent = `Misafir ${shortId(userId)}`;
+            $("pvAvatar").textContent = userId ? userId.slice(-2).toUpperCase() : "?";
+            $("pvUserId").textContent = userId || "—";
+            $("pvHouse").textContent = field("house").value.trim() || "—";
+            $("pvReservation").textContent = field("reservation").value.trim() || "—";
+
+            const d = dateInput.value ? new Date(dateInput.value) : null;
+            $("pvDate").textContent = d && !isNaN(d)
+                ? new Intl.DateTimeFormat("tr-TR", { day: "2-digit", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(d)
+                : "—";
+
+            const st = form.querySelector('input[name="Status"]:checked');
+            $("pvStatus").textContent = st ? st.dataset.text : "—";
+            $("pvStatus").className = `badge badge--dot ${statusCss[st?.value] || "badge--neutral"}`;
+        };
+
+        form.addEventListener("input", update);
+        form.addEventListener("change", update);
+        update();
+
+        /* ── İstemci tarafı doğrulama (sunucu ModelState yine esastır) ── */
+        const setError = (el, msg) => {
+            const wrap = el.closest(".field");
+            wrap.classList.toggle("has-error", !!msg);
+            let err = wrap.querySelector(".field__error");
+            if (err) err.textContent = msg || "";
+        };
+
+        form.addEventListener("submit", (e) => {
+            let firstInvalid = null;
+            const fail = (el, msg) => { setError(el, msg); firstInvalid ??= el; };
+
+            ["house", "user", "reservation"].forEach((k) => {
+                const el = field(k);
+                el.value.trim() ? setError(el, "") : fail(el, "Bu alan zorunludur.");
+            });
+
+            if (!currentRating()) fail(ratingInputs[0], "Lütfen 1–5 arası bir puan seçin.");
+            else setError(ratingInputs[0], "");
+
+            const len = comment.value.trim().length;
+            if (len < 10) fail(comment, "Yorum en az 10 karakter olmalıdır.");
+            else setError(comment, "");
+
+            if (!dateInput.value) fail(dateInput, "Tarih seçin.");
+            else setError(dateInput, "");
+
+            if (firstInvalid) {
+                e.preventDefault();
+                firstInvalid.focus();
+                return;
+            }
+
+            const btn = $("submitBtn");
+            btn.disabled = true;
+            btn.querySelector("span").textContent = "Kaydediliyor…";
+        });
+    })();
+</script>
+
