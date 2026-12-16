@@ -1,5 +1,6 @@
 ﻿using AutoMapper;
 using MYAcademy_StayholmProject.Dtos.CategoryDtos;
+using MYAcademy_StayholmProject.Dtos.ReservationDtos;
 using MYAcademy_StayholmProject.Dtos.ReviewDtos;
 using MYAcademy_StayholmProject.Entities;
 
@@ -18,5 +19,10 @@ public class GeneralMapping : Profile
         CreateMap<Review, UpdateReviewDto>().ReverseMap();
         CreateMap<Review, ResultReviewDto>().ReverseMap();
         CreateMap<Review, GetByIdReviewDto>().ReverseMap();
+
+        CreateMap<Reservation, CreateReservationDto>().ReverseMap();
+        CreateMap<Reservation, UpdateReservationDto>().ReverseMap();
+        CreateMap<Reservation, ResultReservationDto>().ReverseMap();
+        CreateMap<Reservation, GetByIdReservationDto>().ReverseMap();
     }
 }
