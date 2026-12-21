@@ -1,26 +1,52 @@
 ﻿@{
     Layout = null;
 }
-
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="tr" data-theme="light">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TOKIYA — @(ViewData["Title"] ?? "Yönetim Paneli")</title>
 
-@await Component.InvokeAsync("_AdminLayoutStyleComponentPartial")
+    <!-- Google Fonts: Plus Jakarta Sans & Noto Sans JP -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+    <!-- Lucide Icons (ISC License) -->
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+
+    <!-- Ortak TOKIYA Stilleri -->
+    @await Component.InvokeAsync("_AdminLayoutStyleComponentPartial")
+
+    <!-- Sayfaya özel ekstra CSS (Opsiyonel) -->
+    @await RenderSectionAsync("Styles", required: false)
+</head>
 <body>
-     @await Component.InvokeAsync("_AdminLayoutSvgIconComponentPartial")
+    <div class="app-shell">
+        <div class="sidebar-overlay" id="sidebarOverlay" aria-hidden="true"></div>
 
-    <div class="admin" id="admin">
+        <!-- Ortak Sidebar -->
+        @await Component.InvokeAsync("_AdminLayoutSidebarComponentPartial")
 
-        @await Component.InvokeAsync("_AdminLayoutNavbarComponentPartial")
+        <div class="main-wrapper">
+            <!-- Ortak Navbar -->
+            @await Component.InvokeAsync("_AdminLayoutNavbarComponentPartial")
 
-                @await Component.InvokeAsync("_AdminLayoutSidebarComponentPartial")
-
+            <!-- Dinamik Sayfa İçeriği -->
+            <main class="page-content">
                 @RenderBody()
-
-        
+            </main>
+        </div>
     </div>
 
-     @await Component.InvokeAsync("_AdminLayoutScriptsComponentPartial")
+    <!-- Toast Bildirim Alanı -->
+    <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
 
+    <!-- Ortak Scriptler -->
+    @await Component.InvokeAsync("_AdminLayoutScriptsComponentPartial")
+
+    <!-- Sayfaya özel ekstra JS (Opsiyonel) -->
+    @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
