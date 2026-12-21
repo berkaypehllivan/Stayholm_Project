@@ -26,9 +26,30 @@ public class ReservationController : Controller
     }
 
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> CreateReservation(CreateReservationDto createReservationDto)
     {
+        if (createReservationDto.CheckOutDate.Date <= createReservationDto.CheckInDate.Date)
+        {
+            ModelState.AddModelError(nameof(createReservationDto.CheckOutDate), "Çıkış tarihi giriş tarihinden sonra olmalıdır.");
+        }
+
+        if (createReservationDto.GuestCount < 1)
+        {
+            ModelState.AddModelError(nameof(createReservationDto.GuestCount), "Misafir sayısı en az 1 olmalıdır.");
+        }
+
+        if (createReservationDto.TotalPrice < 0)
+        {
+            ModelState.AddModelError(nameof(createReservationDto.TotalPrice), "Toplam tutar negatif olamaz.");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return View(createReservationDto);
+        }
+
         await _reservationService.CreateReservationAsync(createReservationDto);
-        return RedirectToAction("ReservationList");
+        return RedirectToAction(nameof(ReservationList));
     }
 }

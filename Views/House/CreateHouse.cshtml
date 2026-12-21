@@ -1,0 +1,828 @@
+﻿@using Microsoft.AspNetCore.Mvc.Rendering
+@model MYAcademy_StayholmProject.Dtos.HouseDtos.CreateHouseDto
+
+@{
+    ViewData["Title"] = "Yeni Konaklama Ekle";
+    ViewData["Breadcrumb"] = "Genel Bakış / Konaklama Yönetimi / Evler / Yeni Ekle";
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+
+    var categories = ViewBag.CategoryList as List<SelectListItem> ?? new List<SelectListItem>();
+    var suggestedAmenities = new[] { "Wi-Fi", "Klima", "Mutfak", "Çamaşır Makinesi", "Balkon", "Asansör", "Otopark", "Self Check-in", "Çalışma Masası", "TV" };
+}
+
+@section Styles {
+    <style>
+        .page-breadcrumb {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+
+            .page-breadcrumb .current {
+                color: var(--text-primary);
+                font-weight: 600;
+            }
+
+        .form-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr);
+            gap: 20px;
+            align-items: start;
+        }
+
+        .form-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .card-header {
+            padding: 16px 22px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .card-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .card-subtitle {
+            font-size: 12.5px;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
+        .form-grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px;
+        }
+
+        .form-grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 14px;
+        }
+
+        .form-hint {
+            font-size: 11.5px;
+            color: var(--text-muted);
+        }
+
+        .validation-msg {
+            font-size: 12px;
+            color: var(--danger);
+            font-weight: 500;
+        }
+
+        .validation-summary {
+            padding: 12px 16px;
+            border-radius: var(--radius-md);
+            background-color: var(--danger-soft);
+            border: 1px solid var(--status-rejected-border);
+            color: var(--danger);
+            font-size: 13px;
+            margin-bottom: 18px;
+        }
+
+            .validation-summary ul {
+                padding-left: 18px;
+                margin: 0;
+            }
+
+        /* Input + Buton satırı */
+        .inline-add {
+            display: flex;
+            gap: 8px;
+        }
+
+            .inline-add .form-control {
+                flex: 1;
+            }
+
+        /* Olanaklar Tag Listesi */
+        .tag-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .tag-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 10px;
+            border-radius: 99px;
+            background-color: var(--color-terracotta-soft);
+            color: var(--color-terracotta);
+            border: 1px solid rgba(199, 107, 74, 0.28);
+            font-size: 12.5px;
+            font-weight: 600;
+        }
+
+        .tag-remove {
+            display: grid;
+            place-items: center;
+            color: inherit;
+            opacity: 0.75;
+        }
+
+            .tag-remove:hover {
+                opacity: 1;
+            }
+
+            .tag-remove svg.lucide {
+                width: 13px;
+                height: 13px;
+            }
+
+        .quick-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 10px;
+        }
+
+        .quick-chip {
+            padding: 4px 10px;
+            border-radius: 99px;
+            font-size: 12px;
+            background-color: var(--bg-surface-subtle);
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            transition: background-color var(--transition), border-color var(--transition);
+        }
+
+            .quick-chip:hover {
+                background-color: var(--bg-sand-soft);
+                color: var(--text-primary);
+                border-color: var(--border-strong);
+            }
+
+        /* Görsel Önizleme Listesi */
+        .image-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .image-tile {
+            position: relative;
+            border-radius: var(--radius-sm);
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-sand-soft);
+            aspect-ratio: 4/3;
+        }
+
+            .image-tile img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+                display: block;
+            }
+
+        .image-cover-badge {
+            position: absolute;
+            bottom: 6px;
+            left: 6px;
+            padding: 2px 7px;
+            border-radius: 4px;
+            background: rgba(39, 43, 36, 0.82);
+            color: #FFFFFF;
+            font-size: 10px;
+            font-weight: 600;
+        }
+
+        .image-remove-btn {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: rgba(39, 43, 36, 0.82);
+            color: #FFFFFF;
+            display: grid;
+            place-items: center;
+        }
+
+            .image-remove-btn:hover {
+                background: var(--danger);
+            }
+
+            .image-remove-btn svg.lucide {
+                width: 13px;
+                height: 13px;
+            }
+
+        /* Switch Toggle */
+        .switch-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 14px;
+            border-radius: var(--radius-sm);
+            background-color: var(--bg-surface-subtle);
+            border: 1px solid var(--border-color);
+            margin-bottom: 10px;
+            cursor: pointer;
+        }
+
+            .switch-row:last-child {
+                margin-bottom: 0;
+            }
+
+        .switch-title {
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .switch-desc {
+            font-size: 11.5px;
+            color: var(--text-secondary);
+        }
+
+        .switch-input {
+            appearance: none;
+            width: 42px;
+            height: 24px;
+            border-radius: 99px;
+            background-color: var(--border-strong);
+            position: relative;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: background-color 0.18s ease;
+        }
+
+            .switch-input::after {
+                content: '';
+                position: absolute;
+                top: 3px;
+                left: 3px;
+                width: 18px;
+                height: 18px;
+                border-radius: 50%;
+                background: #FFFFFF;
+                transition: transform 0.18s ease;
+            }
+
+            .switch-input:checked {
+                background-color: var(--color-terracotta);
+            }
+
+                .switch-input:checked::after {
+                    transform: translateX(18px);
+                }
+
+        /* Canlı Önizleme Kartı */
+        .preview-cover {
+            width: 100%;
+            aspect-ratio: 16/10;
+            border-radius: var(--radius-md);
+            background-color: var(--bg-sand-soft);
+            border: 1px dashed var(--border-strong);
+            display: grid;
+            place-items: center;
+            color: var(--text-muted);
+            overflow: hidden;
+            margin-bottom: 12px;
+        }
+
+            .preview-cover img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+                display: block;
+            }
+
+        .preview-title {
+            font-size: 15px;
+            font-weight: 700;
+            margin-bottom: 3px;
+        }
+
+        .preview-meta {
+            font-size: 12.5px;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+            .preview-meta svg.lucide {
+                width: 14px;
+                height: 14px;
+                color: var(--color-terracotta);
+            }
+
+        .preview-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-top: 12px;
+            margin-top: 12px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .preview-price {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--color-terracotta);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .price-input-wrap {
+            position: relative;
+        }
+
+        .price-prefix {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--color-terracotta);
+            font-weight: 700;
+            pointer-events: none;
+        }
+
+        .price-input-wrap .form-control {
+            padding-left: 28px;
+        }
+
+        @@media (max-width: 1099px) {
+            .form-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @@media (max-width: 640px) {
+            .form-grid-2, .form-grid-3 {
+                grid-template-columns: 1fr;
+            }
+
+            .page-actions {
+                width: 100%;
+            }
+
+                .page-actions .btn {
+                    flex: 1;
+                }
+        }
+    </style>
+}
+
+<form asp-controller="House" asp-action="CreateHouse" method="post" id="createHouseForm">
+    <!-- Üst Başlık & Aksiyonlar -->
+    <div class="page-header">
+        <div>
+            <nav class="page-breadcrumb" aria-label="Breadcrumb">
+                <a asp-controller="Home" asp-action="Index">Genel Bakış</a>
+                <span>/</span>
+                <a asp-controller="House" asp-action="HouseList">Evler</a>
+                <span>/</span>
+                <span class="current">Yeni Konaklama</span>
+            </nav>
+            <h1 class="page-title">Yeni Konaklama Ekle</h1>
+            <p class="page-subtitle">Konaklama bilgilerini eksiksiz doldurarak platforma kaydedin.</p>
+        </div>
+        <div class="page-actions">
+            <a asp-controller="House" asp-action="HouseList" class="btn btn-ghost">
+                <i data-lucide="arrow-left"></i>
+                <span>Listeye Dön</span>
+            </a>
+            <button type="submit" class="btn btn-primary">
+                <i data-lucide="save"></i>
+                <span>Konaklamayı Kaydet</span>
+            </button>
+        </div>
+    </div>
+
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div asp-validation-summary="All" class="validation-summary"></div>
+    }
+
+    <div class="form-layout">
+        <!-- SOL KOLON -->
+        <div class="form-stack">
+            <!-- Temel Bilgiler -->
+            <section class="card">
+                <div class="card-header">
+                    <div>
+                        <h2 class="card-title">Temel Bilgiler</h2>
+                        <p class="card-subtitle">Konaklamanın başlığı, açıklaması ve konum bilgileri.</p>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="form-group">
+                        <label asp-for="Title" class="form-label">Konaklama Adı *</label>
+                        <input asp-for="Title" class="form-control" id="titleInput" placeholder="Örn: Shibuya Urban Residence" required />
+                        <span asp-validation-for="Title" class="validation-msg"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label asp-for="Desription" class="form-label">Açıklama *</label>
+                        <textarea asp-for="Desription" class="form-control" rows="4" placeholder="Konaklamanın konumu, özellikleri ve misafirlere sunduğu deneyim..." required></textarea>
+                        <span asp-validation-for="Desription" class="validation-msg"></span>
+                    </div>
+
+                    <div class="form-grid-2">
+                        <div class="form-group" style="margin-bottom:0;">
+                            <label asp-for="City" class="form-label">Şehir *</label>
+                            <input asp-for="City" class="form-control" id="cityInput" placeholder="Örn: Tokyo" required />
+                            <span asp-validation-for="City" class="validation-msg"></span>
+                        </div>
+                        <div class="form-group" style="margin-bottom:0;">
+                            <label asp-for="District" class="form-label">Semt / İlçe *</label>
+                            <input asp-for="District" class="form-control" id="districtInput" placeholder="Örn: Shibuya" required />
+                            <span asp-validation-for="District" class="validation-msg"></span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Kapasite & Oda Bilgileri -->
+            <section class="card">
+                <div class="card-header">
+                    <div>
+                        <h2 class="card-title">Kapasite ve Oda Planı</h2>
+                        <p class="card-subtitle">Misafir sayısı, yatak odası ve banyo detayları.</p>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="form-grid-3">
+                        <div class="form-group" style="margin-bottom:0;">
+                            <label asp-for="GuestCapacity" class="form-label">Misafir Kapasitesi *</label>
+                            <input asp-for="GuestCapacity" type="number" min="1" max="50" class="form-control" id="capacityInput" required />
+                            <span asp-validation-for="GuestCapacity" class="validation-msg"></span>
+                        </div>
+                        <div class="form-group" style="margin-bottom:0;">
+                            <label asp-for="BedroomCount" class="form-label">Yatak Odası</label>
+                            <input asp-for="BedroomCount" type="number" min="0" max="50" class="form-control" id="bedroomInput" required />
+                            <span asp-validation-for="BedroomCount" class="validation-msg"></span>
+                        </div>
+                        <div class="form-group" style="margin-bottom:0;">
+                            <label asp-for="BathroomCount" class="form-label">Banyo</label>
+                            <input asp-for="BathroomCount" type="number" min="0" max="50" class="form-control" id="bathroomInput" required />
+                            <span asp-validation-for="BathroomCount" class="validation-msg"></span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Olanaklar (List<string> Amenities) -->
+            <section class="card">
+                <div class="card-header">
+                    <div>
+                        <h2 class="card-title">Olanaklar</h2>
+                        <p class="card-subtitle">İstersen yazıp Enter'a bas veya hızlı etiketlerden seç.</p>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="inline-add">
+                        <input type="text" id="amenityInput" class="form-control" placeholder="Örn: Yüksek Hızlı Wi-Fi" />
+                        <button type="button" class="btn btn-secondary" id="addAmenityBtn">
+                            <i data-lucide="plus"></i>
+                            <span>Ekle</span>
+                        </button>
+                    </div>
+                    <div class="quick-chips">
+                        @foreach (var suggestion in suggestedAmenities)
+                        {
+                            <button type="button" class="quick-chip" data-amenity-preset="@suggestion">+ @suggestion</button>
+                        }
+                    </div>
+                    <div class="tag-list" id="amenityList">
+                        @foreach (var item in Model?.Amenities ?? new List<string>())
+                        {
+                            <span class="tag-item">
+                                <span>@item</span>
+                                <input type="hidden" name="Amenities" value="@item" />
+                                <button type="button" class="tag-remove" aria-label="Kaldır"><i data-lucide="x"></i></button>
+                            </span>
+                        }
+                    </div>
+                </div>
+            </section>
+
+            <!-- Görsel URL'leri (List<string> ImageUrls) -->
+            <section class="card">
+                <div class="card-header">
+                    <div>
+                        <h2 class="card-title">Görseller</h2>
+                        <p class="card-subtitle">İlk eklenen görsel listede kapak fotoğrafı olarak kullanılır.</p>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="inline-add">
+                        <input type="url" id="imageUrlInput" class="form-control" placeholder="https://... görsel URL'si yapıştırın" />
+                        <button type="button" class="btn btn-secondary" id="addImageBtn">
+                            <i data-lucide="plus"></i>
+                            <span>Görsel Ekle</span>
+                        </button>
+                    </div>
+                    <span class="form-hint" style="display:block; margin-top:6px;">Desteklenen format: https://, http:// veya / (proje içi) yolu.</span>
+
+                    <div class="image-grid" id="imageGrid">
+                        @for (var i = 0; i < (Model?.ImageUrls?.Count ?? 0); i++)
+                        {
+                            var imgUrl = Model!.ImageUrls[i];
+                            <div class="image-tile">
+                                <img src="@imgUrl" alt="Konaklama görseli" />
+                                @if (i == 0)
+                                {
+                                    <span class="image-cover-badge">Kapak</span>
+                                }
+                                <input type="hidden" name="ImageUrls" value="@imgUrl" />
+                                <button type="button" class="image-remove-btn" aria-label="Görseli kaldır"><i data-lucide="x"></i></button>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- SAĞ KOLON -->
+        <div class="form-stack">
+            <!-- Kategori & Fiyat -->
+            <section class="card">
+                <div class="card-header">
+                    <div>
+                        <h2 class="card-title">Kategori ve Fiyatlandırma</h2>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="form-group">
+                        <label asp-for="CategoryId" class="form-label">Kategori *</label>
+                        <select asp-for="CategoryId" asp-items="categories" class="form-control" required>
+                            <option value="">Kategori seçiniz...</option>
+                        </select>
+                        @if (categories.Count == 0)
+                        {
+                            <span class="form-hint" style="color: var(--danger);">
+                                Sistemde kayıtlı kategori yok. Önce <a asp-controller="Category" asp-action="CreateCategory" style="text-decoration:underline;">kategori ekleyin</a>.
+                            </span>
+                        }
+                        <span asp-validation-for="CategoryId" class="validation-msg"></span>
+                    </div>
+
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label asp-for="PricePerNight" class="form-label">Gecelik Ücret (JPY) *</label>
+                        <div class="price-input-wrap">
+                            <span class="price-prefix">¥</span>
+                            <input asp-for="PricePerNight" type="number" min="1" step="1" class="form-control" id="priceInput" placeholder="18000" required />
+                        </div>
+                        <span asp-validation-for="PricePerNight" class="validation-msg"></span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Yayın Ayarları -->
+            <section class="card">
+                <div class="card-header">
+                    <div>
+                        <h2 class="card-title">Yayın Ayarları</h2>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <label class="switch-row">
+                        <div>
+                            <div class="switch-title">İlan Aktif (Yayında)</div>
+                            <div class="switch-desc">Kapalıysa misafir listelerinde görünmez.</div>
+                        </div>
+                        <input asp-for="IsActive" type="checkbox" class="switch-input" />
+                    </label>
+
+                    <label class="switch-row">
+                        <div>
+                            <div class="switch-title">Öne Çıkan İlan</div>
+                            <div class="switch-desc">Ana sayfada vitrin etiketine sahip olur.</div>
+                        </div>
+                        <input asp-for="IsFeatured" type="checkbox" class="switch-input" />
+                    </label>
+                </div>
+            </section>
+
+            <!-- Canlı Özet Önizleme -->
+            <section class="card">
+                <div class="card-header">
+                    <div>
+                        <h2 class="card-title">Özet Önizleme</h2>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="preview-cover" id="previewCover">
+                        <i data-lucide="image" style="width:28px;height:28px;"></i>
+                    </div>
+                    <div class="preview-title" id="previewTitle">Konaklama Adı</div>
+                    <div class="preview-meta">
+                        <i data-lucide="map-pin"></i>
+                        <span id="previewLocation">Semt, Şehir</span>
+                    </div>
+                    <div class="preview-footer">
+                        <span class="preview-meta" id="previewRooms">2 kişi · 1 oda · 1 banyo</span>
+                        <span class="preview-price" id="previewPrice">¥0</span>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <script>
+        (function () {
+            'use strict';
+
+            // ---------- Olanaklar Yönetimi ----------
+            const amenityInput = document.getElementById('amenityInput');
+            const amenityList = document.getElementById('amenityList');
+
+            function hasAmenity(val) {
+                return Array.from(amenityList.querySelectorAll('input[name="Amenities"]'))
+                    .some(inp => inp.value.toLocaleLowerCase('tr-TR') === val.toLocaleLowerCase('tr-TR'));
+            }
+
+            function addAmenity(raw) {
+                const val = (raw || '').trim();
+                if (!val || hasAmenity(val)) return;
+
+                const tag = document.createElement('span');
+                tag.className = 'tag-item';
+
+                const label = document.createElement('span');
+                label.textContent = val;
+
+                const hidden = document.createElement('input');
+                hidden.type = 'hidden';
+                hidden.name = 'Amenities';
+                hidden.value = val;
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'tag-remove';
+                btn.setAttribute('aria-label', 'Kaldır');
+                btn.innerHTML = '<i data-lucide="x"></i>';
+                btn.addEventListener('click', () => tag.remove());
+
+                tag.append(label, hidden, btn);
+                amenityList.appendChild(tag);
+                if (window.tokiyaRefreshIcons) window.tokiyaRefreshIcons();
+            }
+
+            amenityList.querySelectorAll('.tag-remove').forEach(btn => {
+                btn.addEventListener('click', () => btn.closest('.tag-item')?.remove());
+            });
+
+            document.getElementById('addAmenityBtn').addEventListener('click', () => {
+                addAmenity(amenityInput.value);
+                amenityInput.value = '';
+                amenityInput.focus();
+            });
+
+            amenityInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    addAmenity(amenityInput.value);
+                    amenityInput.value = '';
+                }
+            });
+
+            document.querySelectorAll('[data-amenity-preset]').forEach(btn => {
+                btn.addEventListener('click', () => addAmenity(btn.dataset.amenityPreset));
+            });
+
+            // ---------- Görsel URL Yönetimi ----------
+            const imageUrlInput = document.getElementById('imageUrlInput');
+            const imageGrid = document.getElementById('imageGrid');
+            const previewCover = document.getElementById('previewCover');
+
+            function isSafeUrl(url) {
+                return /^(\/|https?:\/\/)/i.test(url || '');
+            }
+
+            function syncCoverBadgesAndPreview() {
+                const tiles = Array.from(imageGrid.querySelectorAll('.image-tile'));
+                tiles.forEach((tile, idx) => {
+                    let badge = tile.querySelector('.image-cover-badge');
+                    if (idx === 0 && !badge) {
+                        badge = document.createElement('span');
+                        badge.className = 'image-cover-badge';
+                        badge.textContent = 'Kapak';
+                        tile.appendChild(badge);
+                    } else if (idx > 0 && badge) {
+                        badge.remove();
+                    }
+                });
+
+                previewCover.innerHTML = '';
+                const firstInput = tiles[0]?.querySelector('input[name="ImageUrls"]');
+                if (firstInput && isSafeUrl(firstInput.value)) {
+                    const img = document.createElement('img');
+                    img.src = firstInput.value;
+                    img.alt = 'Kapak önizleme';
+                    previewCover.appendChild(img);
+                } else {
+                    previewCover.innerHTML = '<i data-lucide="image" style="width:28px;height:28px;"></i>';
+                    if (window.tokiyaRefreshIcons) window.tokiyaRefreshIcons();
+                }
+            }
+
+            function addImage(raw) {
+                const url = (raw || '').trim();
+                if (!url) return;
+                if (!isSafeUrl(url)) {
+                    if (window.tokiyaToast) window.tokiyaToast('Geçersiz URL', 'Lütfen http://, https:// veya / ile başlayan geçerli bir görsel adresi girin.', 'danger');
+                    return;
+                }
+                const exists = Array.from(imageGrid.querySelectorAll('input[name="ImageUrls"]')).some(i => i.value === url);
+                if (exists) return;
+
+                const tile = document.createElement('div');
+                tile.className = 'image-tile';
+
+                const img = document.createElement('img');
+                img.src = url;
+                img.alt = 'Konaklama görseli';
+
+                const hidden = document.createElement('input');
+                hidden.type = 'hidden';
+                hidden.name = 'ImageUrls';
+                hidden.value = url;
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'image-remove-btn';
+                btn.setAttribute('aria-label', 'Görseli kaldır');
+                btn.innerHTML = '<i data-lucide="x"></i>';
+                btn.addEventListener('click', () => {
+                    tile.remove();
+                    syncCoverBadgesAndPreview();
+                });
+
+                tile.append(img, hidden, btn);
+                imageGrid.appendChild(tile);
+                syncCoverBadgesAndPreview();
+                if (window.tokiyaRefreshIcons) window.tokiyaRefreshIcons();
+            }
+
+            imageGrid.querySelectorAll('.image-remove-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    btn.closest('.image-tile')?.remove();
+                    syncCoverBadgesAndPreview();
+                });
+            });
+
+            document.getElementById('addImageBtn').addEventListener('click', () => {
+                addImage(imageUrlInput.value);
+                imageUrlInput.value = '';
+                imageUrlInput.focus();
+            });
+
+            imageUrlInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    addImage(imageUrlInput.value);
+                    imageUrlInput.value = '';
+                }
+            });
+
+            // ---------- Canlı Özet Önizleme ----------
+            const titleInput = document.getElementById('titleInput');
+            const cityInput = document.getElementById('cityInput');
+            const districtInput = document.getElementById('districtInput');
+            const priceInput = document.getElementById('priceInput');
+            const capacityInput = document.getElementById('capacityInput');
+            const bedroomInput = document.getElementById('bedroomInput');
+            const bathroomInput = document.getElementById('bathroomInput');
+
+            function updatePreview() {
+                document.getElementById('previewTitle').textContent = titleInput.value.trim() || 'Konaklama Adı';
+                const loc = [districtInput.value.trim(), cityInput.value.trim()].filter(Boolean).join(', ');
+                document.getElementById('previewLocation').textContent = loc || 'Semt, Şehir';
+                const p = Number(priceInput.value) || 0;
+                document.getElementById('previewPrice').textContent = '¥' + p.toLocaleString('tr-TR');
+                document.getElementById('previewRooms').textContent =
+                    `${capacityInput.value || 0} kişi · ${bedroomInput.value || 0} oda · ${bathroomInput.value || 0} banyo`;
+            }
+
+            [titleInput, cityInput, districtInput, priceInput, capacityInput, bedroomInput, bathroomInput]
+                .forEach(el => el.addEventListener('input', updatePreview));
+
+            updatePreview();
+            syncCoverBadgesAndPreview();
+        })();
+    </script>
+}

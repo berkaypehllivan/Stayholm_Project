@@ -1,69 +1,76 @@
-﻿<aside class="sidebar admin__sidebar" id="sidebar" aria-label="Yönetim menüsü">
-            <nav class="sidebar__nav">
+﻿@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+}
+<aside class="sidebar" id="sidebar" aria-label="Ana navigasyon">
+    <div class="sidebar-brand">
+        <div class="brand-mark" aria-hidden="true">T</div>
+        <div class="brand-text">
+            <span class="brand-name">TOKIYA</span>
+            <span class="brand-tagline">Stay in Tokyo, Feel at Home.</span>
+        </div>
+    </div>
 
-                <details class="nav-group" open>
-                    <summary class="nav-group__title">Genel Bakış <svg class="icon icon-xs"><use href="#i-chevron-down" /></svg></summary>
-                    <ul class="nav-list">
-                        <li><a href="#" class="nav-link"><svg class="icon"><use href="#i-dashboard" /></svg><span>Gösterge Paneli</span></a></li>
-                        <li><a href="#" class="nav-link"><svg class="icon"><use href="#i-calendar" /></svg><span>Doluluk Takvimi</span></a></li>
-                        <li><a href="#" class="nav-link"><svg class="icon"><use href="#i-chart" /></svg><span>Raporlar</span></a></li>
-                    </ul>
-                </details>
+    <nav class="sidebar-nav">
+        <div class="nav-section">
+            <div class="nav-section-title">Genel</div>
+            <a asp-controller="Home" asp-action="Index" class="nav-item @(currentController == "Home" ? "active" : "")">
+                <i data-lucide="layout-dashboard"></i>
+                <span class="nav-label">Genel Bakış</span>
+            </a>
+        </div>
 
-                <details class="nav-group" open>
-                    <summary class="nav-group__title">İlan Yönetimi <svg class="icon icon-xs"><use href="#i-chevron-down" /></svg></summary>
-                    <ul class="nav-list">
-                        <li><a href="#" class="nav-link"><svg class="icon"><use href="#i-home" /></svg><span>İlanlar</span><span class="nav-badge nav-badge--new">7</span></a></li>
-                        <li><a href="#" class="nav-link is-active" aria-current="page"><svg class="icon"><use href="#i-tag" /></svg><span>Kategoriler</span></a></li>
-                        <li><a href="#" class="nav-link"><svg class="icon"><use href="#i-sparkle" /></svg><span>Olanaklar</span></a></li>
-                        <li><a href="#" class="nav-link"><svg class="icon"><use href="#i-map" /></svg><span>Bölgeler (Län)</span></a></li>
-                        <li><a href="#" class="nav-link"><svg class="icon"><use href="#i-image" /></svg><span>Fotoğraf Onayı</span><span class="nav-badge">12</span></a></li>
-                    </ul>
-                </details>
+        <div class="nav-section">
+            <div class="nav-section-title">Konaklama Yönetimi</div>
+            <a asp-controller="Category" asp-action="CategoryList" class="nav-item @(currentController == "Category" ? "active" : "")">
+                <i data-lucide="tags"></i>
+                <span class="nav-label">Kategoriler</span>
+            </a>
+            <a asp-controller="House" asp-action="HouseList" class="nav-item @(currentController == "House" ? "active" : "")">
+                <i data-lucide="house"></i>
+                <span class="nav-label">Evler</span>
+            </a>
+            <a asp-controller="Review" asp-action="ReviewList" class="nav-item @(currentController == "Review" ? "active" : "")">
+                <i data-lucide="star"></i>
+                <span class="nav-label">Değerlendirmeler</span>
+            </a>
+        </div>
 
-                <details class="nav-group" open>
-                    <summary class="nav-group__title">Rezervasyon &amp; Ödeme <svg class="icon icon-xs"><use href="#i-chevron-down" /></svg></summary>
-                    <ul class="nav-list">
-                        <li><a href="#" class="nav-link"><svg class="icon"><use href="#i-booking" /></svg><span>Rezervasyonlar</span></a></li>
-                        <li><a href="#" class="nav-link"><svg class="icon"><use href="#i-card" /></svg><span>Ödemeler</span></a></li>
-                        <li><a href="#" class="nav-link"><svg class="icon"><use href="#i-undo" /></svg><span>İptal &amp; İadeler</span><span class="nav-badge nav-badge--alert">2</span></a></li>
-                        <li><a href="#" class="nav-link"><svg class="icon"><use href="#i-wallet" /></svg><span>Ev Sahibi Ödemeleri</span></a></li>
-                    </ul>
-                </details>
+        <div class="nav-section">
+            <div class="nav-section-title">Rezervasyon Yönetimi</div>
+            <a asp-controller="Reservation" asp-action="ReservationList" class="nav-item @(currentController == "Reservation" ? "active" : "")">
+                <i data-lucide="calendar-check"></i>
+                <span class="nav-label">Rezervasyonlar</span>
+            </a>
+            <a href="#" class="nav-item">
+                <i data-lucide="wallet"></i>
+                <span class="nav-label">İptaller ve İadeler</span>
+            </a>
+        </div>
 
-                <details class="nav-group" open>
-                    <summary class="nav-group__title">Kullanıcılar <svg class="icon icon-xs"><use href="#i-chevron-down" /></svg></summary>
-                    <ul class="nav-list">
-                        <li><a href="#" class="nav-link"><svg class="icon"><use href="#i-users" /></svg><span>Misafirler</span></a></li>
-                        <li><a href="#" class="nav-link"><svg class="icon"><use href="#i-key" /></svg><span>Ev Sahipleri</span></a></li>
-                        <li><a href="#" class="nav-link"><svg class="icon"><use href="#i-shield" /></svg><span>BankID Doğrulama</span><span class="nav-badge nav-badge--alert">4</span></a></li>
-                    </ul>
-                </details>
+        <div class="nav-section">
+            <div class="nav-section-title">Sistem</div>
+            <a href="#" class="nav-item">
+                <i data-lucide="users"></i>
+                <span class="nav-label">Kullanıcılar</span>
+            </a>
+            <a href="#" class="nav-item">
+                <i data-lucide="settings"></i>
+                <span class="nav-label">Ayarlar</span>
+            </a>
+        </div>
+    </nav>
 
-                <details class="nav-group" open>
-                    <summary class="nav-group__title">Topluluk <svg class="icon icon-xs"><use href="#i-chevron-down" /></svg></summary>
-                    <ul class="nav-list">
-                        <li><a href="#" class="nav-link"><svg class="icon"><use href="#i-star" /></svg><span>Değerlendirmeler</span></a></li>
-                        <li><a href="#" class="nav-link"><svg class="icon"><use href="#i-chat" /></svg><span>Destek Talepleri</span><span class="nav-badge">5</span></a></li>
-                    </ul>
-                </details>
-
-                <details class="nav-group" open>
-                    <summary class="nav-group__title">Sistem <svg class="icon icon-xs"><use href="#i-chevron-down" /></svg></summary>
-                    <ul class="nav-list">
-                        <li><a href="#" class="nav-link"><svg class="icon"><use href="#i-receipt" /></svg><span>Vergi &amp; Moms</span></a></li>
-                        <li><a href="#" class="nav-link"><svg class="icon"><use href="#i-user-cog" /></svg><span>Yöneticiler &amp; Roller</span></a></li>
-                        <li><a href="#" class="nav-link"><svg class="icon"><use href="#i-settings" /></svg><span>Ayarlar</span></a></li>
-                    </ul>
-                </details>
-            </nav>
-
-            <div class="sidebar__footer">
-                <div class="status-card">
-                    <span class="status-card__dot" aria-hidden="true"></span>
-                    <div><b>Tüm servisler çalışıyor</b><small>Swish · Klarna · BankID</small></div>
-                </div>
+    <div class="sidebar-footer">
+        <div class="sidebar-user">
+            <div class="avatar-circle" aria-hidden="true">AK</div>
+            <div class="sidebar-user-info">
+                <span class="sidebar-user-name">Aylin Karahan</span>
+                <span class="sidebar-user-role">Platform Yöneticisi</span>
             </div>
-        </aside>
-        <div class="admin__backdrop" id="sidebarBackdrop"></div>
-        <div class="nav-tooltip" id="navTooltip" role="tooltip" hidden></div>
+        </div>
+        <button type="button" class="sidebar-collapse-btn" id="sidebarCollapseBtn" aria-label="Menüyü daralt veya genişlet">
+            <i data-lucide="panel-left-close"></i>
+            <span class="sidebar-collapse-label">Menüyü Daralt</span>
+        </button>
+    </div>
+</aside>
