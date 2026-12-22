@@ -1,13 +1,11 @@
 ﻿using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
+using MYAcademy_StayholmProject.Entities.Common;
 
 namespace MYAcademy_StayholmProject.Entities;
 
-public class Reservation
+public class Reservation : AuditableEntity
 {
-    [BsonId]
-    [BsonRepresentation(BsonType.ObjectId)]
-    public string ReservationId { get; set; }
     public string HouseId { get; set; }
     public string AppUserId { get; set; }
     public DateTime CheckInDate { get; set; }
@@ -15,6 +13,5 @@ public class Reservation
     public int GuestCount { get; set; }
     public decimal TotalPrice { get; set; }
     public string Status { get; set; }
-    public DateTime CreatedDate { get; set; }
 
 }

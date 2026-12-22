@@ -2,9 +2,9 @@
 
 public class ResultHouseDto
 {
-    public string HouseId { get; set; } = string.Empty;
+    public string Id { get; set; } = string.Empty;
     public string Title { get; set; } = string.Empty;
-    public string Desription { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
     public string City { get; set; } = string.Empty;
     public string District { get; set; } = string.Empty;
     public string CategoryId { get; set; } = string.Empty;
@@ -19,4 +19,8 @@ public class ResultHouseDto
     public bool IsFeatured { get; set; }
     public bool IsActive { get; set; }
     public DateTime CreatedDate { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public string CreatedBy { get; set; }
+    public DateTime? UpdatedAt { get; set; }
+    public string? UpdatedBy { get; set; }
 }

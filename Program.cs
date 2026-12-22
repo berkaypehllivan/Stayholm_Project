@@ -14,6 +14,7 @@ builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<IReviewService, ReviewService>();
 builder.Services.AddScoped<IReservationService, ReservationService>();
 builder.Services.AddScoped<IHouseService, HouseService>();
+builder.Services.AddScoped<IAmenityService, AmenityService>();
 
 builder.Services.AddControllersWithViews();
 

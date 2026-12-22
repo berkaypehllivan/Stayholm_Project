@@ -2,7 +2,7 @@
 
 public class UpdateReservationDto
 {
-    public string ReservationId { get; set; }
+    public string Id { get; set; }
     public string HouseId { get; set; }
     public string AppUserId { get; set; }
     public DateTime CheckInDate { get; set; }

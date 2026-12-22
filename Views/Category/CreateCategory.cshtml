@@ -1,8 +1,18 @@
 ﻿@model MYAcademy_StayholmProject.Dtos.CategoryDtos.CreateCategoryDto
 
 @{
-    ViewData["Title"] = "Yeni Kategori Ekle";
-    ViewData["Breadcrumb"] = "Genel Bakış / Konaklama Yönetimi / Kategoriler / Yeni Ekle";
+    var categoryId = ViewData["CategoryId"]?.ToString();
+    var isEdit = !string.IsNullOrWhiteSpace(categoryId);
+
+    var pageTitle = isEdit ? "Kategori Güncelle" : "Yeni Kategori Ekle";
+    var pageSubtitle = isEdit
+        ? "Mevcut kategori adını, ikonunu veya yayın durumunu güncelleyin."
+        : "Konaklama ilanlarını gruplamak için yeni bir kategori oluşturun.";
+    var submitText = isEdit ? "Kategoriyi Güncelle" : "Kategoriyi Kaydet";
+    var breadcrumbCurrent = isEdit ? "Kategori Güncelle" : "Yeni Kategori";
+
+    ViewData["Title"] = pageTitle;
+    ViewData["Breadcrumb"] = $"Genel Bakış / Konaklama Yönetimi / Kategoriler / {(isEdit ? "Güncelle" : "Yeni Ekle")}";
     Layout = "~/Views/AdminLayout/Index.cshtml";
 
     var presetIcons = new (string Name, string Label)[]
@@ -232,31 +242,30 @@
 </style>
 }
 
-<form asp-controller="Category" asp-action="CreateCategory" asp-route-id="@ViewData["CategoryId"]" method="post">
-    <div class="page-header">
-    <div>
-        <nav class="page-breadcrumb" aria-label="Breadcrumb">
-            <a asp-controller="Home" asp-action="Index">Genel Bakış</a>
-            <span>/</span>
-            <a asp-controller="Category" asp-action="CategoryList">Kategoriler</a>
-            <span>/</span>
-            <span class="current">Yeni Kategori</span>
-        </nav>
-        <h1 class="page-title">Yeni Kategori Ekle</h1>
-        <p class="page-subtitle">Konaklama ilanlarını gruplamak için yeni bir kategori oluşturun.</p>
-    </div>
-    <div class="page-actions">
-        <a asp-controller="Category" asp-action="CategoryList" class="btn btn-ghost">
-            <i data-lucide="arrow-left"></i>
-            <span>Listeye Dön</span>
-        </a>
-        <button type="submit" class="btn btn-primary">
-            <i data-lucide="save"></i>
-            <span>Kategoriyi Kaydet</span>
-        </button>
-    </div>
-    </div>
-
+    <form asp-controller="Category" asp-action="CreateCategory" asp-route-id="@categoryId" method="post">
+        <div class="page-header">
+            <div>
+                <nav class="page-breadcrumb" aria-label="Breadcrumb">
+                    <a asp-controller="Home" asp-action="Index">Genel Bakış</a>
+                    <span>/</span>
+                    <a asp-controller="Category" asp-action="CategoryList">Kategoriler</a>
+                    <span>/</span>
+                    <span class="current">@breadcrumbCurrent</span>
+                </nav>
+                <h1 class="page-title">@pageTitle</h1>
+                <p class="page-subtitle">@pageSubtitle</p>
+            </div>
+            <div class="page-actions">
+                <a asp-controller="Category" asp-action="CategoryList" class="btn btn-ghost">
+                    <i data-lucide="arrow-left"></i>
+                    <span>Listeye Dön</span>
+                </a>
+                <button type="submit" class="btn btn-primary">
+                    <i data-lucide="save"></i>
+                    <span>@submitText</span>
+                </button>
+            </div>
+        </div>
     <div class="form-layout">
         <!-- SOL KOLON -->
         <section class="card">

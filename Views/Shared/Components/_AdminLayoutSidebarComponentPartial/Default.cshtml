@@ -25,6 +25,10 @@
                 <i data-lucide="tags"></i>
                 <span class="nav-label">Kategoriler</span>
             </a>
+            <a asp-controller="Amenity" asp-action="AmenityList" class="nav-item @(currentController == "Amenity" ? "active" : "")">
+                <i data-lucide="sparkles"></i>
+                <span class="nav-label">Olanaklar</span>
+            </a>
             <a asp-controller="House" asp-action="HouseList" class="nav-item @(currentController == "House" ? "active" : "")">
                 <i data-lucide="house"></i>
                 <span class="nav-label">Evler</span>

@@ -1,0 +1,314 @@
+﻿@model MYAcademy_StayholmProject.Dtos.AmenityDtos.CreateAmenityDto
+
+@{
+    var amenityId = ViewData["AmenityId"]?.ToString();
+    var isEdit = !string.IsNullOrEmpty(amenityId);
+    var pageTitle = isEdit ? "Olanak Güncelle" : "Yeni Olanak Ekle";
+    var pageSubtitle = isEdit
+        ? "Mevcut olanağın adını veya yayın durumunu güncelleyin."
+        : "Konaklama ilanlarında seçilebilecek yeni bir olanak oluşturun.";
+    var submitText = isEdit ? "Olanağı Güncelle" : "Olanağı Kaydet";
+    var shortId = isEdit && amenityId!.Length > 8
+        ? amenityId[^8..].ToUpperInvariant()
+        : amenityId?.ToUpperInvariant();
+
+    ViewData["Title"] = pageTitle;
+    ViewData["Breadcrumb"] = $"Genel Bakış / Konaklama Yönetimi / Olanaklar / {(isEdit ? "Güncelle" : "Yeni Olanak")}";
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+}
+
+@section Styles {
+    <style>
+        .page-breadcrumb {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+
+            .page-breadcrumb .current {
+                color: var(--text-primary);
+                font-weight: 600;
+            }
+
+        .form-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr);
+            gap: 20px;
+            align-items: start;
+        }
+
+        .card-header {
+            padding: 16px 22px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .card-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .card-subtitle {
+            font-size: 12.5px;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
+        .validation-summary {
+            margin-bottom: 18px;
+            padding: 12px 16px;
+            border-radius: var(--radius-sm);
+            background-color: var(--danger-soft);
+            color: var(--danger);
+            border: 1px solid var(--danger);
+            font-size: 13px;
+        }
+
+            .validation-summary ul {
+                margin: 0;
+                padding-left: 18px;
+            }
+
+        .validation-msg {
+            display: block;
+            font-size: 12px;
+            color: var(--danger);
+            margin-top: 5px;
+        }
+
+        /* Switch Toggle */
+        .switch-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 14px;
+            border-radius: var(--radius-sm);
+            background-color: var(--bg-surface-subtle);
+            border: 1px solid var(--border-color);
+            cursor: pointer;
+        }
+
+        .switch-title {
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .switch-desc {
+            font-size: 11.5px;
+            color: var(--text-secondary);
+        }
+
+        .switch-input {
+            appearance: none;
+            width: 42px;
+            height: 24px;
+            border-radius: 99px;
+            background-color: var(--border-strong);
+            position: relative;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: background-color 0.18s ease;
+        }
+
+            .switch-input::after {
+                content: '';
+                position: absolute;
+                top: 3px;
+                left: 3px;
+                width: 18px;
+                height: 18px;
+                border-radius: 50%;
+                background: #FFFFFF;
+                transition: transform 0.18s ease;
+            }
+
+            .switch-input:checked {
+                background-color: var(--color-terracotta);
+            }
+
+                .switch-input:checked::after {
+                    transform: translateX(18px);
+                }
+
+        /* Canlı Önizleme Kartı */
+        .preview-row {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 14px;
+            border-radius: var(--radius-md);
+            background-color: var(--bg-surface-subtle);
+            border: 1px solid var(--border-color);
+        }
+
+        .preview-icon-box {
+            width: 48px;
+            height: 48px;
+            border-radius: 10px;
+            background-color: var(--color-terracotta-soft);
+            color: var(--color-terracotta);
+            border: 1px solid rgba(199, 107, 74, 0.24);
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+        }
+
+            .preview-icon-box svg.lucide {
+                width: 22px;
+                height: 22px;
+            }
+
+        .preview-name {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text-primary);
+            word-break: break-word;
+        }
+
+        .preview-meta {
+            font-size: 11.5px;
+            color: var(--text-muted);
+            margin-top: 2px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        }
+
+        @@media (max-width: 960px) {
+            .form-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @@media (max-width: 640px) {
+            .page-actions {
+                width: 100%;
+            }
+
+                .page-actions .btn {
+                    flex: 1;
+                }
+        }
+    </style>
+}
+
+<form asp-controller="Amenity" asp-action="CreateAmenity" asp-route-id="@amenityId" method="post">
+    <div class="page-header">
+        <div>
+            <nav class="page-breadcrumb" aria-label="Breadcrumb">
+                <a asp-controller="Home" asp-action="Index">Genel Bakış</a>
+                <span>/</span>
+                <a asp-controller="Amenity" asp-action="AmenityList">Olanaklar</a>
+                <span>/</span>
+                <span class="current">@(isEdit ? "Güncelle" : "Yeni Olanak")</span>
+            </nav>
+            <h1 class="page-title">@pageTitle</h1>
+            <p class="page-subtitle">@pageSubtitle</p>
+        </div>
+        <div class="page-actions">
+            <a asp-controller="Amenity" asp-action="AmenityList" class="btn btn-ghost">
+                <i data-lucide="arrow-left"></i>
+                <span>Listeye Dön</span>
+            </a>
+            <button type="submit" class="btn btn-primary">
+                <i data-lucide="save"></i>
+                <span>@submitText</span>
+            </button>
+        </div>
+    </div>
+
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div asp-validation-summary="All" class="validation-summary"></div>
+    }
+
+    <div class="form-layout">
+        <!-- SOL KOLON -->
+        <section class="card">
+            <div class="card-header">
+                <h2 class="card-title">Olanak Bilgileri</h2>
+                <p class="card-subtitle">Olanak adı ve yayın durumu.</p>
+            </div>
+            <div class="card-body">
+                <div class="form-group">
+                    <label asp-for="Name" class="form-label">Olanak Adı *</label>
+                    <input asp-for="Name" class="form-control" id="nameInput" placeholder="Örn: Yüksek Hızlı Wi-Fi, Klima, Otopark" required />
+                    <span asp-validation-for="Name" class="validation-msg"></span>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="switch-row" for="IsActive">
+                        <div>
+                            <div class="switch-title">Olanak Aktif</div>
+                            <div class="switch-desc">Kapalıysa konaklama seçimlerinde pasif olarak işaretlenir.</div>
+                        </div>
+                        <input asp-for="IsActive" type="checkbox" class="switch-input" id="IsActive" />
+                    </label>
+                </div>
+            </div>
+        </section>
+
+        <!-- SAĞ KOLON: CANLI ÖNİZLEME -->
+        <section class="card">
+            <div class="card-header">
+                <h2 class="card-title">Özet Önizleme</h2>
+                <p class="card-subtitle">Olanağın listede nasıl görüneceği.</p>
+            </div>
+            <div class="card-body">
+                <div class="preview-row">
+                    <div class="preview-icon-box">
+                        <i data-lucide="sparkles"></i>
+                    </div>
+                    <div style="min-width: 0; flex: 1;">
+                        <div class="preview-name" id="previewName">Olanak Adı</div>
+                        <div class="preview-meta" title="@amenityId">
+                            @(isEdit ? $"#{shortId}" : "Yeni kayıt olarak eklenecek")
+                        </div>
+                    </div>
+                </div>
+
+                <div style="margin-top: 14px; display: flex; align-items: center; justify-content: space-between;">
+                    <span style="font-size: 12.5px; color: var(--text-secondary);">Durum</span>
+                    <span class="status-badge status-live" id="previewStatus">
+                        <i data-lucide="check-circle-2"></i>
+                        <span>Aktif</span>
+                    </span>
+                </div>
+            </div>
+        </section>
+    </div>
+</form>
+
+@section Scripts {
+    <script>
+        (function () {
+            'use strict';
+
+            const nameInput = document.getElementById('nameInput');
+            const statusInput = document.getElementById('IsActive');
+            const previewName = document.getElementById('previewName');
+            const previewStatus = document.getElementById('previewStatus');
+
+            function updatePreview() {
+                previewName.textContent = nameInput.value.trim() || 'Olanak Adı';
+
+                if (statusInput.checked) {
+                    previewStatus.className = 'status-badge status-live';
+                    previewStatus.innerHTML = '<i data-lucide="check-circle-2"></i><span>Aktif</span>';
+                } else {
+                    previewStatus.className = 'status-badge status-passive';
+                    previewStatus.innerHTML = '<i data-lucide="pause-circle"></i><span>Pasif</span>';
+                }
+
+                if (window.tokiyaRefreshIcons) window.tokiyaRefreshIcons();
+            }
+
+            nameInput.addEventListener('input', updatePreview);
+            statusInput.addEventListener('change', updatePreview);
+
+            updatePreview();
+        })();
+    </script>
+}

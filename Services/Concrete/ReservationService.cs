@@ -40,13 +40,13 @@ public class ReservationService : IReservationService
 
     public async Task<GetByIdReservationDto> GetByIdReservationAsync(string id)
     {
-        var value = await _reservationCollection.Find(x => x.ReservationId == id).FirstOrDefaultAsync();
+        var value = await _reservationCollection.Find(x => x.Id == id).FirstOrDefaultAsync();
         return _mapper.Map<GetByIdReservationDto>(value);
     }
 
     public async Task UpdateReservationAsync(UpdateReservationDto updateReservationDto)
     {
         var value = _mapper.Map<Reservation>(updateReservationDto);
-        await _reservationCollection.FindOneAndReplaceAsync(x => x.ReservationId == updateReservationDto.ReservationId, value);
+        await _reservationCollection.FindOneAndReplaceAsync(x => x.Id == updateReservationDto.Id, value);
     }
 }
