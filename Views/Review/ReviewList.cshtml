@@ -257,7 +257,7 @@
 
         /* Tablo Hücreleri */
         .data-table {
-            min-width: 980px;
+            min-width: 1080px;
         }
 
         .review-cell {
@@ -336,36 +336,80 @@
             height: 13px;
         }
 
-        .actions-cell {
-            text-align: right;
+        .detail-cell {
+            text-align: center;
             width: 64px;
         }
 
-        /* Fixed Row Action Menu */
-        .row-action-menu {
-            position: fixed;
-            min-width: 195px;
-            background-color: var(--bg-surface);
-            border: 1px solid var(--border-color);
-            border-radius: var(--radius-md);
-            box-shadow: var(--shadow-md);
-            padding: 6px;
-            z-index: 250;
-            display: none;
+        .actions-cell {
+            text-align: right;
+            width: 108px;
+            white-space: nowrap;
         }
 
-            .row-action-menu.open {
-                display: block;
+        .action-btns {
+            display: inline-flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 6px;
+        }
+
+        .icon-btn.edit:hover {
+            background-color: var(--bg-sand-soft);
+            color: var(--color-primary-dark);
+        }
+
+        [data-theme="dark"] .icon-btn.edit:hover {
+            color: var(--text-primary);
+        }
+
+        .icon-btn.danger {
+            color: var(--danger);
+        }
+
+            .icon-btn.danger:hover:not(:disabled) {
+                background-color: var(--danger-soft);
             }
 
-            .row-action-menu .dropdown-item:disabled {
-                opacity: 0.45;
-                cursor: not-allowed;
-            }
+        .icon-btn:disabled {
+            opacity: 0.42;
+            cursor: not-allowed;
+        }
 
-                .row-action-menu .dropdown-item:disabled:hover {
-                    background-color: transparent;
-                }
+        .modal-header-start {
+            justify-content: flex-start;
+            align-items: flex-start;
+            gap: 14px;
+        }
+
+        .modal-icon-danger {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background-color: var(--danger-soft);
+            color: var(--danger);
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+        }
+
+        .modal-desc {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        .modal-highlight {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 18px;
+        }
 
         /* Boş Durum */
         .empty-state {
@@ -825,6 +869,7 @@
                         <th>Rezervasyon</th>
                         <th>Durum</th>
                         <th>Tarih</th>
+                        <th>Detay</th>
                         <th style="text-align: right;">İşlemler</th>
                     </tr>
                 </thead>
@@ -894,11 +939,24 @@
                                 </span>
                             </td>
                             <td class="date-cell">@createdDisplay</td>
-                            <td class="actions-cell">
-                                <button type="button" class="icon-btn row-menu-toggle" aria-label="İşlemler" title="İşlemler">
-                                    <i data-lucide="more-vertical"></i>
+
+                            <td class="detail-cell">
+                                <button type="button" class="icon-btn btn-detail" aria-label="Detayları görüntüle" title="Detayları Görüntüle">
+                                    <i data-lucide="eye"></i>
                                 </button>
                             </td>
+                            <td class="actions-cell">
+                                <div class="action-btns">
+                                    <a asp-controller="Review" asp-action="UpdateReview" asp-route-id="@item.ReviewId"
+                                       class="icon-btn edit" aria-label="Güncelle" title="Güncelle">
+                                        <i data-lucide="pencil"></i>
+                                    </a>
+                                    <button type="button" class="icon-btn danger btn-delete" aria-label="Sil" title="Sil">
+                                        <i data-lucide="trash-2"></i>
+                                    </button>
+                                </div>
+                            </td>
+
                         </tr>
                     }
                 </tbody>
@@ -939,32 +997,6 @@
     <input type="hidden" name="id" id="statusTargetId" />
     <input type="hidden" name="status" id="statusTargetVal" />
 </form>
-
-<!-- Paylaşılan Satır İşlem Menüsü (Fixed) -->
-<div class="row-action-menu" id="rowActionMenu" role="menu">
-    <button type="button" class="dropdown-item" id="actionViewBtn">
-        <i data-lucide="eye"></i>
-        <span>Detayları Görüntüle</span>
-    </button>
-    <div class="dropdown-divider"></div>
-    <button type="button" class="dropdown-item" id="actionApproveBtn">
-        <i data-lucide="check-circle-2"></i>
-        <span>Onayla</span>
-    </button>
-    <button type="button" class="dropdown-item" id="actionPendingBtn">
-        <i data-lucide="clock"></i>
-        <span>Beklemeye Al</span>
-    </button>
-    <button type="button" class="dropdown-item" id="actionRejectBtn">
-        <i data-lucide="ban"></i>
-        <span>Reddet</span>
-    </button>
-    <div class="dropdown-divider"></div>
-    <button type="button" class="dropdown-item danger" id="actionDeleteBtn">
-        <i data-lucide="trash-2"></i>
-        <span>Sil</span>
-    </button>
-</div>
 
 <!-- Detay Modalı -->
 <div class="modal-backdrop" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
@@ -1043,11 +1075,6 @@
             const tbody = document.getElementById('reviewsTableBody');
             const allRows = tbody ? Array.from(tbody.querySelectorAll('tr.review-row')) : [];
 
-            const rowMenu = document.getElementById('rowActionMenu');
-            const actionApproveBtn = document.getElementById('actionApproveBtn');
-            const actionPendingBtn = document.getElementById('actionPendingBtn');
-            const actionRejectBtn = document.getElementById('actionRejectBtn');
-
             const statusChangeForm = document.getElementById('statusChangeForm');
             const statusTargetId = document.getElementById('statusTargetId');
             const statusTargetVal = document.getElementById('statusTargetVal');
@@ -1065,10 +1092,6 @@
                 statusTargetId.value = id;
                 statusTargetVal.value = status;
                 statusChangeForm.submit();
-            }
-
-            function closeRowMenu() {
-                rowMenu.classList.remove('open');
             }
 
             function closeModals() {
@@ -1097,6 +1120,8 @@
             }
 
             function openDetailModal(row) {
+                activeRow = row;
+
                 document.getElementById('detailModalTitle').textContent = `Değerlendirme #${row.dataset.shortId}`;
                 document.getElementById('detailModalSubtitle').textContent = `${row.dataset.createdTr} · ${row.dataset.statusText}`;
                 buildStars(document.getElementById('detailStars'), Number(row.dataset.rating) || 0);
@@ -1138,61 +1163,22 @@
             }
 
             document.addEventListener('click', (e) => {
-                const toggle = e.target.closest('.row-menu-toggle');
-                if (toggle) {
-                    e.stopPropagation();
-                    const row = toggle.closest('tr.review-row');
-                    if (activeRow === row && rowMenu.classList.contains('open')) {
-                        closeRowMenu();
-                        return;
-                    }
-                    activeRow = row;
-
-                    const st = row.dataset.status;
-                    actionApproveBtn.disabled = (st === 'approved');
-                    actionPendingBtn.disabled = (st === 'pending');
-                    actionRejectBtn.disabled = (st === 'rejected');
-
-                    rowMenu.classList.add('open');
-                    const rect = toggle.getBoundingClientRect();
-                    const menuHeight = rowMenu.offsetHeight;
-                    const menuWidth = rowMenu.offsetWidth;
-                    const top = (rect.bottom + menuHeight + 8 > window.innerHeight)
-                        ? rect.top - menuHeight - 6
-                        : rect.bottom + 6;
-                    const left = Math.max(12, rect.right - menuWidth);
-                    rowMenu.style.top = `${top}px`;
-                    rowMenu.style.left = `${left}px`;
+                const detailBtn = e.target.closest('.btn-detail');
+                if (detailBtn) {
+                    const row = detailBtn.closest('tr.review-row');
+                    if (row) openDetailModal(row);
                     return;
                 }
-                if (!e.target.closest('#rowActionMenu')) closeRowMenu();
-            });
 
-            window.addEventListener('scroll', closeRowMenu, true);
-            window.addEventListener('resize', closeRowMenu);
-            document.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape') {
-                    closeRowMenu();
-                    closeModals();
+                const deleteBtn = e.target.closest('.btn-delete');
+                if (deleteBtn) {
+                    const row = deleteBtn.closest('tr.review-row');
+                    if (row) openDeleteModal(row);
                 }
             });
 
-            document.getElementById('actionViewBtn').addEventListener('click', () => {
-                if (activeRow) openDetailModal(activeRow);
-                closeRowMenu();
-            });
-            actionApproveBtn.addEventListener('click', () => {
-                if (activeRow) submitStatusChange(activeRow.dataset.id, 'Onaylandı');
-            });
-            actionPendingBtn.addEventListener('click', () => {
-                if (activeRow) submitStatusChange(activeRow.dataset.id, 'Beklemede');
-            });
-            actionRejectBtn.addEventListener('click', () => {
-                if (activeRow) submitStatusChange(activeRow.dataset.id, 'Reddedildi');
-            });
-            document.getElementById('actionDeleteBtn').addEventListener('click', () => {
-                if (activeRow) openDeleteModal(activeRow);
-                closeRowMenu();
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') closeModals();
             });
 
             detailApproveBtn.addEventListener('click', () => {

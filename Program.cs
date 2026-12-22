@@ -1,3 +1,4 @@
+using MYAcademy_StayholmProject.Context;
 using MYAcademy_StayholmProject.Services.Abstract;
 using MYAcademy_StayholmProject.Services.Concrete;
 using MYAcademy_StayholmProject.Settings;
@@ -6,6 +7,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.Configure<DatabaseSettings>(builder.Configuration.GetSection("DatabaseSettingsKey"));
 builder.Services.AddAutoMapper(typeof(Program));
+
+builder.Services.AddSingleton<MongoDbContext>();
 
 builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<IReviewService, ReviewService>();

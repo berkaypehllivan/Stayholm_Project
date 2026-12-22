@@ -1,5 +1,6 @@
 ﻿using AutoMapper;
 using MYAcademy_StayholmProject.Dtos.CategoryDtos;
+using MYAcademy_StayholmProject.Dtos.HouseDtos;
 using MYAcademy_StayholmProject.Dtos.ReservationDtos;
 using MYAcademy_StayholmProject.Dtos.ReviewDtos;
 using MYAcademy_StayholmProject.Entities;
@@ -10,10 +11,12 @@ public class GeneralMapping : Profile
 {
     public GeneralMapping()
     {
-        CreateMap<Category, CreateCategoryDto>().ReverseMap();
-        CreateMap<Category, UpdateCategoryDto>().ReverseMap();
-        CreateMap<Category, ResultCategoryDto>().ReverseMap();
-        CreateMap<Category, GetByIdCategoryDto>().ReverseMap();
+        CreateMap<CreateCategoryDto, Category>();
+        CreateMap<UpdateCategoryDto, Category>();
+        CreateMap<Category, ResultCategoryDto>();
+        CreateMap<Category, GetByIdCategoryDto>();
+        CreateMap<GetByIdCategoryDto, CreateCategoryDto>();
+        CreateMap<CreateCategoryDto, UpdateCategoryDto>();
 
         CreateMap<Review, CreateReviewDto>().ReverseMap();
         CreateMap<Review, UpdateReviewDto>().ReverseMap();
@@ -24,5 +27,10 @@ public class GeneralMapping : Profile
         CreateMap<Reservation, UpdateReservationDto>().ReverseMap();
         CreateMap<Reservation, ResultReservationDto>().ReverseMap();
         CreateMap<Reservation, GetByIdReservationDto>().ReverseMap();
+
+        CreateMap<House, CreateHouseDto>().ReverseMap();
+        CreateMap<House, UpdateHouseDto>().ReverseMap();
+        CreateMap<House, ResultHouseDto>().ReverseMap();
+        CreateMap<House, GetByIdHouseDto>().ReverseMap();
     }
 }

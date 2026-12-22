@@ -177,7 +177,7 @@
 
         /* Tablo Hücreleri */
         .data-table {
-            min-width: 960px;
+            min-width:1060px;
         }
 
         .mono-chip {
@@ -242,42 +242,86 @@
             font-variant-numeric: tabular-nums;
         }
 
-        .actions-cell {
-            text-align: right;
-            width: 64px;
-        }
 
         .status-badge svg.lucide {
             width: 13px;
             height: 13px;
         }
 
-        /* Fixed Row Action Menu */
-        .row-action-menu {
-            position: fixed;
-            min-width: 195px;
-            background-color: var(--bg-surface);
-            border: 1px solid var(--border-color);
-            border-radius: var(--radius-md);
-            box-shadow: var(--shadow-md);
-            padding: 6px;
-            z-index: 250;
-            display: none;
+        .detail-cell {
+            text-align: center;
+            width: 64px;
         }
 
-            .row-action-menu.open {
-                display: block;
+        .actions-cell {
+            text-align: right;
+            width: 108px;
+            white-space: nowrap;
+        }
+
+        .action-btns {
+            display: inline-flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 6px;
+        }
+
+        .icon-btn.edit:hover {
+            background-color: var(--bg-sand-soft);
+            color: var(--color-primary-dark);
+        }
+
+        [data-theme="dark"] .icon-btn.edit:hover {
+            color: var(--text-primary);
+        }
+
+        .icon-btn.danger {
+            color: var(--danger);
+        }
+
+            .icon-btn.danger:hover:not(:disabled) {
+                background-color: var(--danger-soft);
             }
 
-            .row-action-menu .dropdown-item:disabled {
-                opacity: 0.48;
-                cursor: not-allowed;
-            }
+        .icon-btn:disabled {
+            opacity: 0.42;
+            cursor: not-allowed;
+        }
 
-                .row-action-menu .dropdown-item:disabled:hover {
-                    background-color: transparent;
-                }
+        .modal-header-start {
+            justify-content: flex-start;
+            align-items: flex-start;
+            gap: 14px;
+        }
 
+        .modal-icon-danger {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background-color: var(--danger-soft);
+            color: var(--danger);
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+        }
+
+        .modal-desc {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        .modal-highlight {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 18px;
+        }
         /* Boş Durum */
         .empty-state {
             display: none;
@@ -670,6 +714,7 @@
                         <th>Toplam Tutar</th>
                         <th>Durum</th>
                         <th>Kayıt Tarihi</th>
+                        <th>Detay</th>
                         <th style="text-align: right;">İşlemler</th>
                     </tr>
                 </thead>
@@ -711,7 +756,7 @@
                         var createdDetailDisplay = item.CreatedDate == default
                             ? "—"
                             : item.CreatedDate.ToString("dd.MM.yyyy HH:mm");
-
+                        var isCancelled = statusKey == "cancelled";
                         <tr class="reservation-row"
                             data-id="@item.ReservationId"
                             data-short-id="@shortId"
@@ -756,10 +801,24 @@
                                 </span>
                             </td>
                             <td class="date-cell">@createdDisplay</td>
-                            <td class="actions-cell">
-                                <button type="button" class="icon-btn row-menu-toggle" aria-label="İşlemler" title="İşlemler">
-                                    <i data-lucide="more-vertical"></i>
+                            <td class="detail-cell">
+                                <button type="button" class="icon-btn btn-detail" aria-label="Detayları görüntüle" title="Detayları Görüntüle">
+                                    <i data-lucide="eye"></i>
                                 </button>
+                            </td>
+                            <td class="actions-cell">
+                                <div class="action-btns">
+                                    <a asp-controller="Reservation" asp-action="UpdateReservation" asp-route-id="@item.ReservationId"
+                                       class="icon-btn edit" aria-label="Güncelle" title="Güncelle">
+                                        <i data-lucide="pencil"></i>
+                                    </a>
+                                    <button type="button" class="icon-btn danger btn-cancel"
+                                            disabled="@isCancelled"
+                                            aria-label="İptal Et"
+                                            title="@(isCancelled ? "Zaten İptal Edildi" : "İptal Et")">
+                                        <i data-lucide="ban"></i>
+                                    </button>
+                                </div>
                             </td>
                         </tr>
                     }
@@ -795,23 +854,6 @@
         </div>
     }
 </section>
-
-<!-- Paylaşılan Satır İşlem Menüsü (Fixed) -->
-<div class="row-action-menu" id="rowActionMenu" role="menu">
-    <button type="button" class="dropdown-item" id="actionViewBtn">
-        <i data-lucide="eye"></i>
-        <span>Detayları Görüntüle</span>
-    </button>
-    <a href="#" class="dropdown-item" id="actionEditLink">
-        <i data-lucide="pencil"></i>
-        <span>Düzenle</span>
-    </a>
-    <div class="dropdown-divider"></div>
-    <button type="button" class="dropdown-item danger" id="actionCancelBtn">
-        <i data-lucide="ban"></i>
-        <span id="actionCancelText">İptal Et</span>
-    </button>
-</div>
 
 <!-- Detay Modalı -->
 <div class="modal-backdrop" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
@@ -872,20 +914,11 @@
             const editBaseUrl = '@Url.Action("UpdateReservation", "Reservation")';
             const tbody = document.getElementById('reservationsTableBody');
             const allRows = tbody ? Array.from(tbody.querySelectorAll('tr.reservation-row')) : [];
-
-            const rowMenu = document.getElementById('rowActionMenu');
-            const actionCancelBtn = document.getElementById('actionCancelBtn');
-            const actionCancelText = document.getElementById('actionCancelText');
             const detailModal = document.getElementById('detailModal');
             const cancelModal = document.getElementById('cancelModal');
-            let activeRow = null;
 
             function buildEditUrl(id) {
                 return `${editBaseUrl}?id=${encodeURIComponent(id || '')}`;
-            }
-
-            function closeRowMenu() {
-                rowMenu.classList.remove('open');
             }
 
             function closeModals() {
@@ -965,25 +998,23 @@
                 if (!e.target.closest('#rowActionMenu')) closeRowMenu();
             });
 
-            window.addEventListener('scroll', closeRowMenu, true);
-            window.addEventListener('resize', closeRowMenu);
+            document.addEventListener('click', (e) => {
+                const detailBtn = e.target.closest('.btn-detail');
+                if (detailBtn) {
+                    const row = detailBtn.closest('tr.reservation-row');
+                    if (row) openDetailModal(row);
+                    return;
+                }
+
+                const cancelBtn = e.target.closest('.btn-cancel');
+                if (cancelBtn && !cancelBtn.disabled) {
+                    const row = cancelBtn.closest('tr.reservation-row');
+                    if (row && row.dataset.status !== 'cancelled') openCancelModal(row);
+                }
+            });
+
             document.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape') {
-                    closeRowMenu();
-                    closeModals();
-                }
-            });
-
-            document.getElementById('actionViewBtn').addEventListener('click', () => {
-                if (activeRow) openDetailModal(activeRow);
-                closeRowMenu();
-            });
-
-            actionCancelBtn.addEventListener('click', () => {
-                if (activeRow && activeRow.dataset.status !== 'cancelled') {
-                    openCancelModal(activeRow);
-                }
-                closeRowMenu();
+                if (e.key === 'Escape') closeModals();
             });
 
             document.getElementById('closeDetailBtn').addEventListener('click', closeModals);
