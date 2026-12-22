@@ -1,10 +1,9 @@
 ﻿using AutoMapper;
-using Microsoft.Extensions.Options;
 using MongoDB.Driver;
+using MYAcademy_StayholmProject.Context;
 using MYAcademy_StayholmProject.Dtos.CategoryDtos;
 using MYAcademy_StayholmProject.Entities;
 using MYAcademy_StayholmProject.Services.Abstract;
-using MYAcademy_StayholmProject.Settings;
 
 namespace MYAcademy_StayholmProject.Services.Concrete;
 
@@ -13,11 +12,10 @@ public class CategoryService : ICategoryService
     private readonly IMongoCollection<Category> _categoryCollection;
     private readonly IMapper _mapper;
 
-    public CategoryService(IMapper mapper, IOptions<DatabaseSettings> databaseSettings)
+    public CategoryService(IMapper mapper, MongoDbContext dbContext)
     {
-        var mongoClient = new MongoClient(databaseSettings.Value.ConnectionString);
-        var mongoDatabase = mongoClient.GetDatabase(databaseSettings.Value.DatabaseName);
-        _categoryCollection = mongoDatabase.GetCollection<Category>(databaseSettings.Value.CategoryCollectionName);
+
+        _categoryCollection = dbContext.Categories;
         _mapper = mapper;
     }
 
@@ -27,9 +25,10 @@ public class CategoryService : ICategoryService
         await _categoryCollection.InsertOneAsync(value);
     }
 
-    public async Task DeleteCategoryAsync(string id)
+    public async Task<bool> DeleteCategoryAsync(string id)
     {
-        await _categoryCollection.DeleteOneAsync(x => x.CategoryId == id);
+        var result = await _categoryCollection.DeleteOneAsync(x => x.CategoryId == id);
+        return result.IsAcknowledged && result.DeletedCount > 0;
     }
 
     public async Task<List<ResultCategoryDto>> GetAllCategoriesAsync()
@@ -44,9 +43,10 @@ public class CategoryService : ICategoryService
         return _mapper.Map<GetByIdCategoryDto>(value);
     }
 
-    public async Task UpdateCategoryAsync(UpdateCategoryDto updateCategoryDto)
+    public async Task<bool> UpdateCategoryAsync(UpdateCategoryDto updateCategoryDto)
     {
         var value = _mapper.Map<Category>(updateCategoryDto);
-        await _categoryCollection.FindOneAndReplaceAsync(x => x.CategoryId == updateCategoryDto.CategoryId, value);
+        var result = await _categoryCollection.FindOneAndReplaceAsync(x => x.CategoryId == updateCategoryDto.CategoryId, value);
+        return result is not null;
     }
 }

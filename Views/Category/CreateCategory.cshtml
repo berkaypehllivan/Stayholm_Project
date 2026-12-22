@@ -23,238 +23,238 @@
 }
 
 @section Styles {
-    <style>
-        .page-breadcrumb {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            font-size: 12px;
-            color: var(--text-secondary);
-            margin-bottom: 6px;
-        }
+<style>
+    .page-breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+    }
 
-            .page-breadcrumb .current {
-                color: var(--text-primary);
-                font-weight: 600;
-            }
+    .page-breadcrumb .current {
+    color: var(--text-primary);
+    font-weight: 600;
+    }
 
-        .form-layout {
-            display: grid;
-            grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr);
-            gap: 20px;
-            align-items: start;
-        }
+    .form-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr);
+    gap: 20px;
+    align-items: start;
+    }
 
-        .card-header {
-            padding: 16px 22px;
-            border-bottom: 1px solid var(--border-color);
-        }
+    .card-header {
+    padding: 16px 22px;
+    border-bottom: 1px solid var(--border-color);
+    }
 
-        .card-title {
-            font-size: 15px;
-            font-weight: 700;
-            color: var(--text-primary);
-        }
+    .card-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-primary);
+    }
 
-        .card-subtitle {
-            font-size: 12.5px;
-            color: var(--text-secondary);
-            margin-top: 2px;
-        }
+    .card-subtitle {
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    margin-top: 2px;
+    }
 
-        .form-hint {
-            font-size: 11.5px;
-            color: var(--text-muted);
-        }
+    .form-hint {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    }
 
-        /* Hızlı İkon Seçici */
-        .icon-picker-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
-            gap: 8px;
-            margin-top: 10px;
-        }
+    /* Hızlı İkon Seçici */
+    .icon-picker-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+    }
 
-        .icon-preset-btn {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 5px;
-            padding: 10px 6px;
-            border-radius: var(--radius-sm);
-            background-color: var(--bg-surface-subtle);
-            border: 1px solid var(--border-color);
-            color: var(--text-secondary);
-            font-size: 11.5px;
-            font-weight: 500;
-            transition: border-color var(--transition), background-color var(--transition), color var(--transition);
-        }
+    .icon-preset-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 10px 6px;
+    border-radius: var(--radius-sm);
+    background-color: var(--bg-surface-subtle);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    font-size: 11.5px;
+    font-weight: 500;
+    transition: border-color var(--transition), background-color var(--transition), color var(--transition);
+    }
 
-            .icon-preset-btn:hover {
-                background-color: var(--bg-sand-soft);
-                color: var(--text-primary);
-                border-color: var(--border-strong);
-            }
+    .icon-preset-btn:hover {
+    background-color: var(--bg-sand-soft);
+    color: var(--text-primary);
+    border-color: var(--border-strong);
+    }
 
-            .icon-preset-btn.active {
-                background-color: var(--color-terracotta-soft);
-                color: var(--color-terracotta);
-                border-color: var(--color-terracotta);
-                font-weight: 600;
-            }
+    .icon-preset-btn.active {
+    background-color: var(--color-terracotta-soft);
+    color: var(--color-terracotta);
+    border-color: var(--color-terracotta);
+    font-weight: 600;
+    }
 
-            .icon-preset-btn svg.lucide {
-                width: 18px;
-                height: 18px;
-            }
+    .icon-preset-btn svg.lucide {
+    width: 18px;
+    height: 18px;
+    }
 
-        /* Switch Toggle */
-        .switch-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            padding: 12px 14px;
-            border-radius: var(--radius-sm);
-            background-color: var(--bg-surface-subtle);
-            border: 1px solid var(--border-color);
-            cursor: pointer;
-        }
+    /* Switch Toggle */
+    .switch-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: var(--radius-sm);
+    background-color: var(--bg-surface-subtle);
+    border: 1px solid var(--border-color);
+    cursor: pointer;
+    }
 
-        .switch-title {
-            font-size: 13px;
-            font-weight: 600;
-        }
+    .switch-title {
+    font-size: 13px;
+    font-weight: 600;
+    }
 
-        .switch-desc {
-            font-size: 11.5px;
-            color: var(--text-secondary);
-        }
+    .switch-desc {
+    font-size: 11.5px;
+    color: var(--text-secondary);
+    }
 
-        .switch-input {
-            appearance: none;
-            width: 42px;
-            height: 24px;
-            border-radius: 99px;
-            background-color: var(--border-strong);
-            position: relative;
-            cursor: pointer;
-            flex-shrink: 0;
-            transition: background-color 0.18s ease;
-        }
+    .switch-input {
+    appearance: none;
+    width: 42px;
+    height: 24px;
+    border-radius: 99px;
+    background-color: var(--border-strong);
+    position: relative;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 0.18s ease;
+    }
 
-            .switch-input::after {
-                content: '';
-                position: absolute;
-                top: 3px;
-                left: 3px;
-                width: 18px;
-                height: 18px;
-                border-radius: 50%;
-                background: #FFFFFF;
-                transition: transform 0.18s ease;
-            }
+    .switch-input::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    transition: transform 0.18s ease;
+    }
 
-            .switch-input:checked {
-                background-color: var(--color-terracotta);
-            }
+    .switch-input:checked {
+    background-color: var(--color-terracotta);
+    }
 
-                .switch-input:checked::after {
-                    transform: translateX(18px);
-                }
+    .switch-input:checked::after {
+    transform: translateX(18px);
+    }
 
-        /* Canlı Önizleme Kartı */
-        .preview-row {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-            padding: 14px;
-            border-radius: var(--radius-md);
-            background-color: var(--bg-surface-subtle);
-            border: 1px solid var(--border-color);
-        }
+    /* Canlı Önizleme Kartı */
+    .preview-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px;
+    border-radius: var(--radius-md);
+    background-color: var(--bg-surface-subtle);
+    border: 1px solid var(--border-color);
+    }
 
-        .preview-icon-box {
-            width: 48px;
-            height: 48px;
-            border-radius: 10px;
-            background-color: var(--color-terracotta-soft);
-            color: var(--color-terracotta);
-            border: 1px solid rgba(199, 107, 74, 0.24);
-            display: grid;
-            place-items: center;
-            flex-shrink: 0;
-            overflow: hidden;
-            font-size: 20px;
-        }
+    .preview-icon-box {
+    width: 48px;
+    height: 48px;
+    border-radius: 10px;
+    background-color: var(--color-terracotta-soft);
+    color: var(--color-terracotta);
+    border: 1px solid rgba(199, 107, 74, 0.24);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    overflow: hidden;
+    font-size: 20px;
+    }
 
-            .preview-icon-box img {
-                width: 100%;
-                height: 100%;
-                object-fit: cover;
-                display: block;
-            }
+    .preview-icon-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    }
 
-            .preview-icon-box svg.lucide {
-                width: 22px;
-                height: 22px;
-            }
+    .preview-icon-box svg.lucide {
+    width: 22px;
+    height: 22px;
+    }
 
-        .preview-name {
-            font-size: 15px;
-            font-weight: 700;
-            color: var(--text-primary);
-        }
+    .preview-name {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-primary);
+    }
 
-        .preview-meta {
-            font-size: 11.5px;
-            color: var(--text-muted);
-            margin-top: 2px;
-            word-break: break-all;
-        }
+    .preview-meta {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    margin-top: 2px;
+    word-break: break-all;
+    }
 
-        @@media (max-width: 960px) {
-            .form-layout {
-                grid-template-columns: 1fr;
-            }
-        }
+    @@media (max-width: 960px) {
+    .form-layout {
+    grid-template-columns: 1fr;
+    }
+    }
 
-        @@media (max-width: 640px) {
-            .page-actions {
-                width: 100%;
-            }
+    @@media (max-width: 640px) {
+    .page-actions {
+    width: 100%;
+    }
 
-                .page-actions .btn {
-                    flex: 1;
-                }
-        }
-    </style>
+    .page-actions .btn {
+    flex: 1;
+    }
+    }
+</style>
 }
 
-<form asp-controller="Category" asp-action="CreateCategory" method="post">
+<form asp-controller="Category" asp-action="CreateCategory" asp-route-id="@ViewData["CategoryId"]" method="post">
     <div class="page-header">
-        <div>
-            <nav class="page-breadcrumb" aria-label="Breadcrumb">
-                <a asp-controller="Home" asp-action="Index">Genel Bakış</a>
-                <span>/</span>
-                <a asp-controller="Category" asp-action="CategoryList">Kategoriler</a>
-                <span>/</span>
-                <span class="current">Yeni Kategori</span>
-            </nav>
-            <h1 class="page-title">Yeni Kategori Ekle</h1>
-            <p class="page-subtitle">Konaklama ilanlarını gruplamak için yeni bir kategori oluşturun.</p>
-        </div>
-        <div class="page-actions">
-            <a asp-controller="Category" asp-action="CategoryList" class="btn btn-ghost">
-                <i data-lucide="arrow-left"></i>
-                <span>Listeye Dön</span>
-            </a>
-            <button type="submit" class="btn btn-primary">
-                <i data-lucide="save"></i>
-                <span>Kategoriyi Kaydet</span>
-            </button>
-        </div>
+    <div>
+        <nav class="page-breadcrumb" aria-label="Breadcrumb">
+            <a asp-controller="Home" asp-action="Index">Genel Bakış</a>
+            <span>/</span>
+            <a asp-controller="Category" asp-action="CategoryList">Kategoriler</a>
+            <span>/</span>
+            <span class="current">Yeni Kategori</span>
+        </nav>
+        <h1 class="page-title">Yeni Kategori Ekle</h1>
+        <p class="page-subtitle">Konaklama ilanlarını gruplamak için yeni bir kategori oluşturun.</p>
+    </div>
+    <div class="page-actions">
+        <a asp-controller="Category" asp-action="CategoryList" class="btn btn-ghost">
+            <i data-lucide="arrow-left"></i>
+            <span>Listeye Dön</span>
+        </a>
+        <button type="submit" class="btn btn-primary">
+            <i data-lucide="save"></i>
+            <span>Kategoriyi Kaydet</span>
+        </button>
+    </div>
     </div>
 
     <div class="form-layout">
@@ -277,12 +277,12 @@
 
                     <div class="icon-picker-grid" role="group" aria-label="Hızlı ikon seçimi">
                         @foreach (var icon in presetIcons)
-                        {
-                            <button type="button" class="icon-preset-btn" data-icon-value="@icon.Name" title="@icon.Name">
-                                <i data-lucide="@icon.Name"></i>
-                                <span>@icon.Label</span>
-                            </button>
-                        }
+                            {
+                                <button type="button" class="icon-preset-btn" data-icon-value="@icon.Name" title="@icon.Name">
+                                    <i data-lucide="@icon.Name"></i>
+                                    <span>@icon.Label</span>
+                                </button>
+                            }
                     </div>
                 </div>
 

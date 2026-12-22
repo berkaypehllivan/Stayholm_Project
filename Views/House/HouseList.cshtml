@@ -160,7 +160,7 @@
 
         /* Tablo Hücreleri */
         .data-table {
-            min-width: 960px;
+            min-width:1060px;
         }
 
         .property-cell {
@@ -312,27 +312,80 @@
             font-variant-numeric: tabular-nums;
         }
 
-        .actions-cell {
-            text-align: right;
+        .detail-cell {
+            text-align: center;
             width: 64px;
         }
 
-        /* Fixed Row Action Menu (overflow-x içinde kesilmeyi önler) */
-        .row-action-menu {
-            position: fixed;
-            min-width: 190px;
-            background-color: var(--bg-surface);
-            border: 1px solid var(--border-color);
-            border-radius: var(--radius-md);
-            box-shadow: var(--shadow-md);
-            padding: 6px;
-            z-index: 250;
-            display: none;
+        .actions-cell {
+            text-align: right;
+            width: 108px;
+            white-space: nowrap;
         }
 
-            .row-action-menu.open {
-                display: block;
+        .action-btns {
+            display: inline-flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 6px;
+        }
+
+        .icon-btn.edit:hover {
+            background-color: var(--bg-sand-soft);
+            color: var(--color-primary-dark);
+        }
+
+        [data-theme="dark"] .icon-btn.edit:hover {
+            color: var(--text-primary);
+        }
+
+        .icon-btn.danger {
+            color: var(--danger);
+        }
+
+            .icon-btn.danger:hover:not(:disabled) {
+                background-color: var(--danger-soft);
             }
+
+        .icon-btn:disabled {
+            opacity: 0.42;
+            cursor: not-allowed;
+        }
+
+        .modal-header-start {
+            justify-content: flex-start;
+            align-items: flex-start;
+            gap: 14px;
+        }
+
+        .modal-icon-danger {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background-color: var(--danger-soft);
+            color: var(--danger);
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+        }
+
+        .modal-desc {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        .modal-highlight {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 18px;
+        }
 
         /* Boş Durum */
         .empty-state {
@@ -753,6 +806,7 @@
                         <th>Puan</th>
                         <th>Durum</th>
                         <th>Kayıt Tarihi</th>
+                        <th>Detay</th>
                         <th style="text-align: right;">İşlemler</th>
                     </tr>
                 </thead>
@@ -866,11 +920,23 @@
                                 }
                             </td>
                             <td class="date-cell">@item.CreatedDate.ToString("dd.MM.yyyy")</td>
-                            <td class="actions-cell">
-                                <button type="button" class="icon-btn row-menu-toggle" aria-label="İşlemler" title="İşlemler">
-                                    <i data-lucide="more-vertical"></i>
+                            <td class="detail-cell">
+                                <button type="button" class="icon-btn btn-detail" aria-label="Detayları görüntüle" title="Detayları Görüntüle">
+                                    <i data-lucide="eye"></i>
                                 </button>
                             </td>
+                            <td class="actions-cell">
+                                <div class="action-btns">
+                                    <a asp-controller="House" asp-action="CreateHouse" asp-route-id="@item.HouseId"
+                                       class="icon-btn edit" aria-label="Güncelle" title="Güncelle">
+                                        <i data-lucide="pencil"></i>
+                                    </a>
+                                    <button type="button" class="icon-btn danger btn-delete" aria-label="Sil" title="Sil">
+                                        <i data-lucide="trash-2"></i>
+                                    </button>
+                                </div>
+                            </td>
+
                         </tr>
                     }
                 </tbody>
@@ -905,23 +971,6 @@
         </div>
     }
 </section>
-
-<!-- Paylaşılan Satır İşlem Menüsü (Fixed) -->
-<div class="row-action-menu" id="rowActionMenu" role="menu">
-    <button type="button" class="dropdown-item" id="actionViewBtn">
-        <i data-lucide="eye"></i>
-        <span>Detayları Görüntüle</span>
-    </button>
-    <a href="#" class="dropdown-item" id="actionEditLink">
-        <i data-lucide="pencil"></i>
-        <span>Düzenle</span>
-    </a>
-    <div class="dropdown-divider"></div>
-    <button type="button" class="dropdown-item danger" id="actionDeleteBtn">
-        <i data-lucide="trash-2"></i>
-        <span>Sil</span>
-    </button>
-</div>
 
 <!-- Detay Modalı -->
 <div class="modal-backdrop" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
@@ -987,11 +1036,6 @@
 
             const detailModal = document.getElementById('detailModal');
             const deleteModal = document.getElementById('deleteModal');
-            let activeRow = null;
-
-            function closeRowMenu() {
-                rowMenu.classList.remove('open');
-            }
 
             function closeModals() {
                 detailModal.classList.remove('open');
@@ -1076,7 +1120,7 @@
                         return;
                     }
                     activeRow = row;
-                    document.getElementById('actionEditLink').href = `/House/UpdateHouse/${encodeURIComponent(row.dataset.id)}`;
+                    document.getElementById('actionEditLink').href = `/House/CreateHouse/${encodeURIComponent(row.dataset.id)}`;
 
                     rowMenu.classList.add('open');
                     const rect = toggle.getBoundingClientRect();
@@ -1091,20 +1135,25 @@
                 if (!e.target.closest('#rowActionMenu')) closeRowMenu();
             });
 
-            window.addEventListener('scroll', closeRowMenu, true);
-            window.addEventListener('resize', closeRowMenu);
-            document.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape') { closeRowMenu(); closeModals(); }
+            document.addEventListener('click', (e) => {
+                const detailBtn = e.target.closest('.btn-detail');
+                if (detailBtn) {
+                    const row = detailBtn.closest('tr.house-row');
+                    if (row) openDetailModal(row);
+                    return;
+                }
+
+                const deleteBtn = e.target.closest('.btn-delete');
+                if (deleteBtn) {
+                    const row = deleteBtn.closest('tr.house-row');
+                    if (row) openDeleteModal(row);
+                }
             });
 
-            document.getElementById('actionViewBtn').addEventListener('click', () => {
-                if (activeRow) openDetailModal(activeRow);
-                closeRowMenu();
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') closeModals();
             });
-            document.getElementById('actionDeleteBtn').addEventListener('click', () => {
-                if (activeRow) openDeleteModal(activeRow);
-                closeRowMenu();
-            });
+
             document.getElementById('closeDetailBtn').addEventListener('click', closeModals);
             document.getElementById('detailDoneBtn').addEventListener('click', closeModals);
             document.getElementById('cancelDeleteBtn').addEventListener('click', closeModals);
