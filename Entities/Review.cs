@@ -1,18 +1,18 @@
 ﻿using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
+using MYAcademy_StayholmProject.Entities.Common;
+using MYAcademy_StayholmProject.Entities.Enum;
 
 namespace MYAcademy_StayholmProject.Entities;
 
-public class Review
+public class Review : AuditableEntity
 {
-    [BsonId]
-    [BsonRepresentation(BsonType.ObjectId)]
-    public string ReviewId { get; set; }
     public string HouseId { get; set; }
     public string AppUserId { get; set; }
     public string ReservationId { get; set; }
     public string Comment { get; set; }
     public int Rating { get; set; }
-    public DateTime CreatedDate { get; set; }
-    public string Status { get; set; }
+
+    [BsonRepresentation(BsonType.String)]
+    public ReviewStatus Status { get; set; }
 }

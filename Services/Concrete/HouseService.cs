@@ -30,7 +30,7 @@ public class HouseService : IHouseService
 
     public async Task DeleteHouseAsync(string id)
     {
-        await _houseCollection.DeleteOneAsync(x => x.HouseId == id);
+        await _houseCollection.DeleteOneAsync(x => x.Id == id);
     }
 
     public async Task<List<ResultHouseDto>> GetAllHousesAsync()
@@ -41,13 +41,13 @@ public class HouseService : IHouseService
 
     public async Task<GetByIdHouseDto> GetByIdHouseAsync(string id)
     {
-        var value = await _houseCollection.Find(x => x.HouseId == id).FirstOrDefaultAsync();
+        var value = await _houseCollection.Find(x => x.Id == id).FirstOrDefaultAsync();
         return _mapper.Map<GetByIdHouseDto>(value);
     }
 
     public async Task UpdateHouseAsync(UpdateHouseDto updateHouseDto)
     {
         var value = _mapper.Map<House>(updateHouseDto);
-        await _houseCollection.FindOneAndReplaceAsync(x => x.HouseId == updateHouseDto.HouseId, value);
+        await _houseCollection.FindOneAndReplaceAsync(x => x.Id == updateHouseDto.Id, value);
     }
 }

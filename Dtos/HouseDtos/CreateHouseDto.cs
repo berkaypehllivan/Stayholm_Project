@@ -9,7 +9,7 @@ public class CreateHouseDto
     public string Title { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Açıklama zorunludur.")]
-    public string Desription { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Şehir zorunludur.")]
     public string City { get; set; } = "Tokyo";

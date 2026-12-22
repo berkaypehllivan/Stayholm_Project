@@ -10,30 +10,42 @@
     var trCulture = new CultureInfo("tr-TR");
     var reviewList = Model ?? new List<MYAcademy_StayholmProject.Dtos.ReviewDtos.ResultReviewDto>();
 
-    string ResolveStatusKey(string status)
+    static string ResolveStatusKey(string? raw)
     {
-        var normalized = (status ?? "").Trim().ToLower(trCulture);
+        var normalized = (raw ?? "").Trim().ToLowerInvariant();
         return normalized switch
         {
-            "onaylandı" or "onaylandi" or "yayında" or "yayinda" or "approved" or "aktif" => "approved",
-            "beklemede" or "pending" => "pending",
-            "reddedildi" or "red" or "rejected" or "pasif" or "gizli" => "rejected",
+            "approved" or "onaylandı" or "onaylandi" or "published" or "yayında" or "yayinda" or "aktif" => "approved",
+            "pending" or "beklemede" => "pending",
+            "rejected" or "reddedildi" or "red" or "pasif" or "gizli" => "rejected",
             _ => "unknown"
         };
     }
 
-    string ResolveShortId(string id)
+    static string ResolveStatusLabel(string statusKey, string? raw)
+    {
+        return statusKey switch
+        {
+            "approved" => "Onaylandı",
+            "pending" => "Beklemede",
+            "rejected" => "Reddedildi",
+            _ => string.IsNullOrWhiteSpace(raw) ? "Belirtilmemiş" : raw.Trim()
+        };
+    }
+
+    static string ResolveShortId(string? id)
     {
         if (string.IsNullOrWhiteSpace(id)) return "-";
         return id.Length > 8 ? id[^8..].ToUpperInvariant() : id.ToUpperInvariant();
     }
 
     var totalCount = reviewList.Count;
-    var approvedCount = reviewList.Count(x => ResolveStatusKey(x.Status) == "approved");
-    var pendingCount = reviewList.Count(x => ResolveStatusKey(x.Status) == "pending");
-    var rejectedCount = reviewList.Count(x => ResolveStatusKey(x.Status) == "rejected");
+    var approvedCount = reviewList.Count(x => ResolveStatusKey(x.Status.ToString()) == "approved");
+    var pendingCount = reviewList.Count(x => ResolveStatusKey(x.Status.ToString()) == "pending");
+    var rejectedCount = reviewList.Count(x => ResolveStatusKey(x.Status.ToString()) == "rejected");
+    var activeCount = reviewList.Count(x => x.IsActive);
+    var passiveCount = totalCount - activeCount;
     var avgRating = totalCount > 0 ? reviewList.Average(x => Math.Clamp(x.Rating, 0, 5)) : 0.0;
-    var highRatedCount = reviewList.Count(x => x.Rating >= 4);
     var starCounts = Enumerable.Range(1, 5)
         .ToDictionary(s => s, s => reviewList.Count(x => Math.Clamp(x.Rating, 0, 5) == s));
 }
@@ -250,19 +262,19 @@
 
         .filter-select {
             width: auto;
-            min-width: 155px;
+            min-width: 145px;
             height: 38px;
             cursor: pointer;
         }
 
         /* Tablo Hücreleri */
         .data-table {
-            min-width: 1080px;
+            min-width: 1240px;
         }
 
         .review-cell {
-            min-width: 250px;
-            max-width: 340px;
+            min-width: 220px;
+            max-width: 300px;
         }
 
         .review-id {
@@ -324,11 +336,26 @@
             white-space: nowrap;
         }
 
-        .date-cell {
-            color: var(--text-secondary);
+        .audit-main {
             font-size: 12.5px;
+            font-weight: 500;
+            color: var(--text-primary);
             white-space: nowrap;
             font-variant-numeric: tabular-nums;
+        }
+
+        .audit-sub {
+            font-size: 11.5px;
+            color: var(--text-muted);
+            max-width: 140px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .audit-empty {
+            font-size: 12.5px;
+            color: var(--text-muted);
         }
 
         .status-badge svg.lucide {
@@ -338,12 +365,12 @@
 
         .detail-cell {
             text-align: center;
-            width: 64px;
+            width: 60px;
         }
 
         .actions-cell {
             text-align: right;
-            width: 108px;
+            width: 104px;
             white-space: nowrap;
         }
 
@@ -374,41 +401,6 @@
         .icon-btn:disabled {
             opacity: 0.42;
             cursor: not-allowed;
-        }
-
-        .modal-header-start {
-            justify-content: flex-start;
-            align-items: flex-start;
-            gap: 14px;
-        }
-
-        .modal-icon-danger {
-            width: 42px;
-            height: 42px;
-            border-radius: 50%;
-            background-color: var(--danger-soft);
-            color: var(--danger);
-            display: grid;
-            place-items: center;
-            flex-shrink: 0;
-        }
-
-        .modal-desc {
-            font-size: 13px;
-            color: var(--text-secondary);
-            line-height: 1.5;
-        }
-
-        .modal-highlight {
-            font-weight: 600;
-            color: var(--text-primary);
-        }
-
-        .modal-footer {
-            display: flex;
-            justify-content: flex-end;
-            gap: 10px;
-            margin-top: 18px;
         }
 
         /* Boş Durum */
@@ -527,7 +519,7 @@
             cursor: not-allowed;
         }
 
-        /* Modal */
+        /* Modallar */
         .modal-backdrop {
             position: fixed;
             inset: 0;
@@ -574,6 +566,11 @@
             margin-bottom: 14px;
         }
 
+        .modal-header-split {
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
         .modal-icon-danger {
             width: 42px;
             height: 42px;
@@ -600,6 +597,15 @@
         .modal-highlight {
             font-weight: 600;
             color: var(--text-primary);
+        }
+
+        .detail-meta-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 4px;
         }
 
         .detail-comment-box {
@@ -653,25 +659,9 @@
             display: flex;
             align-items: center;
             justify-content: flex-end;
-            gap: 8px;
-            margin-top: 22px;
+            gap: 10px;
+            margin-top: 20px;
             flex-wrap: wrap;
-        }
-
-        .modal-footer-split {
-            justify-content: space-between;
-        }
-
-        .modal-status-actions {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            flex-wrap: wrap;
-        }
-
-        .btn:disabled {
-            opacity: 0.45;
-            cursor: not-allowed;
         }
 
         @@media (max-width: 1199px) {
@@ -732,7 +722,7 @@
             <span class="current">Değerlendirmeler</span>
         </nav>
         <h1 class="page-title">Değerlendirmeler</h1>
-        <p class="page-subtitle">Misafir yorumlarını ve puanlarını inceleyin, onaylayın veya yayın dışı bırakın.</p>
+        <p class="page-subtitle">Misafir yorumlarını ve puanlarını inceleyin, düzenleyin veya yayın dışı bırakın.</p>
     </div>
     <div class="page-actions">
         <a asp-controller="Review" asp-action="CreateReview" class="btn btn-primary">
@@ -748,7 +738,7 @@
         <div>
             <div class="stat-label">Toplam Değerlendirme</div>
             <div class="stat-value">@totalCount</div>
-            <div class="stat-desc">@highRatedCount adet yüksek puan (4–5★)</div>
+            <div class="stat-desc">@activeCount aktif · @passiveCount pasif kayıt</div>
         </div>
         <div class="stat-icon total"><i data-lucide="message-square"></i></div>
     </article>
@@ -826,7 +816,7 @@
         <div class="filter-bar">
             <div class="search-box">
                 <i data-lucide="search"></i>
-                <input type="search" id="searchInput" class="form-control" placeholder="Yorum, değerlendirme, konaklama, kullanıcı veya rezervasyon Id ara..." aria-label="Değerlendirme ara" />
+                <input type="search" id="searchInput" class="form-control" placeholder="Yorum, ID, oluşturan veya güncelleyen ara..." aria-label="Değerlendirme ara" />
             </div>
 
             <select id="ratingFilter" class="form-control filter-select" aria-label="Puan filtresi">
@@ -838,16 +828,23 @@
                 <option value="1">1 Yıldız</option>
             </select>
 
-            <select id="statusFilter" class="form-control filter-select" aria-label="Durum filtresi">
+            <select id="statusFilter" class="form-control filter-select" aria-label="Moderasyon durumu filtresi">
                 <option value="">Tüm Durumlar</option>
                 <option value="pending">Beklemede</option>
                 <option value="approved">Onaylandı</option>
                 <option value="rejected">Reddedildi</option>
             </select>
 
+            <select id="activeFilter" class="form-control filter-select" aria-label="Aktiflik filtresi">
+                <option value="">Tüm Kayıtlar</option>
+                <option value="active">Aktif</option>
+                <option value="passive">Pasif</option>
+            </select>
+
             <select id="sortSelect" class="form-control filter-select" aria-label="Sıralama">
-                <option value="newest">En Yeni</option>
-                <option value="oldest">En Eski</option>
+                <option value="newest">Oluşturulma: En Yeni</option>
+                <option value="oldest">Oluşturulma: En Eski</option>
+                <option value="updated-desc">Güncellenme: En Yeni</option>
                 <option value="rating-desc">Puan: Yüksek → Düşük</option>
                 <option value="rating-asc">Puan: Düşük → Yüksek</option>
             </select>
@@ -868,16 +865,19 @@
                         <th>Kullanıcı</th>
                         <th>Rezervasyon</th>
                         <th>Durum</th>
-                        <th>Tarih</th>
-                        <th>Detay</th>
+                        <th>Aktiflik</th>
+                        <th>Oluşturulma</th>
+                        <th>Güncellenme</th>
+                        <th style="text-align: center;">Detay</th>
                         <th style="text-align: right;">İşlemler</th>
                     </tr>
                 </thead>
                 <tbody id="reviewsTableBody">
                     @foreach (var item in reviewList)
                     {
-                        var statusKey = ResolveStatusKey(item.Status);
-                        var statusText = string.IsNullOrWhiteSpace(item.Status) ? "Belirtilmemiş" : item.Status.Trim();
+                        var statusRaw = item.Status.ToString();
+                        var statusKey = ResolveStatusKey(statusRaw);
+                        var statusText = ResolveStatusLabel(statusKey, statusRaw);
                         var badgeClass = statusKey switch
                         {
                             "approved" => "status-live",
@@ -894,15 +894,26 @@
                         };
 
                         var clampedRating = Math.Clamp(item.Rating, 0, 5);
-                        var shortId = ResolveShortId(item.ReviewId);
+                        var shortId = ResolveShortId(item.Id);
                         var shortHouseId = ResolveShortId(item.HouseId);
                         var shortUserId = ResolveShortId(item.AppUserId);
                         var shortReservationId = ResolveShortId(item.ReservationId);
-                        var createdDisplay = item.CreatedDate == default ? "—" : item.CreatedDate.ToString("dd.MM.yyyy");
-                        var createdDetailDisplay = item.CreatedDate == default ? "—" : item.CreatedDate.ToString("dd.MM.yyyy HH:mm");
+
+                        var hasCreatedAt = item.CreatedAt != default;
+                        var createdDisplay = hasCreatedAt ? item.CreatedAt.ToString("dd.MM.yyyy", trCulture) : "—";
+                        var createdDetailDisplay = hasCreatedAt ? item.CreatedAt.ToString("dd.MM.yyyy HH:mm", trCulture) : "—";
+                        var createdSortVal = hasCreatedAt ? item.CreatedAt.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture) : "";
+                        var createdByDisplay = string.IsNullOrWhiteSpace(item.CreatedBy) ? "—" : item.CreatedBy.Trim();
+
+                        var updatedAtValue = item.UpdatedAt.GetValueOrDefault();
+                        var hasUpdatedAt = updatedAtValue != default;
+                        var updatedDisplay = hasUpdatedAt ? updatedAtValue.ToString("dd.MM.yyyy", trCulture) : "—";
+                        var updatedDetailDisplay = hasUpdatedAt ? updatedAtValue.ToString("dd.MM.yyyy HH:mm", trCulture) : "Henüz güncellenmedi";
+                        var updatedSortVal = hasUpdatedAt ? updatedAtValue.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture) : "";
+                        var updatedByDisplay = string.IsNullOrWhiteSpace(item.UpdatedBy) ? "—" : item.UpdatedBy.Trim();
 
                         <tr class="review-row"
-                            data-id="@item.ReviewId"
+                            data-id="@(item.Id ?? "")"
                             data-short-id="@shortId"
                             data-house-id="@(item.HouseId ?? "-")"
                             data-user-id="@(item.AppUserId ?? "-")"
@@ -911,11 +922,16 @@
                             data-rating="@clampedRating"
                             data-status="@statusKey"
                             data-status-text="@statusText"
-                            data-created="@item.CreatedDate.ToString("yyyy-MM-ddTHH:mm:ss")"
-                            data-created-tr="@createdDetailDisplay"
-                            data-search="@($"{item.ReviewId} {shortId} {item.HouseId} {item.AppUserId} {item.ReservationId} {item.Comment} {statusText}".ToLower(trCulture))">
+                            data-active="@(item.IsActive ? "true" : "false")"
+                            data-created="@createdSortVal"
+                            data-created-display="@createdDetailDisplay"
+                            data-created-by="@createdByDisplay"
+                            data-updated="@updatedSortVal"
+                            data-updated-display="@updatedDetailDisplay"
+                            data-updated-by="@updatedByDisplay"
+                            data-search="@($"{item.Id} {shortId} {item.HouseId} {item.AppUserId} {item.ReservationId} {item.Comment} {statusText} {item.CreatedBy} {item.UpdatedBy}".ToLower(trCulture))">
                             <td class="review-cell">
-                                <div class="review-id" title="@item.ReviewId">#@shortId</div>
+                                <div class="review-id" title="@item.Id">#@shortId</div>
                                 <div class="review-snippet" title="@item.Comment">@(string.IsNullOrWhiteSpace(item.Comment) ? "—" : item.Comment)</div>
                             </td>
                             <td>
@@ -938,8 +954,44 @@
                                     <span>@statusText</span>
                                 </span>
                             </td>
-                            <td class="date-cell">@createdDisplay</td>
-
+                            <td>
+                                @if (item.IsActive)
+                                {
+                                    <span class="status-badge status-live">
+                                        <i data-lucide="check-circle-2"></i>
+                                        <span>Aktif</span>
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="status-badge status-passive">
+                                        <i data-lucide="pause-circle"></i>
+                                        <span>Pasif</span>
+                                    </span>
+                                }
+                            </td>
+                            <td>
+                                @if (hasCreatedAt || createdByDisplay != "—")
+                                {
+                                    <div class="audit-main" title="@createdDetailDisplay">@createdDisplay</div>
+                                    <div class="audit-sub" title="@createdByDisplay">@createdByDisplay</div>
+                                }
+                                else
+                                {
+                                    <span class="audit-empty">—</span>
+                                }
+                            </td>
+                            <td>
+                                @if (hasUpdatedAt || updatedByDisplay != "—")
+                                {
+                                    <div class="audit-main" title="@updatedDetailDisplay">@updatedDisplay</div>
+                                    <div class="audit-sub" title="@updatedByDisplay">@updatedByDisplay</div>
+                                }
+                                else
+                                {
+                                    <span class="audit-empty">—</span>
+                                }
+                            </td>
                             <td class="detail-cell">
                                 <button type="button" class="icon-btn btn-detail" aria-label="Detayları görüntüle" title="Detayları Görüntüle">
                                     <i data-lucide="eye"></i>
@@ -947,7 +999,7 @@
                             </td>
                             <td class="actions-cell">
                                 <div class="action-btns">
-                                    <a asp-controller="Review" asp-action="UpdateReview" asp-route-id="@item.ReviewId"
+                                    <a asp-controller="Review" asp-action="CreateReview" asp-route-id="@item.Id"
                                        class="icon-btn edit" aria-label="Güncelle" title="Güncelle">
                                         <i data-lucide="pencil"></i>
                                     </a>
@@ -956,7 +1008,6 @@
                                     </button>
                                 </div>
                             </td>
-
                         </tr>
                     }
                 </tbody>
@@ -992,16 +1043,10 @@
     }
 </section>
 
-<!-- Tek Ortak Durum Güncelleme Formu (Antiforgery Token otomatik üretilir) -->
-<form asp-controller="Review" asp-action="ChangeReviewStatus" method="post" id="statusChangeForm" style="display:none;">
-    <input type="hidden" name="id" id="statusTargetId" />
-    <input type="hidden" name="status" id="statusTargetVal" />
-</form>
-
 <!-- Detay Modalı -->
 <div class="modal-backdrop" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
     <div class="modal-dialog wide">
-        <div class="modal-header" style="justify-content: space-between; margin-bottom: 8px;">
+        <div class="modal-header modal-header-split">
             <div>
                 <h2 class="modal-title" id="detailModalTitle"></h2>
                 <p class="modal-desc" id="detailModalSubtitle"></p>
@@ -1011,25 +1056,18 @@
             </button>
         </div>
 
-        <div class="stars-inline" id="detailStars" style="margin-bottom:4px;"></div>
+        <div class="detail-meta-row">
+            <div class="stars-inline" id="detailStars"></div>
+            <div id="detailActiveWrap"></div>
+        </div>
         <div class="detail-comment-box" id="detailComment"></div>
         <div class="detail-grid" id="detailGrid"></div>
 
-        <div class="modal-footer modal-footer-split">
-            <div class="modal-status-actions">
-                <button type="button" class="btn btn-secondary" id="detailApproveBtn">
-                    <i data-lucide="check-circle-2"></i>
-                    <span>Onayla</span>
-                </button>
-                <button type="button" class="btn btn-ghost" id="detailPendingBtn">
-                    <i data-lucide="clock"></i>
-                    <span>Beklet</span>
-                </button>
-                <button type="button" class="btn btn-ghost" id="detailRejectBtn" style="color: var(--danger);">
-                    <i data-lucide="ban"></i>
-                    <span>Reddet</span>
-                </button>
-            </div>
+        <div class="modal-footer">
+            <a href="#" class="btn btn-secondary" id="detailEditLink">
+                <i data-lucide="pencil"></i>
+                <span>Güncelle</span>
+            </a>
             <button type="button" class="btn btn-ghost" id="detailDoneBtn">Kapat</button>
         </div>
     </div>
@@ -1072,31 +1110,26 @@
                 window.tokiyaToast('Hata', errorMsg, 'danger');
             }
 
+            const editBaseUrl = @Html.Raw(JsonSerializer.Serialize(Url.Action("CreateReview", "Review") ?? "/Review/CreateReview"));
             const tbody = document.getElementById('reviewsTableBody');
             const allRows = tbody ? Array.from(tbody.querySelectorAll('tr.review-row')) : [];
 
-            const statusChangeForm = document.getElementById('statusChangeForm');
-            const statusTargetId = document.getElementById('statusTargetId');
-            const statusTargetVal = document.getElementById('statusTargetVal');
-
             const detailModal = document.getElementById('detailModal');
-            const detailApproveBtn = document.getElementById('detailApproveBtn');
-            const detailPendingBtn = document.getElementById('detailPendingBtn');
-            const detailRejectBtn = document.getElementById('detailRejectBtn');
+            const detailEditLink = document.getElementById('detailEditLink');
             const deleteModal = document.getElementById('deleteModal');
-
-            let activeRow = null;
-
-            function submitStatusChange(id, status) {
-                if (!id) return;
-                statusTargetId.value = id;
-                statusTargetVal.value = status;
-                statusChangeForm.submit();
-            }
 
             function closeModals() {
                 detailModal.classList.remove('open');
                 deleteModal.classList.remove('open');
+            }
+
+            function compareDates(aVal, bVal, desc, aShort, bShort) {
+                if (!aVal && !bVal) return aShort.localeCompare(bShort, 'tr');
+                if (!aVal) return 1;
+                if (!bVal) return -1;
+                const cmp = aVal < bVal ? -1 : (aVal > bVal ? 1 : 0);
+                if (cmp !== 0) return desc ? -cmp : cmp;
+                return aShort.localeCompare(bShort, 'tr');
             }
 
             function buildStars(container, rating) {
@@ -1120,12 +1153,16 @@
             }
 
             function openDetailModal(row) {
-                activeRow = row;
-
                 document.getElementById('detailModalTitle').textContent = `Değerlendirme #${row.dataset.shortId}`;
-                document.getElementById('detailModalSubtitle').textContent = `${row.dataset.createdTr} · ${row.dataset.statusText}`;
+                document.getElementById('detailModalSubtitle').textContent = `${row.dataset.createdDisplay || '—'} · ${row.dataset.statusText}`;
                 buildStars(document.getElementById('detailStars'), Number(row.dataset.rating) || 0);
                 document.getElementById('detailComment').textContent = row.dataset.comment || 'Yorum metni bulunmuyor.';
+
+                const isActive = row.dataset.active === 'true';
+                const activeWrap = document.getElementById('detailActiveWrap');
+                activeWrap.innerHTML = isActive
+                    ? '<span class="status-badge status-live"><i data-lucide="check-circle-2"></i><span>Aktif</span></span>'
+                    : '<span class="status-badge status-passive"><i data-lucide="pause-circle"></i><span>Pasif</span></span>';
 
                 const grid = document.getElementById('detailGrid');
                 grid.innerHTML = '';
@@ -1133,7 +1170,11 @@
                     { label: 'Değerlendirme Id', val: row.dataset.id || '-', full: true },
                     { label: 'Konaklama Id', val: row.dataset.houseId || '-', full: false },
                     { label: 'Kullanıcı Id', val: row.dataset.userId || '-', full: false },
-                    { label: 'Rezervasyon Id', val: row.dataset.reservationId || '-', full: true }
+                    { label: 'Rezervasyon Id', val: row.dataset.reservationId || '-', full: true },
+                    { label: 'Oluşturulma Tarihi', val: row.dataset.createdDisplay || '—', full: false },
+                    { label: 'Oluşturan', val: row.dataset.createdBy || '—', full: false },
+                    { label: 'Güncellenme Tarihi', val: row.dataset.updatedDisplay || 'Henüz güncellenmedi', full: false },
+                    { label: 'Güncelleyen', val: row.dataset.updatedBy || '—', full: false }
                 ];
                 pairs.forEach(item => {
                     const box = document.createElement('div');
@@ -1148,17 +1189,18 @@
                     grid.appendChild(box);
                 });
 
-                const st = row.dataset.status;
-                detailApproveBtn.disabled = (st === 'approved');
-                detailPendingBtn.disabled = (st === 'pending');
-                detailRejectBtn.disabled = (st === 'rejected');
+                const id = row.dataset.id || '';
+                const sep = editBaseUrl.includes('?') ? '&' : '?';
+                detailEditLink.href = id ? `${editBaseUrl}${sep}id=${encodeURIComponent(id)}` : '#';
+                detailEditLink.style.display = id ? 'inline-flex' : 'none';
 
+                if (window.tokiyaRefreshIcons) window.tokiyaRefreshIcons();
                 detailModal.classList.add('open');
             }
 
             function openDeleteModal(row) {
                 document.getElementById('deleteTargetCode').textContent = `#${row.dataset.shortId}`;
-                document.getElementById('deleteTargetId').value = row.dataset.id;
+                document.getElementById('deleteTargetId').value = row.dataset.id || '';
                 deleteModal.classList.add('open');
             }
 
@@ -1181,16 +1223,6 @@
                 if (e.key === 'Escape') closeModals();
             });
 
-            detailApproveBtn.addEventListener('click', () => {
-                if (activeRow) submitStatusChange(activeRow.dataset.id, 'Onaylandı');
-            });
-            detailPendingBtn.addEventListener('click', () => {
-                if (activeRow) submitStatusChange(activeRow.dataset.id, 'Beklemede');
-            });
-            detailRejectBtn.addEventListener('click', () => {
-                if (activeRow) submitStatusChange(activeRow.dataset.id, 'Reddedildi');
-            });
-
             document.getElementById('closeDetailBtn').addEventListener('click', closeModals);
             document.getElementById('detailDoneBtn').addEventListener('click', closeModals);
             document.getElementById('cancelDeleteBtn').addEventListener('click', closeModals);
@@ -1199,10 +1231,11 @@
 
             if (allRows.length === 0) return;
 
-            const state = { search: '', rating: '', status: '', sort: 'newest', page: 1, pageSize: 10 };
+            const state = { search: '', rating: '', status: '', active: '', sort: 'newest', page: 1, pageSize: 10 };
             const searchInput = document.getElementById('searchInput');
             const ratingFilter = document.getElementById('ratingFilter');
             const statusFilter = document.getElementById('statusFilter');
+            const activeFilter = document.getElementById('activeFilter');
             const sortSelect = document.getElementById('sortSelect');
             const pageSizeSelect = document.getElementById('pageSizeSelect');
             const ratingChips = Array.from(document.querySelectorAll('[data-rating-chip]'));
@@ -1222,17 +1255,25 @@
                     const matchSearch = !q || row.dataset.search.includes(q);
                     const matchRating = !state.rating || row.dataset.rating === state.rating;
                     const matchStatus = !state.status || row.dataset.status === state.status;
-                    return matchSearch && matchRating && matchStatus;
+                    const matchActive = !state.active ||
+                        (state.active === 'active' && row.dataset.active === 'true') ||
+                        (state.active === 'passive' && row.dataset.active === 'false');
+                    return matchSearch && matchRating && matchStatus && matchActive;
                 });
 
                 filtered.sort((a, b) => {
                     switch (state.sort) {
-                        case 'oldest': return a.dataset.created.localeCompare(b.dataset.created);
-                        case 'rating-desc': return Number(b.dataset.rating) - Number(a.dataset.rating);
-                        case 'rating-asc': return Number(a.dataset.rating) - Number(b.dataset.rating);
+                        case 'oldest':
+                            return compareDates(a.dataset.created, b.dataset.created, false, a.dataset.shortId, b.dataset.shortId);
+                        case 'updated-desc':
+                            return compareDates(a.dataset.updated, b.dataset.updated, true, a.dataset.shortId, b.dataset.shortId);
+                        case 'rating-desc':
+                            return Number(b.dataset.rating) - Number(a.dataset.rating);
+                        case 'rating-asc':
+                            return Number(a.dataset.rating) - Number(b.dataset.rating);
                         case 'newest':
                         default:
-                            return b.dataset.created.localeCompare(a.dataset.created);
+                            return compareDates(a.dataset.created, b.dataset.created, true, a.dataset.shortId, b.dataset.shortId);
                     }
                 });
 
@@ -1283,8 +1324,8 @@
             }
 
             function resetFilters() {
-                state.search = ''; state.rating = ''; state.status = ''; state.sort = 'newest'; state.page = 1;
-                searchInput.value = ''; ratingFilter.value = ''; statusFilter.value = ''; sortSelect.value = 'newest';
+                state.search = ''; state.rating = ''; state.status = ''; state.active = ''; state.sort = 'newest'; state.page = 1;
+                searchInput.value = ''; ratingFilter.value = ''; statusFilter.value = ''; activeFilter.value = ''; sortSelect.value = 'newest';
                 applyView();
             }
 
@@ -1301,6 +1342,7 @@
             searchInput.addEventListener('input', (e) => { state.search = e.target.value; state.page = 1; applyView(); });
             ratingFilter.addEventListener('change', (e) => { state.rating = e.target.value; state.page = 1; applyView(); });
             statusFilter.addEventListener('change', (e) => { state.status = e.target.value; state.page = 1; applyView(); });
+            activeFilter.addEventListener('change', (e) => { state.active = e.target.value; state.page = 1; applyView(); });
             sortSelect.addEventListener('change', (e) => { state.sort = e.target.value; state.page = 1; applyView(); });
             pageSizeSelect.addEventListener('change', (e) => { state.pageSize = Number(e.target.value); state.page = 1; applyView(); });
             document.getElementById('clearFiltersBtn').addEventListener('click', resetFilters);

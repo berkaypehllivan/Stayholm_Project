@@ -41,15 +41,20 @@ public class CategoryController : Controller
         }
 
         if (string.IsNullOrEmpty(id))
+        {
             await _categoryService.CreateCategoryAsync(createCategoryDto);
+            TempData["SuccessMessage"] = "Kategori başarıyla eklendi.";
+        }
         else
         {
             var updateDto = _mapper.Map<UpdateCategoryDto>(createCategoryDto);
-            updateDto.CategoryId = id;
+            updateDto.Id = id;
 
             var isUpdated = await _categoryService.UpdateCategoryAsync(updateDto);
             if (!isUpdated)
                 return NotFound();
+
+            TempData["SuccessMessage"] = "Kategori başarıyla güncellendi.";
         }
         return RedirectToAction("CategoryList");
     }
@@ -61,6 +66,7 @@ public class CategoryController : Controller
         if (!isDeleted)
             return NotFound();
 
+        TempData["SuccessMessage"] = "Kategori başarıyla silindi.";
         return RedirectToAction("CategoryList");
     }
 

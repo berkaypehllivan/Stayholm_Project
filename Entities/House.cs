@@ -1,15 +1,11 @@
-﻿using MongoDB.Bson;
-using MongoDB.Bson.Serialization.Attributes;
+﻿using MYAcademy_StayholmProject.Entities.Common;
 
 namespace MYAcademy_StayholmProject.Entities;
 
-public class House
+public class House : AuditableEntity
 {
-    [BsonId]
-    [BsonRepresentation(BsonType.ObjectId)]
-    public string HouseId { get; set; }
     public string Title { get; set; }
-    public string Desription { get; set; }
+    public string Description { get; set; }
     public string City { get; set; }
     public string District { get; set; }
     public string CategoryId { get; set; }
@@ -19,9 +15,7 @@ public class House
     public int BathroomCount { get; set; }
     public double Rating { get; set; }
     public int ReviewCount { get; set; }
-    public List<string> Amenities { get; set; }
+    public List<string> AmenityIds { get; set; }
     public List<string> ImageUrls { get; set; }
     public bool IsFeatured { get; set; }
-    public bool IsActive { get; set; }
-    public DateTime CreatedDate { get; set; }
 }

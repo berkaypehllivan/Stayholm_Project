@@ -1,4 +1,5 @@
 ﻿@using System.Globalization
+@using System.Text.Json
 @model List<MYAcademy_StayholmProject.Dtos.CategoryDtos.ResultCategoryDto>
 
 @{
@@ -154,7 +155,7 @@
 
         /* Tablo Hücreleri */
         .data-table {
-            min-width: 760px;
+            min-width: 960px;
         }
 
         .cat-cell {
@@ -435,7 +436,7 @@
 
         .modal-dialog {
             width: 100%;
-            max-width: 460px;
+            max-width: 500px;
             background-color: var(--bg-surface);
             border: 1px solid var(--border-color);
             border-radius: var(--radius-lg);
@@ -505,6 +506,41 @@
             justify-content: flex-end;
             margin-top: 18px;
             gap: 10px;
+        }
+
+        .audit-main {
+            font-size: 12.5px;
+            font-weight: 500;
+            color: var(--text-primary);
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .audit-sub {
+            font-size: 11.5px;
+            color: var(--text-muted);
+            max-width: 150px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .audit-empty {
+            font-size: 12.5px;
+            color: var(--text-muted);
+        }
+
+        .detail-grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        @@media (max-width: 520px) {
+            .detail-grid-2 {
+                grid-template-columns: 1fr;
+            }
         }
 
         @@media (max-width: 900px) {
@@ -610,7 +646,7 @@
         <div class="filter-bar">
             <div class="search-box">
                 <i data-lucide="search"></i>
-                <input type="search" id="searchInput" class="form-control" placeholder="Kategori adı, ikon değeri veya ID ara..." aria-label="Kategori ara" />
+                <input type="search" id="searchInput" class="form-control" placeholder="Kategori adı, ikon, oluşturan/güncelleyen veya ID ara..." aria-label="Kategori ara" />
             </div>
 
             <select id="statusFilter" class="form-control filter-select" aria-label="Durum filtresi">
@@ -623,6 +659,9 @@
                 <option value="name-asc">İsim: A-Z</option>
                 <option value="name-desc">İsim: Z-A</option>
                 <option value="status-active">Durum: Aktifler Üstte</option>
+                <option value="newest">Oluşturulma: En Yeni</option>
+                <option value="oldest">Oluşturulma: En Eski</option>
+                <option value="updated-desc">Güncellenme: En Yeni</option>
             </select>
 
             <button type="button" class="btn btn-ghost" id="clearFiltersBtn">
@@ -638,6 +677,8 @@
                         <th>Kategori</th>
                         <th>İkon Değeri</th>
                         <th>Durum</th>
+                        <th>Oluşturulma</th>
+                        <th>Güncellenme</th>
                         <th>Detay</th>
                         <th style="text-align: right;">İşlemler</th>
                     </tr>
@@ -648,16 +689,33 @@
                         var iconVal = item.CategoryIcon?.Trim() ?? "";
                         var isUrl = IsSafeUrl(iconVal);
                         var isLucide = !isUrl && IsLucideIconName(iconVal);
-                        var shortId = !string.IsNullOrEmpty(item.CategoryId) && item.CategoryId.Length > 8
-                            ? item.CategoryId[^8..].ToUpperInvariant()
-                            : (item.CategoryId ?? "-");
+                        var shortId = !string.IsNullOrEmpty(item.Id) && item.Id.Length > 8
+                            ? item.Id[^8..].ToUpperInvariant()
+                            : (item.Id ?? "-");
+                        var hasCreatedAt = item.CreatedAt != default;
+                        var createdDisplay = hasCreatedAt ? item.CreatedAt.ToString("dd.MM.yyyy", trCulture) : "—";
+                        var createdDetailDisplay = hasCreatedAt ? item.CreatedAt.ToString("dd.MM.yyyy HH:mm", trCulture) : "—";
+                        var createdSortVal = hasCreatedAt ? item.CreatedAt.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture) : "";
+                        var createdByDisplay = string.IsNullOrWhiteSpace(item.CreatedBy) ? "—" : item.CreatedBy.Trim();
 
+                        var hasUpdatedAt = item.UpdatedAt.HasValue && item.UpdatedAt.Value != default;
+                        var updatedDisplay = hasUpdatedAt ? item.UpdatedAt!.Value.ToString("dd.MM.yyyy", trCulture) : "—";
+                        var updatedDetailDisplay = hasUpdatedAt ? item.UpdatedAt!.Value.ToString("dd.MM.yyyy HH:mm", trCulture) : "Henüz güncellenmedi";
+                        var updatedSortVal = hasUpdatedAt ? item.UpdatedAt!.Value.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture) : "";
+                        var updatedByDisplay = string.IsNullOrWhiteSpace(item.UpdatedBy) ? "—" : item.UpdatedBy.Trim();
                         <tr class="category-row"
-                            data-id="@(item.CategoryId ?? "")"
+                            data-id="@(item.Id ?? "")"
                             data-name="@(item.CategoryName ?? "")"
                             data-icon="@iconVal"
                             data-active="@(item.IsActive ? "true" : "false")"
-                            data-search="@($"{item.CategoryName} {iconVal} {item.CategoryId}".ToLower(trCulture))">
+                            data-created="@createdSortVal"
+                            data-created-display="@createdDetailDisplay"
+                            data-created-by="@createdByDisplay"
+                            data-updated="@updatedSortVal"
+                            data-updated-display="@updatedDetailDisplay"
+                            data-updated-by="@updatedByDisplay"
+                            data-search="@($"{item.CategoryName} {iconVal} {item.Id} {item.CreatedBy} {item.UpdatedBy}".ToLower(trCulture))">
+
                             <td>
                                 <div class="cat-cell">
                                     <div class="cat-icon-box" title="@iconVal">
@@ -682,7 +740,7 @@
                                     </div>
                                     <div class="cat-info">
                                         <span class="cat-name">@item.CategoryName</span>
-                                        <span class="cat-id" title="@item.CategoryId">#@shortId</span>
+                                        <span class="cat-id" title="@item.Id">#@shortId</span>
                                     </div>
                                 </div>
                             </td>
@@ -712,14 +770,36 @@
                                     </span>
                                 }
                             </td>
-                            <td class="actions-cell">
+                            <td>
+                                @if (hasCreatedAt || createdByDisplay != "—")
+                                {
+                                    <div class="audit-main" title="@createdDetailDisplay">@createdDisplay</div>
+                                    <div class="audit-sub" title="@createdByDisplay">@createdByDisplay</div>
+                                }
+                                else
+                                {
+                                    <span class="audit-empty">—</span>
+                                }
+                            </td>
+                            <td>
+                                @if (hasUpdatedAt || updatedByDisplay != "—")
+                                {
+                                    <div class="audit-main" title="@updatedDetailDisplay">@updatedDisplay</div>
+                                    <div class="audit-sub" title="@updatedByDisplay">@updatedByDisplay</div>
+                                }
+                                else
+                                {
+                                    <span class="audit-empty">—</span>
+                                }
+                            </td>
+                            <td class="detail-cell">
                                 <button type="button" class="icon-btn btn-detail" aria-label="Detayları görüntüle" title="Detayları Görüntüle">
                                     <i data-lucide="eye"></i>
                                 </button>
                             </td>
                             <td class="actions-cell">
                                 <div class="action-btns">
-                                    <a asp-controller="Category" asp-action="CreateCategory" asp-route-id="@item.CategoryId"
+                                    <a asp-controller="Category" asp-action="CreateCategory" asp-route-id="@item.Id"
                                        class="icon-btn edit" aria-label="Güncelle" title="Güncelle">
                                         <i data-lucide="pencil"></i>
                                     </a>
@@ -789,6 +869,24 @@
                 <div class="detail-item-val" id="detailIconVal"></div>
             </div>
         </div>
+        <div class="detail-grid-2">
+            <div class="detail-item">
+                <div class="detail-item-label">Oluşturulma Tarihi</div>
+                <div class="detail-item-val" id="detailCreatedAt"></div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-item-label">Oluşturan</div>
+                <div class="detail-item-val" id="detailCreatedBy"></div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-item-label">Güncellenme Tarihi</div>
+                <div class="detail-item-val" id="detailUpdatedAt"></div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-item-label">Güncelleyen</div>
+                <div class="detail-item-val" id="detailUpdatedBy"></div>
+            </div>
+        </div>
         <div class="modal-footer">
             <button type="button" class="btn btn-ghost" id="detailDoneBtn">Kapat</button>
         </div>
@@ -822,6 +920,11 @@
     <script>
         (function () {
             'use strict';
+
+            const successMsg = @Html.Raw(JsonSerializer.Serialize(TempData["SuccessMessage"]?.ToString()));
+            if (successMsg && window.tokiyaToast) {
+                window.tokiyaToast('İşlem Tamamlandı', successMsg, 'success');
+            }
 
             const detailModal = document.getElementById('detailModal');
             const deleteModal = document.getElementById('deleteModal');
@@ -866,6 +969,10 @@
                 document.getElementById('detailName').textContent = row.dataset.name || '-';
                 document.getElementById('detailId').textContent = row.dataset.id || '-';
                 document.getElementById('detailIconVal').textContent = row.dataset.icon || 'Belirtilmemiş';
+                document.getElementById('detailCreatedAt').textContent = row.dataset.createdDisplay || '—';
+                document.getElementById('detailCreatedBy').textContent = row.dataset.createdBy || '—';
+                document.getElementById('detailUpdatedAt').textContent = row.dataset.updatedDisplay || 'Henüz güncellenmedi';
+                document.getElementById('detailUpdatedBy').textContent = row.dataset.updatedBy || '—';
                 renderIcon(document.getElementById('detailIconBox'), row.dataset.icon);
 
                 const isActive = row.dataset.active === 'true';
@@ -933,6 +1040,21 @@
 
                 filtered.sort((a, b) => {
                     switch (state.sort) {
+                        case 'newest':
+                            if (!a.dataset.created && !b.dataset.created) return a.dataset.name.localeCompare(b.dataset.name, 'tr');
+                            if (!a.dataset.created) return 1;
+                            if (!b.dataset.created) return -1;
+                            return b.dataset.created.localeCompare(a.dataset.created);
+                        case 'oldest':
+                            if (!a.dataset.created && !b.dataset.created) return a.dataset.name.localeCompare(b.dataset.name, 'tr');
+                            if (!a.dataset.created) return 1;
+                            if (!b.dataset.created) return -1;
+                            return a.dataset.created.localeCompare(b.dataset.created);
+                        case 'updated-desc':
+                            if (!a.dataset.updated && !b.dataset.updated) return a.dataset.name.localeCompare(b.dataset.name, 'tr');
+                            if (!a.dataset.updated) return 1;
+                            if (!b.dataset.updated) return -1;
+                            return b.dataset.updated.localeCompare(a.dataset.updated);
                         case 'name-desc':
                             return b.dataset.name.localeCompare(a.dataset.name, 'tr');
                         case 'status-active':

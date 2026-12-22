@@ -21,15 +21,15 @@ public class HouseController : Controller
         var allCategories = await _categoryService.GetAllCategoriesAsync();
 
         var filtered = allCategories
-            .Where(x => !onlyActive || x.IsActive || (!string.IsNullOrEmpty(selectedCategoryId) && x.CategoryId == selectedCategoryId))
+            .Where(x => !onlyActive || x.IsActive || (!string.IsNullOrEmpty(selectedCategoryId) && x.Id == selectedCategoryId))
             .OrderBy(x => x.CategoryName);
 
         ViewBag.CategoryList = filtered
             .Select(x => new SelectListItem
             {
-                Value = x.CategoryId,
+                Value = x.Id,
                 Text = x.CategoryName,
-                Selected = !string.IsNullOrEmpty(selectedCategoryId) && x.CategoryId == selectedCategoryId
+                Selected = !string.IsNullOrEmpty(selectedCategoryId) && x.Id == selectedCategoryId
             })
             .ToList();
     }
@@ -66,8 +66,8 @@ public class HouseController : Controller
         var allCategories = await _categoryService.GetAllCategoriesAsync();
 
         ViewBag.CategoryMap = allCategories
-            .Where(x => !string.IsNullOrWhiteSpace(x.CategoryId))
-            .ToDictionary(x => x.CategoryId, x => x.CategoryName ?? "Belirtilmemiş");
+            .Where(x => !string.IsNullOrWhiteSpace(x.Id))
+            .ToDictionary(x => x.Id, x => x.CategoryName ?? "Belirtilmemiş");
 
         return View(values);
     }

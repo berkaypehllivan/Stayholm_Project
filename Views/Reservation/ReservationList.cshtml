@@ -740,7 +740,7 @@
                             _ => "help-circle"
                         };
 
-                        var shortId = ResolveShortId(item.ReservationId);
+                        var shortId = ResolveShortId(item.Id);
                         var shortHouseId = ResolveShortId(item.HouseId);
                         var shortUserId = ResolveShortId(item.AppUserId);
 
@@ -758,7 +758,7 @@
                             : item.CreatedDate.ToString("dd.MM.yyyy HH:mm");
                         var isCancelled = statusKey == "cancelled";
                         <tr class="reservation-row"
-                            data-id="@item.ReservationId"
+                            data-id="@item.Id"
                             data-short-id="@shortId"
                             data-house-id="@(item.HouseId ?? "-")"
                             data-user-id="@(item.AppUserId ?? "-")"
@@ -773,9 +773,9 @@
                             data-status-text="@statusText"
                             data-created="@item.CreatedDate.ToString("yyyy-MM-ddTHH:mm:ss")"
                             data-created-tr="@createdDetailDisplay"
-                            data-search="@($"{item.ReservationId} {shortId} {item.HouseId} {item.AppUserId} {statusText}".ToLower(trCulture))">
+                            data-search="@($"{item.Id} {shortId} {item.HouseId} {item.AppUserId} {statusText}".ToLower(trCulture))">
                             <td>
-                                <span class="rz-code" title="@item.ReservationId">#@shortId</span>
+                                <span class="rz-code" title="@item.Id">#@shortId</span>
                             </td>
                             <td>
                                 <span class="mono-chip" title="@item.HouseId">@shortHouseId</span>
@@ -808,7 +808,7 @@
                             </td>
                             <td class="actions-cell">
                                 <div class="action-btns">
-                                    <a asp-controller="Reservation" asp-action="UpdateReservation" asp-route-id="@item.ReservationId"
+                                    <a asp-controller="Reservation" asp-action="UpdateReservation" asp-route-id="@item.Id"
                                        class="icon-btn edit" aria-label="Güncelle" title="Güncelle">
                                         <i data-lucide="pencil"></i>
                                     </a>

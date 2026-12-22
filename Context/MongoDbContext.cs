@@ -18,4 +18,7 @@ public class MongoDbContext
     }
 
     public IMongoCollection<Category> Categories => _database.GetCollection<Category>(_settings.CategoryCollectionName);
+    public IMongoCollection<Amenity> Amenities => _database.GetCollection<Amenity>(_settings.AmenityCollectionName);
+    public IMongoCollection<Review> Reviews => _database.GetCollection<Review>(_settings.ReviewCollectionName);
+    public IMongoCollection<House> Houses => _database.GetCollection<House>(_settings.HouseCollectionName);
 }

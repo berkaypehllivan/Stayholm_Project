@@ -817,9 +817,9 @@
                             ? resolvedName
                             : "Belirtilmemiş";
                         var coverImage = item.ImageUrls?.FirstOrDefault(u => !string.IsNullOrWhiteSpace(u));
-                        var shortId = !string.IsNullOrEmpty(item.HouseId) && item.HouseId.Length > 8
-                            ? item.HouseId[^8..].ToUpperInvariant()
-                            : (item.HouseId ?? "-");
+                        var shortId = !string.IsNullOrEmpty(item.Id) && item.Id.Length > 8
+                            ? item.Id[^8..].ToUpperInvariant()
+                            : (item.Id ?? "-");
                         var locationText = string.IsNullOrWhiteSpace(item.District)
                             ? (item.City ?? "-")
                             : $"{item.District}, {item.City}";
@@ -827,9 +827,9 @@
                         var imagesJson = JsonSerializer.Serialize(item.ImageUrls ?? new List<string>());
 
                         <tr class="house-row"
-                            data-id="@item.HouseId"
+                            data-id="@item.Id"
                             data-title="@(item.Title ?? "")"
-                            data-desc="@(item.Desription ?? "")"
+                            data-desc="@(item.Description ?? "")"
                             data-location="@locationText"
                             data-category="@(item.CategoryId ?? "")"
                             data-category-name="@categoryName"
@@ -847,7 +847,7 @@
                             data-cover="@(coverImage ?? "")"
                             data-amenities="@amenitiesJson"
                             data-images="@imagesJson"
-                            data-search="@($"{item.Title} {item.City} {item.District} {item.HouseId}".ToLower(trCulture))">
+                            data-search="@($"{item.Title} {item.City} {item.District} {item.Id}".ToLower(trCulture))">
                             <td>
                                 <div class="property-cell">
                                     @if (!string.IsNullOrWhiteSpace(coverImage))
@@ -871,7 +871,7 @@
                                                 </span>
                                             }
                                         </div>
-                                        <span class="property-id" title="@item.HouseId">#@shortId</span>
+                                        <span class="property-id" title="@item.Id">#@shortId</span>
                                     </div>
                                 </div>
                             </td>
@@ -927,7 +927,7 @@
                             </td>
                             <td class="actions-cell">
                                 <div class="action-btns">
-                                    <a asp-controller="House" asp-action="CreateHouse" asp-route-id="@item.HouseId"
+                                    <a asp-controller="House" asp-action="CreateHouse" asp-route-id="@item.Id"
                                        class="icon-btn edit" aria-label="Güncelle" title="Güncelle">
                                         <i data-lucide="pencil"></i>
                                     </a>

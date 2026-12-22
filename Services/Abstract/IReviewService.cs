@@ -4,9 +4,9 @@ namespace MYAcademy_StayholmProject.Services.Abstract;
 
 public interface IReviewService
 {
-    Task<List<ResultReviewDto>> GetAllReviewsAsync();
     Task CreateReviewAsync(CreateReviewDto createReviewDto);
-    Task UpdateReviewAsync(UpdateReviewDto updateReviewDto);
-    Task DeleteReviewAsync(string id);
+    Task<bool> UpdateReviewAsync(UpdateReviewDto updateReviewDto);
+    Task<bool> DeleteReviewAsync(string id);
+    Task<List<ResultReviewDto>> GetAllReviewsAsync();
     Task<GetByIdReviewDto> GetByIdReviewAsync(string id);
 }

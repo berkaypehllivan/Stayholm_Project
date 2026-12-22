@@ -3,6 +3,7 @@ using MongoDB.Driver;
 using MYAcademy_StayholmProject.Context;
 using MYAcademy_StayholmProject.Dtos.CategoryDtos;
 using MYAcademy_StayholmProject.Entities;
+using MYAcademy_StayholmProject.Entities.Common;
 using MYAcademy_StayholmProject.Services.Abstract;
 
 namespace MYAcademy_StayholmProject.Services.Concrete;
@@ -22,12 +23,13 @@ public class CategoryService : ICategoryService
     public async Task CreateCategoryAsync(CreateCategoryDto createCategoryDto)
     {
         var value = _mapper.Map<Category>(createCategoryDto);
+        value.SetCreateAudit();
         await _categoryCollection.InsertOneAsync(value);
     }
 
     public async Task<bool> DeleteCategoryAsync(string id)
     {
-        var result = await _categoryCollection.DeleteOneAsync(x => x.CategoryId == id);
+        var result = await _categoryCollection.DeleteOneAsync(x => x.Id == id);
         return result.IsAcknowledged && result.DeletedCount > 0;
     }
 
@@ -39,14 +41,23 @@ public class CategoryService : ICategoryService
 
     public async Task<GetByIdCategoryDto> GetByIdCategoryAsync(string id)
     {
-        var value = await _categoryCollection.Find(x => x.CategoryId == id).FirstOrDefaultAsync();
+        var value = await _categoryCollection.Find(x => x.Id == id).FirstOrDefaultAsync();
         return _mapper.Map<GetByIdCategoryDto>(value);
     }
 
     public async Task<bool> UpdateCategoryAsync(UpdateCategoryDto updateCategoryDto)
     {
+        var existing = await _categoryCollection.Find(x => x.Id == updateCategoryDto.Id).FirstOrDefaultAsync();
+        if (existing is null)
+            return false;
+
         var value = _mapper.Map<Category>(updateCategoryDto);
-        var result = await _categoryCollection.FindOneAndReplaceAsync(x => x.CategoryId == updateCategoryDto.CategoryId, value);
+        value.Id = existing.Id;
+        value.CreatedAt = existing.CreatedAt;
+        value.CreatedBy = existing.CreatedBy;
+        value.SetUpdateAudit();
+
+        var result = await _categoryCollection.FindOneAndReplaceAsync(x => x.Id == updateCategoryDto.Id, value);
         return result is not null;
     }
 }
