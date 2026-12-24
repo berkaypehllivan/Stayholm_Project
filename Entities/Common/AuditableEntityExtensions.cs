@@ -11,7 +11,7 @@ public static class AuditableEntityExtensions
     }
     public static void SetUpdateAudit(this AuditableEntity entity)
     {
-        entity.UpdatedAt = DateTime.UtcNow;
+        entity.UpdatedAt = DateTime.Now;
         entity.UpdatedBy = SystemUser;
     }
 }

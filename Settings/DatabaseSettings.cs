@@ -10,4 +10,5 @@ public class DatabaseSettings
     public string ReviewCollectionName { get; set; }
     public string ReservationCollectionName { get; set; }
     public string AmenityCollectionName { get; set; }
+    public string CustomerCollectionName { get; set; }
 }

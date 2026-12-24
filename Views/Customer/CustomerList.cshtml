@@ -1,0 +1,1288 @@
+﻿@using System.Globalization
+@using System.Text.Json
+@model List<MYAcademy_StayholmProject.Dtos.CustomerDtos.ResultCustomerDto>
+
+@{
+    ViewData["Title"] = "Müşteriler";
+    ViewData["Breadcrumb"] = "Genel Bakış / Sistem / Müşteriler";
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+
+    var trCulture = new CultureInfo("tr-TR");
+    var customerList = Model ?? new List<MYAcademy_StayholmProject.Dtos.CustomerDtos.ResultCustomerDto>();
+
+    var totalCount = customerList.Count;
+    var activeCount = customerList.Count(x => x.IsActive);
+    var passiveCount = customerList.Count(x => !x.IsActive);
+
+    static string GetFullName(string? firstName, string? lastName)
+    {
+        var full = $"{firstName?.Trim()} {lastName?.Trim()}".Trim();
+        return string.IsNullOrEmpty(full) ? "İsimsiz Müşteri" : full;
+    }
+
+    static string GetInitials(string? firstName, string? lastName, CultureInfo culture)
+    {
+        var f = !string.IsNullOrWhiteSpace(firstName) ? char.ToUpper(firstName.Trim()[0], culture).ToString() : "";
+        var l = !string.IsNullOrWhiteSpace(lastName) ? char.ToUpper(lastName.Trim()[0], culture).ToString() : "";
+        var initials = f + l;
+        return string.IsNullOrEmpty(initials) ? "?" : initials;
+    }
+
+    static string GetSafeTelHref(string? phone)
+    {
+        if (string.IsNullOrWhiteSpace(phone)) return "";
+        var trimmed = phone.Trim();
+        var digits = new string(trimmed.Where(char.IsDigit).ToArray());
+        if (digits.Length == 0) return "";
+        return trimmed.StartsWith('+') ? "+" + digits : digits;
+    }
+}
+
+@section Styles {
+    <style>
+        .page-breadcrumb {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+
+            .page-breadcrumb .current {
+                color: var(--text-primary);
+                font-weight: 600;
+            }
+
+        /* İstatistik Kartları */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 18px 20px;
+            box-shadow: var(--shadow-xs);
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            transition: border-color var(--transition), box-shadow var(--transition);
+        }
+
+            .stat-card:hover {
+                border-color: var(--border-strong);
+                box-shadow: var(--shadow-sm);
+            }
+
+        .stat-label {
+            font-size: 12.5px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+
+        .stat-value {
+            font-size: 26px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            line-height: 1.1;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .stat-desc {
+            font-size: 11.5px;
+            color: var(--text-muted);
+            margin-top: 6px;
+        }
+
+        .stat-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: var(--radius-sm);
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+        }
+
+            .stat-icon.total {
+                background-color: var(--bg-sand-soft);
+                color: var(--color-primary-dark);
+            }
+
+        [data-theme="dark"] .stat-icon.total {
+            color: var(--text-primary);
+        }
+
+        .stat-icon.live {
+            background-color: var(--status-live-bg);
+            color: var(--status-live-text);
+        }
+
+        .stat-icon.passive {
+            background-color: var(--status-passive-bg);
+            color: var(--status-passive-text);
+        }
+
+        /* Filtre Bar */
+        .filter-bar {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .search-box {
+            position: relative;
+            flex: 1;
+            min-width: 240px;
+        }
+
+            .search-box svg.lucide {
+                position: absolute;
+                left: 12px;
+                top: 50%;
+                transform: translateY(-50%);
+                width: 16px;
+                height: 16px;
+                color: var(--text-muted);
+                pointer-events: none;
+            }
+
+            .search-box .form-control {
+                padding-left: 36px;
+                height: 38px;
+            }
+
+        .filter-select {
+            width: auto;
+            min-width: 168px;
+            height: 38px;
+            cursor: pointer;
+        }
+
+        /* Tablo Hücreleri */
+        .data-table {
+            min-width: 960px;
+        }
+
+        .customer-cell {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .customer-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: var(--color-terracotta-soft);
+            color: var(--color-terracotta);
+            border: 1px solid rgba(199, 107, 74, 0.24);
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+        }
+
+        .customer-info {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 0;
+        }
+
+        .customer-name {
+            font-weight: 600;
+            color: var(--text-primary);
+            white-space: nowrap;
+        }
+
+        .customer-id {
+            font-size: 11.5px;
+            color: var(--text-muted);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .contact-cell {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 0;
+        }
+
+        .contact-line {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12.5px;
+            color: var(--text-primary);
+            max-width: 260px;
+        }
+
+            .contact-line.phone {
+                color: var(--text-secondary);
+                font-variant-numeric: tabular-nums;
+            }
+
+            .contact-line svg.lucide {
+                width: 14px;
+                height: 14px;
+                color: var(--text-muted);
+            }
+
+            .contact-line a {
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+                transition: color var(--transition);
+            }
+
+                .contact-line a:hover {
+                    color: var(--color-terracotta);
+                    text-decoration: underline;
+                }
+
+        .audit-main {
+            font-size: 12.5px;
+            font-weight: 500;
+            color: var(--text-primary);
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .audit-sub {
+            font-size: 11.5px;
+            color: var(--text-muted);
+            max-width: 150px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .audit-empty {
+            font-size: 12.5px;
+            color: var(--text-muted);
+        }
+
+        .detail-cell {
+            text-align: center;
+            width: 64px;
+        }
+
+        .actions-cell {
+            text-align: right;
+            width: 108px;
+            white-space: nowrap;
+        }
+
+        .action-btns {
+            display: inline-flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 6px;
+        }
+
+        .icon-btn.edit:hover {
+            background-color: var(--bg-sand-soft);
+            color: var(--color-primary-dark);
+        }
+
+        [data-theme="dark"] .icon-btn.edit:hover {
+            color: var(--text-primary);
+        }
+
+        .icon-btn.danger {
+            color: var(--danger);
+        }
+
+            .icon-btn.danger:hover:not(:disabled) {
+                background-color: var(--danger-soft);
+            }
+
+        /* Boş Durum */
+        .empty-state {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 56px 24px;
+            text-align: center;
+        }
+
+            .empty-state.active {
+                display: flex;
+            }
+
+        .empty-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background-color: var(--bg-sand-soft);
+            color: var(--text-secondary);
+            display: grid;
+            place-items: center;
+            margin-bottom: 14px;
+        }
+
+            .empty-icon svg.lucide {
+                width: 24px;
+                height: 24px;
+            }
+
+        .empty-title {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .empty-desc {
+            font-size: 13px;
+            color: var(--text-secondary);
+            max-width: 380px;
+            margin-bottom: 16px;
+        }
+
+        /* Sayfalama */
+        .pagination-bar {
+            padding: 14px 20px;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .pagination-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 12.5px;
+            color: var(--text-secondary);
+            flex-wrap: wrap;
+        }
+
+        .page-size-select {
+            height: 32px;
+            padding: 0 8px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-surface-subtle);
+            color: var(--text-primary);
+            font-size: 12.5px;
+            cursor: pointer;
+        }
+
+        .pagination-controls {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .page-btn {
+            min-width: 34px;
+            height: 34px;
+            padding: 0 10px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-surface);
+            color: var(--text-primary);
+            font-size: 12.5px;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+            .page-btn:hover:not(:disabled) {
+                background-color: var(--bg-sand-soft);
+                border-color: var(--border-strong);
+            }
+
+            .page-btn.active {
+                background-color: var(--color-primary-dark);
+                border-color: var(--color-primary-dark);
+                color: #FFFFFF;
+            }
+
+        [data-theme="dark"] .page-btn.active {
+            background-color: var(--color-terracotta);
+            border-color: var(--color-terracotta);
+        }
+
+        .page-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .page-ellipsis {
+            padding: 0 6px;
+            color: var(--text-muted);
+            font-size: 13px;
+            user-select: none;
+        }
+
+        /* Modallar */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(20, 24, 18, 0.55);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 300;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+
+            .modal-backdrop.open {
+                opacity: 1;
+                pointer-events: auto;
+            }
+
+        .modal-dialog {
+            width: 100%;
+            max-width: 520px;
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-md);
+            padding: 24px;
+            transform: translateY(8px);
+            transition: transform 0.2s ease;
+        }
+
+        .modal-backdrop.open .modal-dialog {
+            transform: translateY(0);
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .modal-header-start {
+            justify-content: flex-start;
+            align-items: flex-start;
+            gap: 14px;
+        }
+
+        .modal-title {
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .modal-icon-danger {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background-color: var(--danger-soft);
+            color: var(--danger);
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+        }
+
+        .modal-desc {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        .modal-highlight {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .detail-hero {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 14px;
+            border-radius: var(--radius-md);
+            background-color: var(--bg-surface-subtle);
+            border: 1px solid var(--border-color);
+            margin-bottom: 14px;
+        }
+
+        .detail-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .detail-item {
+            padding: 10px 12px;
+            border-radius: var(--radius-sm);
+            background-color: var(--bg-surface-subtle);
+            border: 1px solid var(--border-color);
+        }
+
+        .detail-item-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .detail-item-label {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .detail-item-val {
+            font-size: 13px;
+            font-weight: 600;
+            margin-top: 2px;
+            word-break: break-word;
+            font-variant-numeric: tabular-nums;
+        }
+
+            .detail-item-val a:hover {
+                color: var(--color-terracotta);
+                text-decoration: underline;
+            }
+
+        .copy-btn {
+            width: 30px;
+            height: 30px;
+            border-radius: var(--radius-sm);
+            color: var(--text-secondary);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            border: 1px solid transparent;
+        }
+
+            .copy-btn:hover {
+                background-color: var(--bg-sand-soft);
+                border-color: var(--border-color);
+                color: var(--text-primary);
+            }
+
+            .copy-btn svg.lucide {
+                width: 15px;
+                height: 15px;
+            }
+
+        .detail-grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 18px;
+            flex-wrap: wrap;
+        }
+
+        @@media (max-width: 900px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @@media (max-width: 680px) {
+            .page-actions {
+                width: 100%;
+            }
+
+                .page-actions .btn {
+                    flex: 1;
+                }
+
+            .filter-select {
+                flex: 1;
+                min-width: 130px;
+            }
+
+            .pagination-bar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .pagination-controls {
+                justify-content: center;
+                flex-wrap: wrap;
+            }
+        }
+
+        @@media (max-width: 520px) {
+            .detail-grid-2 {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+}
+
+<!-- Sayfa Başlığı -->
+<div class="page-header">
+    <div>
+        <nav class="page-breadcrumb" aria-label="Breadcrumb">
+            <a asp-controller="Home" asp-action="Index">Genel Bakış</a>
+            <span>/</span>
+            <span>Sistem</span>
+            <span>/</span>
+            <span class="current">Müşteriler</span>
+        </nav>
+        <h1 class="page-title">Müşteriler</h1>
+        <p class="page-subtitle">Sistemde kayıtlı müşterileri görüntüleyin, arayın, iletişim bilgilerini yönetin ve yeni müşteri ekleyin.</p>
+    </div>
+    <div class="page-actions">
+        <a asp-controller="Customer" asp-action="CreateCustomer" class="btn btn-primary">
+            <i data-lucide="user-plus"></i>
+            <span>Yeni Müşteri Ekle</span>
+        </a>
+    </div>
+</div>
+
+<!-- İstatistik Kartları -->
+<section class="stats-grid" aria-label="Müşteri özet istatistikleri">
+    <article class="stat-card">
+        <div>
+            <div class="stat-label">Toplam Müşteri</div>
+            <div class="stat-value">@totalCount</div>
+            <div class="stat-desc">Kayıtlı toplam müşteri</div>
+        </div>
+        <div class="stat-icon total"><i data-lucide="users"></i></div>
+    </article>
+
+    <article class="stat-card">
+        <div>
+            <div class="stat-label">Aktif Müşteriler</div>
+            <div class="stat-value">@activeCount</div>
+            <div class="stat-desc">Aktif durumdaki hesaplar</div>
+        </div>
+        <div class="stat-icon live"><i data-lucide="user-check"></i></div>
+    </article>
+
+    <article class="stat-card">
+        <div>
+            <div class="stat-label">Pasif Müşteriler</div>
+            <div class="stat-value">@passiveCount</div>
+            <div class="stat-desc">Şu anda pasif olanlar</div>
+        </div>
+        <div class="stat-icon passive"><i data-lucide="user-x"></i></div>
+    </article>
+</section>
+
+<!-- Tablo & Filtreleme Kartı -->
+<section class="table-card" aria-label="Müşteri listesi">
+    @if (totalCount == 0)
+    {
+        <div class="empty-state active">
+            <div class="empty-icon"><i data-lucide="users"></i></div>
+            <h3 class="empty-title">Henüz müşteri kaydı bulunmuyor</h3>
+            <p class="empty-desc">İlk müşterinizi ekleyerek rezervasyon ve misafir yönetimine başlayabilirsiniz.</p>
+            <a asp-controller="Customer" asp-action="CreateCustomer" class="btn btn-primary">
+                <i data-lucide="user-plus"></i>
+                <span>İlk Müşteriyi Ekle</span>
+            </a>
+        </div>
+    }
+    else
+    {
+        <div class="filter-bar">
+            <div class="search-box">
+                <i data-lucide="search"></i>
+                <input type="search" id="searchInput" class="form-control" placeholder="Ad, soyad, e-posta, telefon veya ID ara..." aria-label="Müşteri ara" />
+            </div>
+
+            <select id="statusFilter" class="form-control filter-select" aria-label="Durum filtresi">
+                <option value="">Tüm Durumlar</option>
+                <option value="active">Aktif</option>
+                <option value="passive">Pasif</option>
+            </select>
+
+            <select id="sortSelect" class="form-control filter-select" aria-label="Sıralama">
+                <option value="name-asc">Ad Soyad: A-Z</option>
+                <option value="name-desc">Ad Soyad: Z-A</option>
+                <option value="status-active">Durum: Aktifler Üstte</option>
+                <option value="newest">Oluşturulma: En Yeni</option>
+                <option value="oldest">Oluşturulma: En Eski</option>
+                <option value="updated-desc">Güncellenme: En Yeni</option>
+            </select>
+
+            <button type="button" class="btn btn-ghost" id="clearFiltersBtn">
+                <i data-lucide="rotate-ccw"></i>
+                <span>Temizle</span>
+            </button>
+        </div>
+
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Müşteri</th>
+                        <th>İletişim</th>
+                        <th>Durum</th>
+                        <th>Oluşturulma</th>
+                        <th>Güncellenme</th>
+                        <th>Detay</th>
+                        <th style="text-align: right;">İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody id="customersTableBody">
+                    @foreach (var item in customerList)
+                    {
+                        var fullName = GetFullName(item.FirstName, item.LastName);
+                        var initials = GetInitials(item.FirstName, item.LastName, trCulture);
+                        var email = item.Email?.Trim() ?? "";
+                        var phone = item.Phone?.Trim() ?? "";
+                        var safeTel = GetSafeTelHref(phone);
+                        var shortId = !string.IsNullOrEmpty(item.Id) && item.Id.Length > 8
+                            ? item.Id[^8..].ToUpperInvariant()
+                            : (item.Id ?? "-");
+
+                        var hasCreatedAt = item.CreatedAt != default;
+                        var createdDisplay = hasCreatedAt ? item.CreatedAt.ToString("dd.MM.yyyy", trCulture) : "—";
+                        var createdDetailDisplay = hasCreatedAt ? item.CreatedAt.ToString("dd.MM.yyyy HH:mm", trCulture) : "—";
+                        var createdSortVal = hasCreatedAt ? item.CreatedAt.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture) : "";
+                        var createdByDisplay = string.IsNullOrWhiteSpace(item.CreatedBy) ? "—" : item.CreatedBy.Trim();
+
+                        var hasUpdatedAt = item.UpdatedAt.HasValue && item.UpdatedAt.Value != default;
+                        var updatedDisplay = hasUpdatedAt ? item.UpdatedAt!.Value.ToString("dd.MM.yyyy", trCulture) : "—";
+                        var updatedDetailDisplay = hasUpdatedAt ? item.UpdatedAt!.Value.ToString("dd.MM.yyyy HH:mm", trCulture) : "Henüz güncellenmedi";
+                        var updatedSortVal = hasUpdatedAt ? item.UpdatedAt!.Value.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture) : "";
+                        var updatedByDisplay = string.IsNullOrWhiteSpace(item.UpdatedBy) ? "—" : item.UpdatedBy.Trim();
+
+                        <tr class="customer-row"
+                            data-id="@(item.Id ?? "")"
+                            data-name="@fullName"
+                            data-initials="@initials"
+                            data-email="@email"
+                            data-phone="@phone"
+                            data-tel="@safeTel"
+                            data-active="@(item.IsActive ? "true" : "false")"
+                            data-created="@createdSortVal"
+                            data-created-display="@createdDetailDisplay"
+                            data-created-by="@createdByDisplay"
+                            data-updated="@updatedSortVal"
+                            data-updated-display="@updatedDetailDisplay"
+                            data-updated-by="@updatedByDisplay"
+                            data-search="@($"{fullName} {email} {phone} {safeTel} {item.Id} {item.CreatedBy} {item.UpdatedBy}".ToLower(trCulture))">
+
+                            <td>
+                                <div class="customer-cell">
+                                    <div class="customer-avatar" aria-hidden="true">@initials</div>
+                                    <div class="customer-info">
+                                        <span class="customer-name">@fullName</span>
+                                        <span class="customer-id" title="@item.Id">#@shortId</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="contact-cell">
+                                    <div class="contact-line">
+                                        <i data-lucide="mail"></i>
+                                        @if (!string.IsNullOrEmpty(email))
+                                        {
+                                            <a href="mailto:@email" title="@email">@email</a>
+                                        }
+                                        else
+                                        {
+                                            <span class="audit-empty">—</span>
+                                        }
+                                    </div>
+                                    <div class="contact-line phone">
+                                        <i data-lucide="phone"></i>
+                                        @if (!string.IsNullOrEmpty(phone) && !string.IsNullOrEmpty(safeTel))
+                                        {
+                                            <a href="tel:@safeTel" title="@phone">@phone</a>
+                                        }
+                                        else if (!string.IsNullOrEmpty(phone))
+                                        {
+                                            <span>@phone</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="audit-empty">—</span>
+                                        }
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                @if (item.IsActive)
+                                {
+                                    <span class="status-badge status-live">
+                                        <i data-lucide="check-circle-2"></i>
+                                        <span>Aktif</span>
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="status-badge status-passive">
+                                        <i data-lucide="pause-circle"></i>
+                                        <span>Pasif</span>
+                                    </span>
+                                }
+                            </td>
+                            <td>
+                                @if (hasCreatedAt || createdByDisplay != "—")
+                                {
+                                    <div class="audit-main" title="@createdDetailDisplay">@createdDisplay</div>
+                                    <div class="audit-sub" title="@createdByDisplay">@createdByDisplay</div>
+                                }
+                                else
+                                {
+                                    <span class="audit-empty">—</span>
+                                }
+                            </td>
+                            <td>
+                                @if (hasUpdatedAt || updatedByDisplay != "—")
+                                {
+                                    <div class="audit-main" title="@updatedDetailDisplay">@updatedDisplay</div>
+                                    <div class="audit-sub" title="@updatedByDisplay">@updatedByDisplay</div>
+                                }
+                                else
+                                {
+                                    <span class="audit-empty">—</span>
+                                }
+                            </td>
+                            <td class="detail-cell">
+                                <button type="button" class="icon-btn btn-detail" aria-label="Detayları görüntüle" title="Detayları Görüntüle">
+                                    <i data-lucide="eye"></i>
+                                </button>
+                            </td>
+                            <td class="actions-cell">
+                                <div class="action-btns">
+                                    <a asp-controller="Customer" asp-action="CreateCustomer" asp-route-id="@item.Id"
+                                       class="icon-btn edit" aria-label="Güncelle" title="Güncelle">
+                                        <i data-lucide="pencil"></i>
+                                    </a>
+                                    <button type="button" class="icon-btn danger btn-delete" aria-label="Sil" title="Sil">
+                                        <i data-lucide="trash-2"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Filtre Sonucu Boş Ekranı -->
+        <div class="empty-state" id="emptyFilterState">
+            <div class="empty-icon"><i data-lucide="search-x"></i></div>
+            <h3 class="empty-title">Eşleşen müşteri bulunamadı</h3>
+            <p class="empty-desc">Arama kriterlerinize veya seçili durum filtresine uygun müşteri mevcut değil.</p>
+            <button type="button" class="btn btn-ghost" id="emptyResetBtn">
+                <i data-lucide="rotate-ccw"></i>
+                <span>Filtreleri Temizle</span>
+            </button>
+        </div>
+
+        <!-- Sayfalama -->
+        <div class="pagination-bar" id="paginationBar">
+            <div class="pagination-info">
+                <span id="paginationSummary"></span>
+                <label style="display:inline-flex; align-items:center; gap:6px;">
+                    <span>Sayfa başına:</span>
+                    <select id="pageSizeSelect" class="page-size-select" aria-label="Sayfa başına kayıt">
+                        <option value="10" selected>10</option>
+                        <option value="20">20</option>
+                        <option value="50">50</option>
+                    </select>
+                </label>
+            </div>
+            <div class="pagination-controls" id="paginationControls"></div>
+        </div>
+    }
+</section>
+
+<!-- Detay Modalı -->
+<div class="modal-backdrop" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
+    <div class="modal-dialog">
+        <div class="modal-header">
+            <h2 class="modal-title" id="detailModalTitle">Müşteri Detayı</h2>
+            <button type="button" class="icon-btn" id="closeDetailBtn" aria-label="Kapat">
+                <i data-lucide="x"></i>
+            </button>
+        </div>
+        <div class="detail-hero">
+            <div class="customer-avatar" id="detailAvatar" style="width: 48px; height: 48px; font-size: 16px;"></div>
+            <div>
+                <div style="font-size: 16px; font-weight: 700;" id="detailName"></div>
+                <div id="detailStatusWrap" style="margin-top: 4px;"></div>
+            </div>
+        </div>
+        <div class="detail-list">
+            <div class="detail-item">
+                <div class="detail-item-row">
+                    <div>
+                        <div class="detail-item-label">Müşteri ID</div>
+                        <div class="detail-item-val" id="detailId"></div>
+                    </div>
+                    <button type="button" class="copy-btn btn-copy" data-copy-label="Müşteri ID" id="copyIdBtn" aria-label="ID kopyala" title="ID Kopyala">
+                        <i data-lucide="copy"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-item-row">
+                    <div style="min-width:0;">
+                        <div class="detail-item-label">E-posta</div>
+                        <div class="detail-item-val"><a id="detailEmailLink" href="#"></a></div>
+                    </div>
+                    <button type="button" class="copy-btn btn-copy" data-copy-label="E-posta" id="copyEmailBtn" aria-label="E-posta kopyala" title="E-posta Kopyala">
+                        <i data-lucide="copy"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-item-row">
+                    <div>
+                        <div class="detail-item-label">Telefon</div>
+                        <div class="detail-item-val"><a id="detailPhoneLink" href="#"></a></div>
+                    </div>
+                    <button type="button" class="copy-btn btn-copy" data-copy-label="Telefon" id="copyPhoneBtn" aria-label="Telefon kopyala" title="Telefon Kopyala">
+                        <i data-lucide="copy"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <div class="detail-grid-2">
+            <div class="detail-item">
+                <div class="detail-item-label">Oluşturulma Tarihi</div>
+                <div class="detail-item-val" id="detailCreatedAt"></div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-item-label">Oluşturan</div>
+                <div class="detail-item-val" id="detailCreatedBy"></div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-item-label">Güncellenme Tarihi</div>
+                <div class="detail-item-val" id="detailUpdatedAt"></div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-item-label">Güncelleyen</div>
+                <div class="detail-item-val" id="detailUpdatedBy"></div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <a id="detailEditLink" href="#" class="btn btn-primary">
+                <i data-lucide="pencil"></i>
+                <span>Düzenle</span>
+            </a>
+            <button type="button" class="btn btn-ghost" id="detailDoneBtn">Kapat</button>
+        </div>
+    </div>
+</div>
+
+<!-- Silme Onay Modalı -->
+<div class="modal-backdrop" id="deleteModal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+    <div class="modal-dialog">
+        <div class="modal-header modal-header-start">
+            <div class="modal-icon-danger"><i data-lucide="trash-2"></i></div>
+            <div>
+                <h2 class="modal-title" id="deleteModalTitle">Müşteriyi Sil</h2>
+                <p class="modal-desc">
+                    <span class="modal-highlight" id="deleteTargetName">Bu müşteri</span> kaydını kalıcı olarak silmek istediğinize emin misiniz? Bu işlem geri alınamaz.
+                </p>
+            </div>
+        </div>
+        <form asp-controller="Customer" asp-action="DeleteCustomer" method="post" class="modal-footer">
+            <input type="hidden" name="id" id="deleteTargetId" />
+            <button type="button" class="btn btn-ghost" id="cancelDeleteBtn">Vazgeç</button>
+            <button type="submit" class="btn btn-danger">
+                <i data-lucide="trash-2"></i>
+                <span>Evet, Sil</span>
+            </button>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            'use strict';
+
+            const successMsg = @Html.Raw(JsonSerializer.Serialize(TempData["SuccessMessage"]?.ToString()));
+            if (successMsg && window.tokiyaToast) {
+                window.tokiyaToast('İşlem Tamamlandı', successMsg, 'success');
+            }
+
+            const editBaseUrl = @Html.Raw(JsonSerializer.Serialize(Url.Action("CreateCustomer", "Customer") ?? "/Customer/CreateCustomer"));
+            const detailModal = document.getElementById('detailModal');
+            const deleteModal = document.getElementById('deleteModal');
+            const tbody = document.getElementById('customersTableBody');
+            const allRows = tbody ? Array.from(tbody.querySelectorAll('tr.customer-row')) : [];
+
+            function setCopyButton(btnId, value) {
+                const btn = document.getElementById(btnId);
+                if (!btn) return;
+                btn.dataset.copyValue = value || '';
+                btn.style.display = value ? 'inline-flex' : 'none';
+            }
+
+            async function copyText(text, label) {
+                if (!text) return;
+                try {
+                    if (navigator.clipboard && window.isSecureContext) {
+                        await navigator.clipboard.writeText(text);
+                    } else {
+                        const tmp = document.createElement('textarea');
+                        tmp.value = text;
+                        tmp.style.position = 'fixed';
+                        tmp.style.opacity = '0';
+                        document.body.appendChild(tmp);
+                        tmp.select();
+                        document.execCommand('copy');
+                        tmp.remove();
+                    }
+                    if (window.tokiyaToast) {
+                        window.tokiyaToast('Kopyalandı', `${label} panoya kopyalandı.`, 'info');
+                    }
+                } catch {
+                    if (window.tokiyaToast) {
+                        window.tokiyaToast('Kopyalanamadı', 'Tarayıcı pano erişimine izin vermedi.', 'danger');
+                    }
+                }
+            }
+
+            function openDetailModal(row) {
+                const id = row.dataset.id || '';
+                const email = row.dataset.email || '';
+                const phone = row.dataset.phone || '';
+                const tel = row.dataset.tel || '';
+
+                document.getElementById('detailAvatar').textContent = row.dataset.initials || '?';
+                document.getElementById('detailName').textContent = row.dataset.name || '-';
+                document.getElementById('detailId').textContent = id || '-';
+                document.getElementById('detailCreatedAt').textContent = row.dataset.createdDisplay || '—';
+                document.getElementById('detailCreatedBy').textContent = row.dataset.createdBy || '—';
+                document.getElementById('detailUpdatedAt').textContent = row.dataset.updatedDisplay || 'Henüz güncellenmedi';
+                document.getElementById('detailUpdatedBy').textContent = row.dataset.updatedBy || '—';
+
+                const emailLink = document.getElementById('detailEmailLink');
+                emailLink.textContent = email || '—';
+                if (email) {
+                    emailLink.href = 'mailto:' + email;
+                    emailLink.style.pointerEvents = '';
+                } else {
+                    emailLink.removeAttribute('href');
+                    emailLink.style.pointerEvents = 'none';
+                }
+
+                const phoneLink = document.getElementById('detailPhoneLink');
+                phoneLink.textContent = phone || '—';
+                if (tel) {
+                    phoneLink.href = 'tel:' + tel;
+                    phoneLink.style.pointerEvents = '';
+                } else {
+                    phoneLink.removeAttribute('href');
+                    phoneLink.style.pointerEvents = 'none';
+                }
+
+                const editLink = document.getElementById('detailEditLink');
+                if (id) {
+                    editLink.href = `${editBaseUrl}?id=${encodeURIComponent(id)}`;
+                    editLink.style.display = 'inline-flex';
+                } else {
+                    editLink.style.display = 'none';
+                }
+
+                setCopyButton('copyIdBtn', id);
+                setCopyButton('copyEmailBtn', email);
+                setCopyButton('copyPhoneBtn', phone);
+
+                const isActive = row.dataset.active === 'true';
+                document.getElementById('detailStatusWrap').innerHTML = isActive
+                    ? '<span class="status-badge status-live"><i data-lucide="check-circle-2"></i><span>Aktif</span></span>'
+                    : '<span class="status-badge status-passive"><i data-lucide="pause-circle"></i><span>Pasif</span></span>';
+
+                if (window.tokiyaRefreshIcons) window.tokiyaRefreshIcons();
+                detailModal.classList.add('open');
+            }
+
+            function openDeleteModal(row) {
+                document.getElementById('deleteTargetName').textContent = row.dataset.name || 'Bu müşteri';
+                document.getElementById('deleteTargetId').value = row.dataset.id || '';
+                deleteModal.classList.add('open');
+            }
+
+            function closeModals() {
+                detailModal.classList.remove('open');
+                deleteModal.classList.remove('open');
+            }
+
+            document.addEventListener('click', (e) => {
+                const copyBtn = e.target.closest('.btn-copy');
+                if (copyBtn) {
+                    copyText(copyBtn.dataset.copyValue, copyBtn.dataset.copyLabel || 'Bilgi');
+                    return;
+                }
+
+                const detailBtn = e.target.closest('.btn-detail');
+                if (detailBtn) {
+                    const row = detailBtn.closest('tr.customer-row');
+                    if (row) openDetailModal(row);
+                    return;
+                }
+
+                const deleteBtn = e.target.closest('.btn-delete');
+                if (deleteBtn) {
+                    const row = deleteBtn.closest('tr.customer-row');
+                    if (row) openDeleteModal(row);
+                }
+            });
+
+            document.getElementById('closeDetailBtn').addEventListener('click', closeModals);
+            document.getElementById('detailDoneBtn').addEventListener('click', closeModals);
+            document.getElementById('cancelDeleteBtn').addEventListener('click', closeModals);
+            detailModal.addEventListener('click', (e) => { if (e.target === detailModal) closeModals(); });
+            deleteModal.addEventListener('click', (e) => { if (e.target === deleteModal) closeModals(); });
+            document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModals(); });
+
+            if (allRows.length === 0) return;
+
+            const state = { search: '', status: '', sort: 'name-asc', page: 1, pageSize: 10 };
+            const searchInput = document.getElementById('searchInput');
+            const statusFilter = document.getElementById('statusFilter');
+            const sortSelect = document.getElementById('sortSelect');
+            const pageSizeSelect = document.getElementById('pageSizeSelect');
+            const emptyFilterState = document.getElementById('emptyFilterState');
+            const paginationBar = document.getElementById('paginationBar');
+
+            function buildPageItems(current, total) {
+                if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+                const pages = [1];
+                if (current > 3) pages.push('...');
+                for (let p = Math.max(2, current - 1); p <= Math.min(total - 1, current + 1); p++) pages.push(p);
+                if (current < total - 2) pages.push('...');
+                pages.push(total);
+                return pages;
+            }
+
+            function applyView() {
+                const q = state.search.trim().toLocaleLowerCase('tr-TR');
+                const filtered = allRows.filter(row => {
+                    const matchSearch = !q || row.dataset.search.includes(q);
+                    const matchStatus = !state.status ||
+                        (state.status === 'active' && row.dataset.active === 'true') ||
+                        (state.status === 'passive' && row.dataset.active === 'false');
+                    return matchSearch && matchStatus;
+                });
+
+                filtered.sort((a, b) => {
+                    switch (state.sort) {
+                        case 'newest':
+                            if (!a.dataset.created && !b.dataset.created) return a.dataset.name.localeCompare(b.dataset.name, 'tr');
+                            if (!a.dataset.created) return 1;
+                            if (!b.dataset.created) return -1;
+                            return b.dataset.created.localeCompare(a.dataset.created);
+                        case 'oldest':
+                            if (!a.dataset.created && !b.dataset.created) return a.dataset.name.localeCompare(b.dataset.name, 'tr');
+                            if (!a.dataset.created) return 1;
+                            if (!b.dataset.created) return -1;
+                            return a.dataset.created.localeCompare(b.dataset.created);
+                        case 'updated-desc':
+                            if (!a.dataset.updated && !b.dataset.updated) return a.dataset.name.localeCompare(b.dataset.name, 'tr');
+                            if (!a.dataset.updated) return 1;
+                            if (!b.dataset.updated) return -1;
+                            return b.dataset.updated.localeCompare(a.dataset.updated);
+                        case 'name-desc':
+                            return b.dataset.name.localeCompare(a.dataset.name, 'tr');
+                        case 'status-active':
+                            if (a.dataset.active !== b.dataset.active) return a.dataset.active === 'true' ? -1 : 1;
+                            return a.dataset.name.localeCompare(b.dataset.name, 'tr');
+                        case 'name-asc':
+                        default:
+                            return a.dataset.name.localeCompare(b.dataset.name, 'tr');
+                    }
+                });
+
+                allRows.forEach(r => r.style.display = 'none');
+
+                const total = filtered.length;
+                if (total === 0) {
+                    emptyFilterState.classList.add('active');
+                    paginationBar.style.display = 'none';
+                    return;
+                }
+
+                emptyFilterState.classList.remove('active');
+                paginationBar.style.display = 'flex';
+
+                const totalPages = Math.max(1, Math.ceil(total / state.pageSize));
+                if (state.page > totalPages) state.page = totalPages;
+
+                const startIdx = (state.page - 1) * state.pageSize;
+                const visibleSlice = filtered.slice(startIdx, startIdx + state.pageSize);
+                filtered.forEach(r => tbody.appendChild(r));
+                visibleSlice.forEach(r => r.style.display = '');
+
+                document.getElementById('paginationSummary').textContent =
+                    `Toplam ${total} müşteriden ${startIdx + 1}–${startIdx + visibleSlice.length} arası gösteriliyor`;
+
+                const controls = document.getElementById('paginationControls');
+                controls.innerHTML = '';
+
+                const addBtn = (label, targetPage, disabled, active) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = `page-btn${active ? ' active' : ''}`;
+                    btn.disabled = disabled;
+                    btn.textContent = label;
+                    btn.addEventListener('click', () => {
+                        if (!disabled && targetPage !== state.page) {
+                            state.page = targetPage;
+                            applyView();
+                        }
+                    });
+                    controls.appendChild(btn);
+                };
+
+                addBtn('Önceki', state.page - 1, state.page === 1, false);
+                buildPageItems(state.page, totalPages).forEach(p => {
+                    if (p === '...') {
+                        const span = document.createElement('span');
+                        span.className = 'page-ellipsis';
+                        span.textContent = '…';
+                        controls.appendChild(span);
+                    } else {
+                        addBtn(String(p), p, false, p === state.page);
+                    }
+                });
+                addBtn('Sonraki', state.page + 1, state.page === totalPages, false);
+            }
+
+            function resetFilters() {
+                state.search = ''; state.status = ''; state.sort = 'name-asc'; state.page = 1;
+                searchInput.value = ''; statusFilter.value = ''; sortSelect.value = 'name-asc';
+                applyView();
+            }
+
+            searchInput.addEventListener('input', (e) => { state.search = e.target.value; state.page = 1; applyView(); });
+            statusFilter.addEventListener('change', (e) => { state.status = e.target.value; state.page = 1; applyView(); });
+            sortSelect.addEventListener('change', (e) => { state.sort = e.target.value; state.page = 1; applyView(); });
+            pageSizeSelect.addEventListener('change', (e) => { state.pageSize = Number(e.target.value); state.page = 1; applyView(); });
+            document.getElementById('clearFiltersBtn').addEventListener('click', resetFilters);
+            document.getElementById('emptyResetBtn').addEventListener('click', resetFilters);
+
+            applyView();
+        })();
+    </script>
+}

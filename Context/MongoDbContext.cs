@@ -21,4 +21,5 @@ public class MongoDbContext
     public IMongoCollection<Amenity> Amenities => _database.GetCollection<Amenity>(_settings.AmenityCollectionName);
     public IMongoCollection<Review> Reviews => _database.GetCollection<Review>(_settings.ReviewCollectionName);
     public IMongoCollection<House> Houses => _database.GetCollection<House>(_settings.HouseCollectionName);
+    public IMongoCollection<Customer> Customers => _database.GetCollection<Customer>(_settings.CustomerCollectionName);
 }
