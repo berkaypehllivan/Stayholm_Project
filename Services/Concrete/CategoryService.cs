@@ -11,12 +11,14 @@ namespace MYAcademy_StayholmProject.Services.Concrete;
 public class CategoryService : ICategoryService
 {
     private readonly IMongoCollection<Category> _categoryCollection;
+    private readonly IMongoCollection<House> _houseCollection;
     private readonly IMapper _mapper;
 
     public CategoryService(IMapper mapper, MongoDbContext dbContext)
     {
 
         _categoryCollection = dbContext.Categories;
+        _houseCollection = dbContext.Houses;
         _mapper = mapper;
     }
 
@@ -44,6 +46,8 @@ public class CategoryService : ICategoryService
         var value = await _categoryCollection.Find(x => x.Id == id).FirstOrDefaultAsync();
         return _mapper.Map<GetByIdCategoryDto>(value);
     }
+
+    public async Task<bool> IsCategoryInUseAsync(string categoryId) => await _houseCollection.Find(x => x.CategoryId == categoryId).AnyAsync();
 
     public async Task<bool> UpdateCategoryAsync(UpdateCategoryDto updateCategoryDto)
     {

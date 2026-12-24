@@ -25,7 +25,6 @@ public class ReviewService : IReviewService
     public async Task CreateReviewAsync(CreateReviewDto createReviewDto)
     {
         var value = _mapper.Map<Review>(createReviewDto);
-        value.Status = ReviewStatus.Pending;
         value.SetCreateAudit();
         await _reviewCollection.InsertOneAsync(value);
 
@@ -71,14 +70,37 @@ public class ReviewService : IReviewService
 
     public async Task<List<ResultReviewDto>> GetAllReviewsAsync()
     {
-        var values = await _reviewCollection.Find(x => true).ToListAsync();
-        return _mapper.Map<List<ResultReviewDto>>(values);
+        var reviews = await _reviewCollection.Find(x => true).ToListAsync();
+        var dtos = _mapper.Map<List<ResultReviewDto>>(reviews);
+        return await FillHouseTitlesAsync(reviews, dtos);
     }
 
     public async Task<GetByIdReviewDto> GetByIdReviewAsync(string id)
     {
-        var value = await _reviewCollection.Find(x => x.Id == id).FirstOrDefaultAsync();
-        return _mapper.Map<GetByIdReviewDto>(value);
+        var review = await _reviewCollection.Find(x => x.Id == id).FirstOrDefaultAsync();
+        if (review is null)
+            return null;
+
+        var dto = _mapper.Map<GetByIdReviewDto>(review);
+        var filled = await FillHouseTitlesAsync(new List<Review> { review }, new List<GetByIdReviewDto> { dto });
+        return filled.First();
+    }
+
+    private async Task<List<TDto>> FillHouseTitlesAsync<TDto>(List<Review> reviews, List<TDto> dtos) where TDto : ResultReviewDto
+    {
+        var houseIds = reviews.Select(x => x.HouseId).Where(x => !string.IsNullOrEmpty(x)).Distinct().ToList();
+        var houses = houseIds.Count > 0
+            ? await _houseCollection.Find(x => houseIds.Contains(x.Id)).ToListAsync()
+            : new List<House>();
+
+        var houseDict = houses.ToDictionary(x => x.Id, x => x.Title);
+
+        foreach (var dto in dtos)
+        {
+            dto.HouseTitle = houseDict.TryGetValue(dto.HouseId, out var title) ? title : "Kaldırılan İlan";
+        }
+
+        return dtos;
     }
 
     private async Task RecalculateHouseRatingAsync(string houseId)

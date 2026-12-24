@@ -8,7 +8,6 @@
     Layout = "~/Views/AdminLayout/Index.cshtml";
 
     var trCulture = new CultureInfo("tr-TR");
-    var categoryMap = ViewBag.CategoryMap as Dictionary<string, string> ?? new Dictionary<string, string>();
     var houseList = Model ?? new List<MYAcademy_StayholmProject.Dtos.HouseDtos.ResultHouseDto>();
 
     var totalCount = houseList.Count;
@@ -16,11 +15,27 @@
     var featuredCount = houseList.Count(x => x.IsFeatured);
     var passiveCount = houseList.Count(x => !x.IsActive);
 
-    var usedCategoryIds = houseList
-        .Select(x => x.CategoryId)
-        .Where(id => !string.IsNullOrWhiteSpace(id))
-        .Distinct()
+    var usedCategories = houseList
+        .Where(x => !string.IsNullOrWhiteSpace(x.CategoryId))
+        .GroupBy(x => x.CategoryId)
+        .Select(g => new
+        {
+            Id = g.Key,
+            Name = g.Select(x => x.CategoryName).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n)) ?? "Diğer"
+        })
+        .OrderBy(x => x.Name, StringComparer.Create(trCulture, true))
         .ToList();
+
+    bool IsSafeUrl(string? url) =>
+        !string.IsNullOrWhiteSpace(url) &&
+        ((url.StartsWith("/") && !url.StartsWith("//")) ||
+         url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+         url.StartsWith("https://", StringComparison.OrdinalIgnoreCase));
+
+    string FormatPrice(decimal price) =>
+        price % 1 == 0
+            ? $"¥{price.ToString("N0", trCulture)}"
+            : $"¥{price.ToString("N2", trCulture)}";
 }
 
 @section Styles {
@@ -160,7 +175,7 @@
 
         /* Tablo Hücreleri */
         .data-table {
-            min-width:1060px;
+            min-width: 1060px;
         }
 
         .property-cell {
@@ -350,41 +365,6 @@
         .icon-btn:disabled {
             opacity: 0.42;
             cursor: not-allowed;
-        }
-
-        .modal-header-start {
-            justify-content: flex-start;
-            align-items: flex-start;
-            gap: 14px;
-        }
-
-        .modal-icon-danger {
-            width: 42px;
-            height: 42px;
-            border-radius: 50%;
-            background-color: var(--danger-soft);
-            color: var(--danger);
-            display: grid;
-            place-items: center;
-            flex-shrink: 0;
-        }
-
-        .modal-desc {
-            font-size: 13px;
-            color: var(--text-secondary);
-            line-height: 1.5;
-        }
-
-        .modal-highlight {
-            font-weight: 600;
-            color: var(--text-primary);
-        }
-
-        .modal-footer {
-            display: flex;
-            justify-content: flex-end;
-            gap: 10px;
-            margin-top: 18px;
         }
 
         /* Boş Durum */
@@ -702,7 +682,7 @@
     </div>
 </div>
 
-<!-- İstatistik Kartları (Gerçek Veriden Hesaplanır) -->
+<!-- İstatistik Kartları -->
 <section class="stats-grid" aria-label="Konaklama özet istatistikleri">
     <article class="stat-card">
         <div>
@@ -760,15 +740,14 @@
         <div class="filter-bar">
             <div class="search-box">
                 <i data-lucide="search"></i>
-                <input type="search" id="searchInput" class="form-control" placeholder="Konaklama adı, şehir, semt veya ID ara..." aria-label="Konaklama ara" />
+                <input type="search" id="searchInput" class="form-control" placeholder="Konaklama adı, kategori, şehir, semt veya ID ara..." aria-label="Konaklama ara" />
             </div>
 
             <select id="categoryFilter" class="form-control filter-select" aria-label="Kategori filtresi">
                 <option value="">Tüm Kategoriler</option>
-                @foreach (var catId in usedCategoryIds)
+                @foreach (var cat in usedCategories)
                 {
-                    var label = categoryMap.TryGetValue(catId, out var cName) ? cName : "Diğer";
-                    <option value="@catId">@label</option>
+                    <option value="@cat.Id">@cat.Name</option>
                 }
             </select>
 
@@ -805,7 +784,7 @@
                         <th>Kapasite</th>
                         <th>Puan</th>
                         <th>Durum</th>
-                        <th>Kayıt Tarihi</th>
+                        <th>Kayıt Bilgisi</th>
                         <th>Detay</th>
                         <th style="text-align: right;">İşlemler</th>
                     </tr>
@@ -813,18 +792,16 @@
                 <tbody id="housesTableBody">
                     @foreach (var item in houseList)
                     {
-                        var categoryName = (!string.IsNullOrWhiteSpace(item.CategoryId) && categoryMap.TryGetValue(item.CategoryId, out var resolvedName))
-                            ? resolvedName
-                            : "Belirtilmemiş";
-                        var coverImage = item.ImageUrls?.FirstOrDefault(u => !string.IsNullOrWhiteSpace(u));
+                        var categoryName = string.IsNullOrWhiteSpace(item.CategoryName) ? "Belirtilmemiş" : item.CategoryName;
+                        var coverImage = item.ImageUrls?.FirstOrDefault(IsSafeUrl);
                         var shortId = !string.IsNullOrEmpty(item.Id) && item.Id.Length > 8
                             ? item.Id[^8..].ToUpperInvariant()
                             : (item.Id ?? "-");
                         var locationText = string.IsNullOrWhiteSpace(item.District)
                             ? (item.City ?? "-")
                             : $"{item.District}, {item.City}";
-                        var amenitiesJson = JsonSerializer.Serialize(item.Amenities ?? new List<string>());
-                        var imagesJson = JsonSerializer.Serialize(item.ImageUrls ?? new List<string>());
+                        var formattedPrice = FormatPrice(item.PricePerNight);
+                        var amenityNamesJson = JsonSerializer.Serialize(item.AmenityNames ?? new List<string>());
 
                         <tr class="house-row"
                             data-id="@item.Id"
@@ -834,20 +811,23 @@
                             data-category="@(item.CategoryId ?? "")"
                             data-category-name="@categoryName"
                             data-price="@item.PricePerNight.ToString(CultureInfo.InvariantCulture)"
-                            data-price-formatted="¥@item.PricePerNight.ToString("N0", trCulture)"
+                            data-price-formatted="@formattedPrice"
                             data-capacity="@item.GuestCapacity"
                             data-bedrooms="@item.BedroomCount"
                             data-bathrooms="@item.BathroomCount"
                             data-rating="@item.Rating.ToString(CultureInfo.InvariantCulture)"
+                            data-rating-formatted="@item.Rating.ToString("0.0", trCulture)"
                             data-reviews="@item.ReviewCount"
                             data-active="@(item.IsActive ? "true" : "false")"
                             data-featured="@(item.IsFeatured ? "true" : "false")"
-                            data-created="@item.CreatedDate.ToString("yyyy-MM-ddTHH:mm:ss")"
-                            data-created-tr="@item.CreatedDate.ToString("dd.MM.yyyy")"
+                            data-created="@item.CreatedAt.ToString("yyyy-MM-ddTHH:mm:ss")"
+                            data-created-tr="@item.CreatedAt.ToString("dd.MM.yyyy")"
+                            data-created-by="@(item.CreatedBy ?? "")"
+                            data-updated-tr="@(item.UpdatedAt.HasValue ? item.UpdatedAt.Value.ToString("dd.MM.yyyy HH:mm") : "")"
+                            data-updated-by="@(item.UpdatedBy ?? "")"
                             data-cover="@(coverImage ?? "")"
-                            data-amenities="@amenitiesJson"
-                            data-images="@imagesJson"
-                            data-search="@($"{item.Title} {item.City} {item.District} {item.Id}".ToLower(trCulture))">
+                            data-amenities="@amenityNamesJson"
+                            data-search="@($"{item.Title} {categoryName} {item.City} {item.District} {item.Id}".ToLower(trCulture))">
                             <td>
                                 <div class="property-cell">
                                     @if (!string.IsNullOrWhiteSpace(coverImage))
@@ -884,7 +864,7 @@
                                     <span>@locationText</span>
                                 </span>
                             </td>
-                            <td class="price-cell">¥@item.PricePerNight.ToString("N0", trCulture)</td>
+                            <td class="price-cell">@formattedPrice</td>
                             <td>
                                 <div class="capacity-main">@item.GuestCapacity kişi</div>
                                 <div class="capacity-sub">@item.BedroomCount oda · @item.BathroomCount banyo</div>
@@ -919,7 +899,13 @@
                                     </span>
                                 }
                             </td>
-                            <td class="date-cell">@item.CreatedDate.ToString("dd.MM.yyyy")</td>
+                            <td class="date-cell">
+                                <div>@item.CreatedAt.ToString("dd.MM.yyyy")</div>
+                                @if (!string.IsNullOrWhiteSpace(item.CreatedBy))
+                                {
+                                    <div class="capacity-sub">@item.CreatedBy</div>
+                                }
+                            </td>
                             <td class="detail-cell">
                                 <button type="button" class="icon-btn btn-detail" aria-label="Detayları görüntüle" title="Detayları Görüntüle">
                                     <i data-lucide="eye"></i>
@@ -936,7 +922,6 @@
                                     </button>
                                 </div>
                             </td>
-
                         </tr>
                     }
                 </tbody>
@@ -1025,7 +1010,6 @@
         (function () {
             'use strict';
 
-            // TempData Toast (Güvenli JSON serialize ile)
             const successMsg = @Html.Raw(JsonSerializer.Serialize(TempData["SuccessMessage"]?.ToString()));
             if (successMsg && window.tokiyaToast) {
                 window.tokiyaToast('İşlem Tamamlandı', successMsg, 'success');
@@ -1043,7 +1027,7 @@
             }
 
             function isSafeUrl(url) {
-                return /^(\/|https?:\/\/)/i.test(url || '');
+                return /^(\/(?!\/)|https?:\/\/)/i.test(url || '');
             }
 
             function openDetailModal(row) {
@@ -1060,6 +1044,10 @@
                     cover.style.display = 'none';
                 }
 
+                const createdInfo = row.dataset.createdBy
+                    ? `${row.dataset.createdTr} · ${row.dataset.createdBy}`
+                    : row.dataset.createdTr;
+
                 const grid = document.getElementById('detailGrid');
                 grid.innerHTML = '';
                 const pairs = [
@@ -1067,9 +1055,17 @@
                     ['Kapasite', `${row.dataset.capacity} kişi (${row.dataset.bedrooms} oda, ${row.dataset.bathrooms} banyo)`],
                     ['Durum', row.dataset.active === 'true' ? 'Aktif' : 'Pasif'],
                     ['Öne Çıkan', row.dataset.featured === 'true' ? 'Evet' : 'Hayır'],
-                    ['Puan', Number(row.dataset.reviews) > 0 ? `${row.dataset.rating} (${row.dataset.reviews} değerlendirme)` : 'Değerlendirme yok'],
-                    ['Kayıt Tarihi', row.dataset.createdTr]
+                    ['Puan', Number(row.dataset.reviews) > 0 ? `${row.dataset.ratingFormatted} (${row.dataset.reviews} değerlendirme)` : 'Değerlendirme yok'],
+                    ['Kayıt Bilgisi', createdInfo]
                 ];
+
+                if (row.dataset.updatedTr) {
+                    const updatedInfo = row.dataset.updatedBy
+                        ? `${row.dataset.updatedTr} · ${row.dataset.updatedBy}`
+                        : row.dataset.updatedTr;
+                    pairs.push(['Son Güncelleme', updatedInfo]);
+                }
+
                 pairs.forEach(([label, val]) => {
                     const box = document.createElement('div');
                     box.className = 'detail-item';
@@ -1086,15 +1082,15 @@
                 const amenitiesWrap = document.getElementById('detailAmenitiesWrap');
                 const amenitiesContainer = document.getElementById('detailAmenities');
                 amenitiesContainer.innerHTML = '';
-                let amenities = [];
-                try { amenities = JSON.parse(row.dataset.amenities || '[]'); } catch { }
+                let amenityNames = [];
+                try { amenityNames = JSON.parse(row.dataset.amenities || '[]'); } catch { }
 
-                if (amenities.length > 0) {
+                if (amenityNames.length > 0) {
                     amenitiesWrap.style.display = 'block';
-                    amenities.forEach(a => {
+                    amenityNames.forEach(name => {
                         const chip = document.createElement('span');
                         chip.className = 'amenity-chip';
-                        chip.textContent = a;
+                        chip.textContent = name;
                         amenitiesContainer.appendChild(chip);
                     });
                 } else {
@@ -1109,31 +1105,6 @@
                 document.getElementById('deleteTargetId').value = row.dataset.id;
                 deleteModal.classList.add('open');
             }
-
-            document.addEventListener('click', (e) => {
-                const toggle = e.target.closest('.row-menu-toggle');
-                if (toggle) {
-                    e.stopPropagation();
-                    const row = toggle.closest('tr.house-row');
-                    if (activeRow === row && rowMenu.classList.contains('open')) {
-                        closeRowMenu();
-                        return;
-                    }
-                    activeRow = row;
-                    document.getElementById('actionEditLink').href = `/House/CreateHouse/${encodeURIComponent(row.dataset.id)}`;
-
-                    rowMenu.classList.add('open');
-                    const rect = toggle.getBoundingClientRect();
-                    const menuHeight = rowMenu.offsetHeight;
-                    const menuWidth = rowMenu.offsetWidth;
-                    const top = (rect.bottom + menuHeight + 8 > window.innerHeight) ? rect.top - menuHeight - 6 : rect.bottom + 6;
-                    const left = Math.max(12, rect.right - menuWidth);
-                    rowMenu.style.top = `${top}px`;
-                    rowMenu.style.left = `${left}px`;
-                    return;
-                }
-                if (!e.target.closest('#rowActionMenu')) closeRowMenu();
-            });
 
             document.addEventListener('click', (e) => {
                 const detailBtn = e.target.closest('.btn-detail');
@@ -1160,7 +1131,6 @@
             detailModal.addEventListener('click', (e) => { if (e.target === detailModal) closeModals(); });
             deleteModal.addEventListener('click', (e) => { if (e.target === deleteModal) closeModals(); });
 
-            // Liste boşsa filtre/pagination bağlama
             if (allRows.length === 0) return;
 
             const state = { search: '', category: '', status: '', sort: 'newest', page: 1, pageSize: 10 };

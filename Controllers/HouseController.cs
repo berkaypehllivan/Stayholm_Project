@@ -1,5 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Rendering;
+﻿using AutoMapper;
+using Microsoft.AspNetCore.Mvc;
 using MYAcademy_StayholmProject.Dtos.HouseDtos;
 using MYAcademy_StayholmProject.Services.Abstract;
 
@@ -9,66 +9,87 @@ public class HouseController : Controller
 {
     private readonly IHouseService _houseService;
     private readonly ICategoryService _categoryService;
+    private readonly IAmenityService _amenityService;
+    private readonly IMapper _mapper;
 
-    public HouseController(IHouseService houseService, ICategoryService categoryService)
+    public HouseController(IMapper mapper, IHouseService houseService, ICategoryService categoryService, IAmenityService amenityService)
     {
+        _mapper = mapper;
         _houseService = houseService;
         _categoryService = categoryService;
+        _amenityService = amenityService;
     }
 
-    private async Task LoadCategoriesAsync(bool onlyActive = true, string? selectedCategoryId = null)
+    private async Task PopulateSelectionListsAsync()
     {
-        var allCategories = await _categoryService.GetAllCategoriesAsync();
+        var categories = await _categoryService.GetAllCategoriesAsync();
+        ViewData["CategoryOptions"] = categories.Where(x => x.IsActive).ToList();
 
-        var filtered = allCategories
-            .Where(x => !onlyActive || x.IsActive || (!string.IsNullOrEmpty(selectedCategoryId) && x.Id == selectedCategoryId))
-            .OrderBy(x => x.CategoryName);
-
-        ViewBag.CategoryList = filtered
-            .Select(x => new SelectListItem
-            {
-                Value = x.Id,
-                Text = x.CategoryName,
-                Selected = !string.IsNullOrEmpty(selectedCategoryId) && x.Id == selectedCategoryId
-            })
-            .ToList();
+        var amenities = await _amenityService.GetAllAmenitiesAsync();
+        ViewData["AmenityOptions"] = amenities.Where(x => x.IsActive).ToList();
     }
 
     [HttpGet]
-    public async Task<IActionResult> CreateHouse()
+    public async Task<IActionResult> CreateHouse(string? id)
     {
-        await LoadCategoriesAsync(onlyActive: true);
-        return View();
+        await PopulateSelectionListsAsync();
+
+        if (string.IsNullOrEmpty(id))
+            return View(new CreateHouseDto());
+
+        var existing = await _houseService.GetByIdHouseAsync(id);
+        if (existing is null)
+            return NotFound();
+
+        var model = _mapper.Map<CreateHouseDto>(existing);
+        ViewData["HouseId"] = id;
+        return View(model);
     }
 
     [HttpPost]
-    public async Task<IActionResult> CreateHouse(CreateHouseDto createHouseDto)
+    public async Task<IActionResult> CreateHouse(string? id, CreateHouseDto createHouseDto)
     {
         if (!ModelState.IsValid)
         {
-            await LoadCategoriesAsync(onlyActive: true, createHouseDto.CategoryId);
+            await PopulateSelectionListsAsync();
+            ViewData["HouseId"] = id;
             return View(createHouseDto);
         }
 
-        await _houseService.CreateHouseAsync(createHouseDto);
+        if (string.IsNullOrEmpty(id))
+        {
+            await _houseService.CreateHouseAsync(createHouseDto);
+            TempData["SuccessMessage"] = "Ev başarıyla eklendi.";
+        }
+        else
+        {
+            var updateDto = _mapper.Map<UpdateHouseDto>(createHouseDto);
+            updateDto.Id = id;
+
+            var isUpdated = await _houseService.UpdateHouseAsync(updateDto);
+            if (!isUpdated)
+                return NotFound();
+
+            TempData["SuccessMessage"] = "Ev başarıyla güncellendi.";
+        }
+
         return RedirectToAction("HouseList");
     }
 
     [HttpPost]
     public async Task<IActionResult> DeleteHouse(string id)
     {
-        await _houseService.DeleteHouseAsync(id);
+        var isDeleted = await _houseService.DeleteHouseAsync(id);
+        if (!isDeleted)
+            return NotFound();
+
+        TempData["SuccessMessage"] = "Ev başarıyla silindi.";
         return RedirectToAction("HouseList");
     }
+
     public async Task<IActionResult> HouseList()
     {
         var values = await _houseService.GetAllHousesAsync();
-        var allCategories = await _categoryService.GetAllCategoriesAsync();
-
-        ViewBag.CategoryMap = allCategories
-            .Where(x => !string.IsNullOrWhiteSpace(x.Id))
-            .ToDictionary(x => x.Id, x => x.CategoryName ?? "Belirtilmemiş");
-
         return View(values);
     }
 }

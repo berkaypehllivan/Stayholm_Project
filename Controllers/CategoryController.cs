@@ -62,6 +62,11 @@ public class CategoryController : Controller
     [HttpPost]
     public async Task<IActionResult> DeleteCategory(string id)
     {
+        if (await _categoryService.IsCategoryInUseAsync(id))
+        {
+            TempData["ErrorMessage"] = "Bu kategori bir veya daha fazla ev tarafından kullanıldığı için silinemez.";
+            return RedirectToAction("CategoryList");
+        }
         var isDeleted = await _categoryService.DeleteCategoryAsync(id);
         if (!isDeleted)
             return NotFound();

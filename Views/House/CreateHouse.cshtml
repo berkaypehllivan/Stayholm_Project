@@ -1,13 +1,32 @@
-﻿@using Microsoft.AspNetCore.Mvc.Rendering
+﻿@using System.Collections
+@using System.Globalization
+@using System.Linq
 @model MYAcademy_StayholmProject.Dtos.HouseDtos.CreateHouseDto
 
 @{
-    ViewData["Title"] = "Yeni Konaklama Ekle";
-    ViewData["Breadcrumb"] = "Genel Bakış / Konaklama Yönetimi / Evler / Yeni Ekle";
+    var houseId = ViewData["HouseId"]?.ToString();
+    var isEdit = !string.IsNullOrEmpty(houseId);
+
+    ViewData["Title"] = isEdit ? "Konaklamayı Güncelle" : "Yeni Konaklama Ekle";
+    ViewData["Breadcrumb"] = isEdit
+        ? "Genel Bakış / Konaklama Yönetimi / Evler / Güncelle"
+        : "Genel Bakış / Konaklama Yönetimi / Evler / Yeni Ekle";
     Layout = "~/Views/AdminLayout/Index.cshtml";
 
-    var categories = ViewBag.CategoryList as List<SelectListItem> ?? new List<SelectListItem>();
-    var suggestedAmenities = new[] { "Wi-Fi", "Klima", "Mutfak", "Çamaşır Makinesi", "Balkon", "Asansör", "Otopark", "Self Check-in", "Çalışma Masası", "TV" };
+    // Controller'daki Category ve Amenity DTO tipleri paylaşılmadığı için Id ve Name alanları üzerinden okunur.
+    // Compile-time güvenliği için PopulateSelectionListsAsync içinde SelectListItem üretmek daha sağlıklıdır.
+    var categoryOptions = (ViewData["CategoryOptions"] as IEnumerable)?.Cast<dynamic>().ToList() ?? new List<dynamic>();
+    var amenityOptions = (ViewData["AmenityOptions"] as IEnumerable)?.Cast<dynamic>().ToList() ?? new List<dynamic>();
+    var selectedAmenityIds = new HashSet<string>(Model?.AmenityIds ?? new List<string>(), StringComparer.Ordinal);
+    var priceValue = Model?.PricePerNight > 0
+        ? Model.PricePerNight.ToString(CultureInfo.InvariantCulture)
+        : (ViewData.ModelState.IsValid ? "" : "0");
+
+    bool IsSafeUrl(string? url) =>
+        !string.IsNullOrWhiteSpace(url) &&
+        ((url.StartsWith("/") && !url.StartsWith("//")) ||
+         url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+         url.StartsWith("https://", StringComparison.OrdinalIgnoreCase));
 }
 
 @section Styles {
@@ -108,65 +127,115 @@
                 flex: 1;
             }
 
-        /* Olanaklar Tag Listesi */
-        .tag-list {
+        /* Olanaklar Seçim Listesi (AmenityIds) */
+        .amenity-header-meta {
             display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin-top: 10px;
-        }
-
-        .tag-item {
-            display: inline-flex;
             align-items: center;
-            gap: 6px;
-            padding: 5px 10px;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        .amenity-count-badge {
+            padding: 3px 9px;
             border-radius: 99px;
-            background-color: var(--color-terracotta-soft);
-            color: var(--color-terracotta);
-            border: 1px solid rgba(199, 107, 74, 0.28);
-            font-size: 12.5px;
+            background-color: var(--bg-sand-soft);
+            color: var(--text-primary);
+            font-size: 11.5px;
             font-weight: 600;
+            white-space: nowrap;
         }
 
-        .tag-remove {
-            display: grid;
-            place-items: center;
-            color: inherit;
-            opacity: 0.75;
-        }
-
-            .tag-remove:hover {
-                opacity: 1;
-            }
-
-            .tag-remove svg.lucide {
-                width: 13px;
-                height: 13px;
-            }
-
-        .quick-chips {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
-            margin-top: 10px;
-        }
-
-        .quick-chip {
-            padding: 4px 10px;
-            border-radius: 99px;
+        .amenity-clear-btn {
             font-size: 12px;
+            color: var(--text-secondary);
+            text-decoration: underline;
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 0;
+        }
+
+            .amenity-clear-btn:hover {
+                color: var(--danger);
+            }
+
+        .amenity-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+            gap: 10px;
+        }
+
+        .amenity-option {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding: 10px 12px;
+            border-radius: var(--radius-sm);
             background-color: var(--bg-surface-subtle);
             border: 1px solid var(--border-color);
             color: var(--text-secondary);
-            transition: background-color var(--transition), border-color var(--transition);
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            user-select: none;
+            transition: background-color var(--transition), border-color var(--transition), color var(--transition);
         }
 
-            .quick-chip:hover {
-                background-color: var(--bg-sand-soft);
-                color: var(--text-primary);
+            .amenity-option:hover {
                 border-color: var(--border-strong);
+                color: var(--text-primary);
             }
+
+            .amenity-option input[type="checkbox"] {
+                position: absolute;
+                opacity: 0;
+                width: 1px;
+                height: 1px;
+                pointer-events: none;
+            }
+
+        .amenity-check {
+            width: 18px;
+            height: 18px;
+            border-radius: 5px;
+            border: 1px solid var(--border-strong);
+            background-color: var(--bg-surface);
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+            color: transparent;
+            transition: background-color var(--transition), border-color var(--transition), color var(--transition);
+        }
+
+            .amenity-check svg.lucide {
+                width: 12px;
+                height: 12px;
+            }
+
+        .amenity-name {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .amenity-option.is-selected {
+            background-color: var(--color-terracotta-soft);
+            border-color: rgba(199, 107, 74, 0.45);
+            color: var(--color-terracotta);
+            font-weight: 600;
+        }
+
+            .amenity-option.is-selected .amenity-check {
+                background-color: var(--color-terracotta);
+                border-color: var(--color-terracotta);
+                color: #FFFFFF;
+            }
+
+        .amenity-option:focus-within {
+            outline: 2px solid rgba(199, 107, 74, 0.45);
+            outline-offset: 2px;
+        }
 
         /* Görsel Önizleme Listesi */
         .image-grid {
@@ -383,7 +452,7 @@
     </style>
 }
 
-<form asp-controller="House" asp-action="CreateHouse" method="post" id="createHouseForm">
+<form asp-controller="House" asp-action="CreateHouse" asp-route-id="@(isEdit ? houseId : null)" method="post" id="createHouseForm">
     <!-- Üst Başlık & Aksiyonlar -->
     <div class="page-header">
         <div>
@@ -392,10 +461,10 @@
                 <span>/</span>
                 <a asp-controller="House" asp-action="HouseList">Evler</a>
                 <span>/</span>
-                <span class="current">Yeni Konaklama</span>
+                <span class="current">@(isEdit ? "Güncelle" : "Yeni Konaklama")</span>
             </nav>
-            <h1 class="page-title">Yeni Konaklama Ekle</h1>
-            <p class="page-subtitle">Konaklama bilgilerini eksiksiz doldurarak platforma kaydedin.</p>
+            <h1 class="page-title">@(isEdit ? "Konaklamayı Güncelle" : "Yeni Konaklama Ekle")</h1>
+            <p class="page-subtitle">@(isEdit ? "Mevcut konaklama bilgilerini güncelleyip değişiklikleri kaydedin." : "Konaklama bilgilerini eksiksiz doldurarak platforma kaydedin.")</p>
         </div>
         <div class="page-actions">
             <a asp-controller="House" asp-action="HouseList" class="btn btn-ghost">
@@ -404,7 +473,7 @@
             </a>
             <button type="submit" class="btn btn-primary">
                 <i data-lucide="save"></i>
-                <span>Konaklamayı Kaydet</span>
+                <span>@(isEdit ? "Değişiklikleri Kaydet" : "Konaklamayı Kaydet")</span>
             </button>
         </div>
     </div>
@@ -428,25 +497,25 @@
                 <div class="card-body">
                     <div class="form-group">
                         <label asp-for="Title" class="form-label">Konaklama Adı *</label>
-                        <input asp-for="Title" class="form-control" id="titleInput" placeholder="Örn: Shibuya Urban Residence" required />
+                        <input asp-for="Title" class="form-control" id="titleInput" minlength="5" maxlength="150" placeholder="Örn: Shibuya Urban Residence" required />
                         <span asp-validation-for="Title" class="validation-msg"></span>
                     </div>
 
                     <div class="form-group">
                         <label asp-for="Description" class="form-label">Açıklama *</label>
-                        <textarea asp-for="Description" class="form-control" rows="4" placeholder="Konaklamanın konumu, özellikleri ve misafirlere sunduğu deneyim..." required></textarea>
+                        <textarea asp-for="Description" class="form-control" rows="4" minlength="20" maxlength="2000" placeholder="Konaklamanın konumu, özellikleri ve misafirlere sunduğu deneyim..." required></textarea>
                         <span asp-validation-for="Description" class="validation-msg"></span>
                     </div>
 
                     <div class="form-grid-2">
                         <div class="form-group" style="margin-bottom:0;">
                             <label asp-for="City" class="form-label">Şehir *</label>
-                            <input asp-for="City" class="form-control" id="cityInput" placeholder="Örn: Tokyo" required />
+                            <input asp-for="City" class="form-control" id="cityInput" maxlength="100" placeholder="Örn: Tokyo" required />
                             <span asp-validation-for="City" class="validation-msg"></span>
                         </div>
                         <div class="form-group" style="margin-bottom:0;">
                             <label asp-for="District" class="form-label">Semt / İlçe *</label>
-                            <input asp-for="District" class="form-control" id="districtInput" placeholder="Örn: Shibuya" required />
+                            <input asp-for="District" class="form-control" id="districtInput" maxlength="100" placeholder="Örn: Shibuya" required />
                             <span asp-validation-for="District" class="validation-msg"></span>
                         </div>
                     </div>
@@ -469,51 +538,60 @@
                             <span asp-validation-for="GuestCapacity" class="validation-msg"></span>
                         </div>
                         <div class="form-group" style="margin-bottom:0;">
-                            <label asp-for="BedroomCount" class="form-label">Yatak Odası</label>
-                            <input asp-for="BedroomCount" type="number" min="0" max="50" class="form-control" id="bedroomInput" required />
+                            <label asp-for="BedroomCount" class="form-label">Yatak Odası *</label>
+                            <input asp-for="BedroomCount" type="number" min="1" max="20" class="form-control" id="bedroomInput" required />
                             <span asp-validation-for="BedroomCount" class="validation-msg"></span>
                         </div>
                         <div class="form-group" style="margin-bottom:0;">
-                            <label asp-for="BathroomCount" class="form-label">Banyo</label>
-                            <input asp-for="BathroomCount" type="number" min="0" max="50" class="form-control" id="bathroomInput" required />
+                            <label asp-for="BathroomCount" class="form-label">Banyo *</label>
+                            <input asp-for="BathroomCount" type="number" min="1" max="20" class="form-control" id="bathroomInput" required />
                             <span asp-validation-for="BathroomCount" class="validation-msg"></span>
                         </div>
                     </div>
                 </div>
             </section>
 
-            <!-- Olanaklar (List<string> Amenities) -->
+            <!-- Olanaklar (List<string> AmenityIds) -->
             <section class="card">
                 <div class="card-header">
                     <div>
                         <h2 class="card-title">Olanaklar</h2>
-                        <p class="card-subtitle">İstersen yazıp Enter'a bas veya hızlı etiketlerden seç.</p>
+                        <p class="card-subtitle">Bu konaklamada sunulan aktif olanakları seçin.</p>
                     </div>
+                    @if (amenityOptions.Count > 0)
+                    {
+                        <div class="amenity-header-meta">
+                            <span class="amenity-count-badge" id="selectedAmenityCount">0 seçili</span>
+                            <button type="button" class="amenity-clear-btn" id="clearAmenitiesBtn">Temizle</button>
+                        </div>
+                    }
                 </div>
                 <div class="card-body">
-                    <div class="inline-add">
-                        <input type="text" id="amenityInput" class="form-control" placeholder="Örn: Yüksek Hızlı Wi-Fi" />
-                        <button type="button" class="btn btn-secondary" id="addAmenityBtn">
-                            <i data-lucide="plus"></i>
-                            <span>Ekle</span>
-                        </button>
-                    </div>
-                    <div class="quick-chips">
-                        @foreach (var suggestion in suggestedAmenities)
-                        {
-                            <button type="button" class="quick-chip" data-amenity-preset="@suggestion">+ @suggestion</button>
-                        }
-                    </div>
-                    <div class="tag-list" id="amenityList">
-                        @foreach (var item in Model?.Amenities ?? new List<string>())
-                        {
-                            <span class="tag-item">
-                                <span>@item</span>
-                                <input type="hidden" name="Amenities" value="@item" />
-                                <button type="button" class="tag-remove" aria-label="Kaldır"><i data-lucide="x"></i></button>
-                            </span>
-                        }
-                    </div>
+                    @if (amenityOptions.Count == 0)
+                    {
+                        <p class="form-hint">Sistemde aktif olanak bulunmuyor.</p>
+                    }
+                    else
+                    {
+                        <div class="amenity-grid" id="amenityGrid">
+                            @foreach (var amenity in amenityOptions)
+                            {
+                                string amenityId = Convert.ToString(amenity.Id) ?? "";
+                                string amenityName = Convert.ToString(amenity.Name) ?? "";
+                                var isChecked = selectedAmenityIds.Contains(amenityId);
+
+                                <label class="amenity-option@(isChecked ? " is-selected" : "")" title="@amenityName">
+                                    <input type="checkbox"
+                                           name="AmenityIds"
+                                           value="@amenityId"
+                                           checked="@isChecked" />
+                                    <span class="amenity-check" aria-hidden="true"><i data-lucide="check"></i></span>
+                                    <span class="amenity-name">@amenityName</span>
+                                </label>
+                            }
+                        </div>
+                    }
+                    <span asp-validation-for="AmenityIds" class="validation-msg" style="display:block; margin-top:8px;"></span>
                 </div>
             </section>
 
@@ -527,7 +605,7 @@
                 </div>
                 <div class="card-body">
                     <div class="inline-add">
-                        <input type="url" id="imageUrlInput" class="form-control" placeholder="https://... görsel URL'si yapıştırın" />
+                        <input type="text" id="imageUrlInput" class="form-control" placeholder="https://... veya /images/... görsel yolu yapıştırın" />
                         <button type="button" class="btn btn-secondary" id="addImageBtn">
                             <i data-lucide="plus"></i>
                             <span>Görsel Ekle</span>
@@ -539,6 +617,8 @@
                         @for (var i = 0; i < (Model?.ImageUrls?.Count ?? 0); i++)
                         {
                             var imgUrl = Model!.ImageUrls[i];
+                            if (!IsSafeUrl(imgUrl)) continue;
+
                             <div class="image-tile">
                                 <img src="@imgUrl" alt="Konaklama görseli" />
                                 @if (i == 0)
@@ -566,13 +646,21 @@
                 <div class="card-body">
                     <div class="form-group">
                         <label asp-for="CategoryId" class="form-label">Kategori *</label>
-                        <select asp-for="CategoryId" asp-items="categories" class="form-control" required>
+                        <select asp-for="CategoryId" class="form-control" required>
                             <option value="">Kategori seçiniz...</option>
+                            @foreach (var category in categoryOptions)
+                            {
+                                string categoryId = Convert.ToString(category.Id) ?? "";
+                                string categoryName = Convert.ToString(category.CategoryName) ?? "";
+                                var isSelected = string.Equals(Model?.CategoryId, categoryId, StringComparison.Ordinal);
+
+                                <option value="@categoryId" selected="@isSelected">@categoryName</option>
+                            }
                         </select>
-                        @if (categories.Count == 0)
+                        @if (categoryOptions.Count == 0)
                         {
                             <span class="form-hint" style="color: var(--danger);">
-                                Sistemde kayıtlı kategori yok. Önce <a asp-controller="Category" asp-action="CreateCategory" style="text-decoration:underline;">kategori ekleyin</a>.
+                                Sistemde aktif kategori yok. Önce <a asp-controller="Category" asp-action="CreateCategory" style="text-decoration:underline;">kategori ekleyin</a>.
                             </span>
                         }
                         <span asp-validation-for="CategoryId" class="validation-msg"></span>
@@ -582,7 +670,15 @@
                         <label asp-for="PricePerNight" class="form-label">Gecelik Ücret (JPY) *</label>
                         <div class="price-input-wrap">
                             <span class="price-prefix">¥</span>
-                            <input asp-for="PricePerNight" type="number" min="1" step="1" class="form-control" id="priceInput" placeholder="18000" required />
+                            <input asp-for="PricePerNight"
+                                   type="number"
+                                   min="0.01"
+                                   step="0.01"
+                                   value="@priceValue"
+                                   class="form-control"
+                                   id="priceInput"
+                                   placeholder="18000"
+                                   required />
                         </div>
                         <span asp-validation-for="PricePerNight" class="validation-msg"></span>
                     </div>
@@ -646,63 +742,38 @@
         (function () {
             'use strict';
 
-            // ---------- Olanaklar Yönetimi ----------
-            const amenityInput = document.getElementById('amenityInput');
-            const amenityList = document.getElementById('amenityList');
+            // ---------- Olanak Seçimi (AmenityIds) ----------
+            const amenityGrid = document.getElementById('amenityGrid');
+            const selectedAmenityCount = document.getElementById('selectedAmenityCount');
+            const clearAmenitiesBtn = document.getElementById('clearAmenitiesBtn');
 
-            function hasAmenity(val) {
-                return Array.from(amenityList.querySelectorAll('input[name="Amenities"]'))
-                    .some(inp => inp.value.toLocaleLowerCase('tr-TR') === val.toLocaleLowerCase('tr-TR'));
+            function syncAmenityState() {
+                if (!amenityGrid) return;
+                const checkboxes = amenityGrid.querySelectorAll('input[name="AmenityIds"]');
+                let count = 0;
+                checkboxes.forEach(cb => {
+                    const label = cb.closest('.amenity-option');
+                    if (label) label.classList.toggle('is-selected', cb.checked);
+                    if (cb.checked) count += 1;
+                });
+                if (selectedAmenityCount) selectedAmenityCount.textContent = `${count} seçili`;
+                if (clearAmenitiesBtn) clearAmenitiesBtn.hidden = count === 0;
             }
 
-            function addAmenity(raw) {
-                const val = (raw || '').trim();
-                if (!val || hasAmenity(val)) return;
-
-                const tag = document.createElement('span');
-                tag.className = 'tag-item';
-
-                const label = document.createElement('span');
-                label.textContent = val;
-
-                const hidden = document.createElement('input');
-                hidden.type = 'hidden';
-                hidden.name = 'Amenities';
-                hidden.value = val;
-
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = 'tag-remove';
-                btn.setAttribute('aria-label', 'Kaldır');
-                btn.innerHTML = '<i data-lucide="x"></i>';
-                btn.addEventListener('click', () => tag.remove());
-
-                tag.append(label, hidden, btn);
-                amenityList.appendChild(tag);
-                if (window.tokiyaRefreshIcons) window.tokiyaRefreshIcons();
+            if (amenityGrid) {
+                amenityGrid.addEventListener('change', (e) => {
+                    if (e.target.name === 'AmenityIds') syncAmenityState();
+                });
             }
 
-            amenityList.querySelectorAll('.tag-remove').forEach(btn => {
-                btn.addEventListener('click', () => btn.closest('.tag-item')?.remove());
-            });
+            if (clearAmenitiesBtn && amenityGrid) {
+                clearAmenitiesBtn.addEventListener('click', () => {
+                    amenityGrid.querySelectorAll('input[name="AmenityIds"]').forEach(cb => { cb.checked = false; });
+                    syncAmenityState();
+                });
+            }
 
-            document.getElementById('addAmenityBtn').addEventListener('click', () => {
-                addAmenity(amenityInput.value);
-                amenityInput.value = '';
-                amenityInput.focus();
-            });
-
-            amenityInput.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter') {
-                    e.preventDefault();
-                    addAmenity(amenityInput.value);
-                    amenityInput.value = '';
-                }
-            });
-
-            document.querySelectorAll('[data-amenity-preset]').forEach(btn => {
-                btn.addEventListener('click', () => addAmenity(btn.dataset.amenityPreset));
-            });
+            syncAmenityState();
 
             // ---------- Görsel URL Yönetimi ----------
             const imageUrlInput = document.getElementById('imageUrlInput');
@@ -710,7 +781,7 @@
             const previewCover = document.getElementById('previewCover');
 
             function isSafeUrl(url) {
-                return /^(\/|https?:\/\/)/i.test(url || '');
+                return /^(\/(?!\/)|https?:\/\/)/i.test(url || '');
             }
 
             function syncCoverBadgesAndPreview() {
@@ -744,7 +815,9 @@
                 const url = (raw || '').trim();
                 if (!url) return;
                 if (!isSafeUrl(url)) {
-                    if (window.tokiyaToast) window.tokiyaToast('Geçersiz URL', 'Lütfen http://, https:// veya / ile başlayan geçerli bir görsel adresi girin.', 'danger');
+                    if (window.tokiyaToast) {
+                        window.tokiyaToast('Geçersiz URL', 'Lütfen http://, https:// veya / ile başlayan geçerli bir görsel adresi girin.', 'danger');
+                    }
                     return;
                 }
                 const exists = Array.from(imageGrid.querySelectorAll('input[name="ImageUrls"]')).some(i => i.value === url);
@@ -813,7 +886,7 @@
                 const loc = [districtInput.value.trim(), cityInput.value.trim()].filter(Boolean).join(', ');
                 document.getElementById('previewLocation').textContent = loc || 'Semt, Şehir';
                 const p = Number(priceInput.value) || 0;
-                document.getElementById('previewPrice').textContent = '¥' + p.toLocaleString('tr-TR');
+                document.getElementById('previewPrice').textContent = '¥' + p.toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
                 document.getElementById('previewRooms').textContent =
                     `${capacityInput.value || 0} kişi · ${bedroomInput.value || 0} oda · ${bathroomInput.value || 0} banyo`;
             }
