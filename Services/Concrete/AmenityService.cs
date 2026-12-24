@@ -11,11 +11,13 @@ namespace MYAcademy_StayholmProject.Services.Concrete;
 public class AmenityService : IAmenityService
 {
     private readonly IMongoCollection<Amenity> _amenityCollection;
+    private readonly IMongoCollection<House> _houseCollection;
     private readonly IMapper _mapper;
 
     public AmenityService(IMapper mapper, MongoDbContext dbContext)
     {
         _amenityCollection = dbContext.Amenities;
+        _houseCollection = dbContext.Houses;
         _mapper = mapper;
     }
 
@@ -43,6 +45,8 @@ public class AmenityService : IAmenityService
         var value = await _amenityCollection.Find(x => x.Id == id).FirstOrDefaultAsync();
         return _mapper.Map<GetByIdAmenityDto>(value);
     }
+
+    public async Task<bool> IsAmenityInUseAsync(string amenityId) => await _houseCollection.Find(x => x.AmenityIds.Contains(amenityId)).AnyAsync();
 
     public async Task<bool> UpdateAmenityAsync(UpdateAmenityDto updateAmenityDto)
     {

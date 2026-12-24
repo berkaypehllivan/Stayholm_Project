@@ -34,14 +34,21 @@ public class GeneralMapping : Profile
         CreateMap<GetByIdReviewDto, CreateReviewDto>();
         CreateMap<CreateReviewDto, UpdateReviewDto>();
 
+        CreateMap<CreateHouseDto, House>();
+        CreateMap<UpdateHouseDto, House>();
+        CreateMap<House, ResultHouseDto>()
+            .ForMember(dest => dest.CategoryName, opt => opt.Ignore())
+            .ForMember(dest => dest.AmenityNames, opt => opt.Ignore());
+        CreateMap<House, GetByIdHouseDto>()
+            .ForMember(dest => dest.CategoryName, opt => opt.Ignore())
+            .ForMember(dest => dest.AmenityNames, opt => opt.Ignore());
+        CreateMap<GetByIdHouseDto, CreateHouseDto>();
+        CreateMap<CreateHouseDto, UpdateHouseDto>();
+
         CreateMap<Reservation, CreateReservationDto>().ReverseMap();
         CreateMap<Reservation, UpdateReservationDto>().ReverseMap();
         CreateMap<Reservation, ResultReservationDto>().ReverseMap();
         CreateMap<Reservation, GetByIdReservationDto>().ReverseMap();
 
-        CreateMap<House, CreateHouseDto>().ReverseMap();
-        CreateMap<House, UpdateHouseDto>().ReverseMap();
-        CreateMap<House, ResultHouseDto>().ReverseMap();
-        CreateMap<House, GetByIdHouseDto>().ReverseMap();
     }
 }

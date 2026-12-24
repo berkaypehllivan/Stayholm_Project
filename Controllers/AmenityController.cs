@@ -63,6 +63,11 @@ public class AmenityController : Controller
     [HttpPost]
     public async Task<IActionResult> DeleteAmenity(string id)
     {
+        if (await _amenityService.IsAmenityInUseAsync(id))
+        {
+            TempData["ErrorMessage"] = "Bu olanak bir veya daha fazla ev tarafından kullanıldığı için silinemez.";
+            return RedirectToAction("CategoryList");
+        }
         var isDeleted = await _amenityService.DeleteAmenityAsync(id);
         if (!isDeleted)
             return NotFound();

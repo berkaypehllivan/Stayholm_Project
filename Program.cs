@@ -1,4 +1,6 @@
+using MongoDB.Driver;
 using MYAcademy_StayholmProject.Context;
+using MYAcademy_StayholmProject.Entities;
 using MYAcademy_StayholmProject.Services.Abstract;
 using MYAcademy_StayholmProject.Services.Concrete;
 using MYAcademy_StayholmProject.Settings;
@@ -35,8 +37,18 @@ app.MapStaticAssets();
 
 app.MapControllerRoute(
     name: "default",
-    pattern: "{controller=Home}/{action=Index}/{id?}")
+    pattern: "{controller=House}/{action=HouseList}/{id?}")
     .WithStaticAssets();
 
+
+using (var scope = app.Services.CreateScope())
+{
+    var dbContext = scope.ServiceProvider.GetRequiredService<MongoDbContext>();
+    await dbContext.Houses.Indexes.CreateManyAsync(new[]
+        {
+        new CreateIndexModel<House>(Builders<House>.IndexKeys.Ascending(x => x.CategoryId)),
+        new CreateIndexModel<House>(Builders<House>.IndexKeys.Ascending(x => x.AmenityIds))
+    });
+}
 
 app.Run();
