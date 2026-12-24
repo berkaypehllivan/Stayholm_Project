@@ -53,9 +53,9 @@
 
         <div class="nav-section">
             <div class="nav-section-title">Sistem</div>
-            <a href="#" class="nav-item">
+            <a asp-controller="Customer" asp-action="CustomerList" class="nav-item @(currentController == "Customer" ? "active" : "")">
                 <i data-lucide="users"></i>
-                <span class="nav-label">Kullanıcılar</span>
+                <span class="nav-label">Müşteriler</span>
             </a>
             <a href="#" class="nav-item">
                 <i data-lucide="settings"></i>

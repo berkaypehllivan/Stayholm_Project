@@ -1,6 +1,7 @@
 ﻿using AutoMapper;
 using MYAcademy_StayholmProject.Dtos.AmenityDtos;
 using MYAcademy_StayholmProject.Dtos.CategoryDtos;
+using MYAcademy_StayholmProject.Dtos.CustomerDtos;
 using MYAcademy_StayholmProject.Dtos.HouseDtos;
 using MYAcademy_StayholmProject.Dtos.ReservationDtos;
 using MYAcademy_StayholmProject.Dtos.ReviewDtos;
@@ -44,6 +45,13 @@ public class GeneralMapping : Profile
             .ForMember(dest => dest.AmenityNames, opt => opt.Ignore());
         CreateMap<GetByIdHouseDto, CreateHouseDto>();
         CreateMap<CreateHouseDto, UpdateHouseDto>();
+
+        CreateMap<CreateCustomerDto, Customer>();
+        CreateMap<UpdateCustomerDto, Customer>();
+        CreateMap<Customer, ResultCustomerDto>();
+        CreateMap<Customer, GetByIdCustomerDto>();
+        CreateMap<GetByIdCustomerDto, CreateCustomerDto>();
+        CreateMap<CreateCustomerDto, UpdateCustomerDto>();
 
         CreateMap<Reservation, CreateReservationDto>().ReverseMap();
         CreateMap<Reservation, UpdateReservationDto>().ReverseMap();
