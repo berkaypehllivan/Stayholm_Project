@@ -11,11 +11,13 @@ namespace MYAcademy_StayholmProject.Services.Concrete;
 public class CustomerService : ICustomerService
 {
     private readonly IMongoCollection<Customer> _customerCollection;
+    private readonly IMongoCollection<Reservation> _reservationCollection;
     private readonly IMapper _mapper;
 
     public CustomerService(IMapper mapper, MongoDbContext dbContext)
     {
         _customerCollection = dbContext.Customers;
+        _reservationCollection = dbContext.Reservations;
         _mapper = mapper;
     }
 
@@ -58,4 +60,6 @@ public class CustomerService : ICustomerService
         var value = await _customerCollection.Find(x => x.Id == id).FirstOrDefaultAsync();
         return _mapper.Map<GetByIdCustomerDto>(value);
     }
+
+    public async Task<bool> IsCustomerInUseAsync(string customerId) => await _reservationCollection.Find(x => x.CustomerId == customerId).AnyAsync();
 }

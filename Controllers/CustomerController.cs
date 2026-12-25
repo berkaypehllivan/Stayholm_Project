@@ -66,6 +66,12 @@ public class CustomerController : Controller
     [HttpPost]
     public async Task<IActionResult> DeleteCustomer(string id)
     {
+        if (await _customerService.IsCustomerInUseAsync(id))
+        {
+            TempData["ErrorMessage"] = "Rezervasyonu olan müşteri silinemez.";
+            return RedirectToAction(nameof(CustomerList));
+        }
+
         if (!await _customerService.DeleteCustomerAsync(id))
             return NotFound();
 

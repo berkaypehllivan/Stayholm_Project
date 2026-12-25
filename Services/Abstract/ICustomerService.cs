@@ -9,4 +9,5 @@ public interface ICustomerService
     Task CreateCustomerAsync(CreateCustomerDto createCustomerDto);
     Task<bool> UpdateCustomerAsync(UpdateCustomerDto updateCustomerDto);
     Task<bool> DeleteCustomerAsync(string id);
+    Task<bool> IsCustomerInUseAsync(string customerId);
 }

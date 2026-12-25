@@ -9,4 +9,5 @@ public interface IHouseService
     Task<bool> DeleteHouseAsync(string id);
     Task<List<ResultHouseDto>> GetAllHousesAsync();
     Task<GetByIdHouseDto> GetByIdHouseAsync(string id);
+    Task<bool> IsHouseInUseAsync(string houseId);
 }
