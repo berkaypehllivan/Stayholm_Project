@@ -10,20 +10,37 @@
     var trCulture = new CultureInfo("tr-TR");
     var reservationList = Model ?? new List<MYAcademy_StayholmProject.Dtos.ReservationDtos.ResultReservationDto>();
 
-    string ResolveStatusKey(string status)
+    string ResolveStatusKey(object? rawStatus)
     {
-        var normalized = (status ?? "").Trim().ToLower(trCulture);
+        var normalized = (Convert.ToString(rawStatus) ?? "").Trim().ToLower(trCulture);
         return normalized switch
         {
-            "onaylandı" or "onaylandi" => "confirmed",
-            "beklemede" => "pending",
-            "tamamlandı" or "tamamlandi" => "completed",
-            "iptal edildi" or "ıptal edildi" or "i\u0307ptal edildi" => "cancelled",
+            "confirmed" or "onaylandı" or "onaylandi" => "confirmed",
+            "pending" or "beklemede" => "pending",
+            "completed" or "tamamlandı" or "tamamlandi" => "completed",
+            "cancelled" or "canceled" or "iptal edildi" or "ıptal edildi" or "i\u0307ptal edildi" => "cancelled",
             _ => "unknown"
         };
     }
 
-    string ResolveShortId(string id)
+    string ResolveStatusLabel(string key, object? rawStatus) => key switch
+    {
+        "confirmed" => "Onaylandı",
+        "pending" => "Beklemede",
+        "completed" => "Tamamlandı",
+        "cancelled" => "İptal Edildi",
+        _ => string.IsNullOrWhiteSpace(Convert.ToString(rawStatus)) ? "Belirtilmemiş" : Convert.ToString(rawStatus)!.Trim()
+    };
+
+    string ResolveStatusEnumName(string key) => key switch
+    {
+        "confirmed" => "Confirmed",
+        "completed" => "Completed",
+        "cancelled" => "Cancelled",
+        _ => "Pending"
+    };
+
+    string ResolveShortId(string? id)
     {
         if (string.IsNullOrWhiteSpace(id)) return "-";
         return id.Length > 8 ? id[^8..].ToUpperInvariant() : id.ToUpperInvariant();
@@ -37,6 +54,14 @@
     var activeRevenue = reservationList
         .Where(x => ResolveStatusKey(x.Status) != "cancelled")
         .Sum(x => x.TotalPrice);
+
+    var statusOptions = new[]
+    {
+        new { Value = "Pending",   Key = "pending",   Label = "Beklemede",    DotClass = "pending" },
+        new { Value = "Confirmed", Key = "confirmed", Label = "Onaylandı",    DotClass = "live" },
+        new { Value = "Completed", Key = "completed", Label = "Tamamlandı",   DotClass = "passive" },
+        new { Value = "Cancelled", Key = "cancelled", Label = "İptal Edildi", DotClass = "rejected" }
+    };
 }
 
 @section Styles {
@@ -177,7 +202,7 @@
 
         /* Tablo Hücreleri */
         .data-table {
-            min-width:1060px;
+            min-width: 1060px;
         }
 
         .mono-chip {
@@ -242,7 +267,6 @@
             font-variant-numeric: tabular-nums;
         }
 
-
         .status-badge svg.lucide {
             width: 13px;
             height: 13px;
@@ -288,40 +312,6 @@
             cursor: not-allowed;
         }
 
-        .modal-header-start {
-            justify-content: flex-start;
-            align-items: flex-start;
-            gap: 14px;
-        }
-
-        .modal-icon-danger {
-            width: 42px;
-            height: 42px;
-            border-radius: 50%;
-            background-color: var(--danger-soft);
-            color: var(--danger);
-            display: grid;
-            place-items: center;
-            flex-shrink: 0;
-        }
-
-        .modal-desc {
-            font-size: 13px;
-            color: var(--text-secondary);
-            line-height: 1.5;
-        }
-
-        .modal-highlight {
-            font-weight: 600;
-            color: var(--text-primary);
-        }
-
-        .modal-footer {
-            display: flex;
-            justify-content: flex-end;
-            gap: 10px;
-            margin-top: 18px;
-        }
         /* Boş Durum */
         .empty-state {
             display: none;
@@ -365,7 +355,7 @@
             margin-bottom: 16px;
         }
 
-        /* Pagination */
+        /* Sayfalama */
         .pagination-bar {
             padding: 14px 20px;
             border-top: 1px solid var(--border-color);
@@ -415,7 +405,6 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 4px;
         }
 
             .page-btn:hover:not(:disabled) {
@@ -439,7 +428,14 @@
             cursor: not-allowed;
         }
 
-        /* Modal */
+        .page-ellipsis {
+            padding: 0 6px;
+            color: var(--text-muted);
+            font-size: 13px;
+            user-select: none;
+        }
+
+        /* Modallar */
         .modal-backdrop {
             position: fixed;
             inset: 0;
@@ -482,8 +478,13 @@
         .modal-header {
             display: flex;
             align-items: flex-start;
+            justify-content: space-between;
             gap: 14px;
             margin-bottom: 14px;
+        }
+
+        .modal-header-start {
+            justify-content: flex-start;
         }
 
         .modal-icon-danger {
@@ -519,7 +520,8 @@
             align-items: center;
             justify-content: flex-end;
             gap: 10px;
-            margin-top: 22px;
+            margin-top: 20px;
+            flex-wrap: wrap;
         }
 
         .detail-grid {
@@ -556,6 +558,77 @@
             font-variant-numeric: tabular-nums;
         }
 
+        /* Durum Güncelleme Radyo Kartları */
+        .status-selector {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .status-option {
+            position: relative;
+            cursor: pointer;
+        }
+
+            .status-option input {
+                position: absolute;
+                opacity: 0;
+                pointer-events: none;
+            }
+
+        .status-option-box {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding: 10px 12px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-surface-subtle);
+            color: var(--text-secondary);
+            font-size: 13px;
+            font-weight: 600;
+            transition: background-color var(--transition), border-color var(--transition), color var(--transition);
+        }
+
+            .status-option-box:hover {
+                border-color: var(--border-strong);
+                color: var(--text-primary);
+            }
+
+        .status-option input:checked + .status-option-box {
+            background-color: var(--color-terracotta-soft);
+            border-color: var(--color-terracotta);
+            color: var(--text-primary);
+        }
+
+        .status-option input:focus-visible + .status-option-box {
+            box-shadow: 0 0 0 3px var(--color-terracotta-soft);
+        }
+
+        .status-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+            .status-dot.live {
+                background-color: var(--status-live-text);
+            }
+
+            .status-dot.pending {
+                background-color: var(--status-pending-text);
+            }
+
+            .status-dot.passive {
+                background-color: var(--status-passive-text);
+            }
+
+            .status-dot.rejected {
+                background-color: var(--status-rejected-text);
+            }
+
         @@media (max-width: 1199px) {
             .stats-grid {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -590,7 +663,8 @@
                 flex-wrap: wrap;
             }
 
-            .detail-grid {
+            .detail-grid,
+            .status-selector {
                 grid-template-columns: 1fr;
             }
         }
@@ -676,7 +750,7 @@
         <div class="filter-bar">
             <div class="search-box">
                 <i data-lucide="search"></i>
-                <input type="search" id="searchInput" class="form-control" placeholder="Rezervasyon, konaklama, kullanıcı Id veya durum ara..." aria-label="Rezervasyon ara" />
+                <input type="search" id="searchInput" class="form-control" placeholder="Rezervasyon, konaklama, müşteri Id veya durum ara..." aria-label="Rezervasyon ara" />
             </div>
 
             <select id="statusFilter" class="form-control filter-select" aria-label="Durum filtresi">
@@ -708,7 +782,7 @@
                     <tr>
                         <th>Rezervasyon No</th>
                         <th>Konaklama</th>
-                        <th>Kullanıcı</th>
+                        <th>Müşteri</th>
                         <th>Konaklama Tarihleri</th>
                         <th>Misafir</th>
                         <th>Toplam Tutar</th>
@@ -722,7 +796,9 @@
                     @foreach (var item in reservationList)
                     {
                         var statusKey = ResolveStatusKey(item.Status);
-                        var statusText = string.IsNullOrWhiteSpace(item.Status) ? "Belirtilmemiş" : item.Status.Trim();
+                        var statusText = ResolveStatusLabel(statusKey, item.Status);
+                        var statusEnumName = ResolveStatusEnumName(statusKey);
+
                         var badgeClass = statusKey switch
                         {
                             "confirmed" => "status-live",
@@ -742,7 +818,7 @@
 
                         var shortId = ResolveShortId(item.Id);
                         var shortHouseId = ResolveShortId(item.HouseId);
-                        var shortUserId = ResolveShortId(item.AppUserId);
+                        var shortCustomerId = ResolveShortId(item.CustomerId);
 
                         var nights = (item.CheckInDate != default && item.CheckOutDate != default)
                             ? Math.Max(0, (item.CheckOutDate.Date - item.CheckInDate.Date).Days)
@@ -750,30 +826,32 @@
                         var rangeText = (item.CheckInDate != default && item.CheckOutDate != default)
                             ? $"{item.CheckInDate.ToString("d MMM", trCulture)} – {item.CheckOutDate.ToString("d MMM yyyy", trCulture)}"
                             : "—";
-                        var createdDisplay = item.CreatedDate == default
+                        var createdDisplay = item.CreatedAt == default
                             ? "—"
-                            : item.CreatedDate.ToString("dd.MM.yyyy");
-                        var createdDetailDisplay = item.CreatedDate == default
+                            : item.CreatedAt.ToString("dd.MM.yyyy", trCulture);
+                        var createdDetailDisplay = item.CreatedAt == default
                             ? "—"
-                            : item.CreatedDate.ToString("dd.MM.yyyy HH:mm");
+                            : item.CreatedAt.ToString("dd.MM.yyyy HH:mm", trCulture);
                         var isCancelled = statusKey == "cancelled";
+
                         <tr class="reservation-row"
-                            data-id="@item.Id"
+                            data-id="@(item.Id ?? "")"
                             data-short-id="@shortId"
                             data-house-id="@(item.HouseId ?? "-")"
-                            data-user-id="@(item.AppUserId ?? "-")"
-                            data-checkin="@item.CheckInDate.ToString("yyyy-MM-dd")"
-                            data-checkout="@item.CheckOutDate.ToString("yyyy-MM-dd")"
+                            data-customer-id="@(item.CustomerId ?? "-")"
+                            data-checkin="@item.CheckInDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
+                            data-checkout="@item.CheckOutDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
                             data-range="@rangeText"
                             data-nights="@nights"
                             data-guests="@item.GuestCount"
                             data-price="@item.TotalPrice.ToString(CultureInfo.InvariantCulture)"
                             data-price-formatted="¥@item.TotalPrice.ToString("N0", trCulture)"
                             data-status="@statusKey"
+                            data-status-enum="@statusEnumName"
                             data-status-text="@statusText"
-                            data-created="@item.CreatedDate.ToString("yyyy-MM-ddTHH:mm:ss")"
+                            data-created="@item.CreatedAt.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture)"
                             data-created-tr="@createdDetailDisplay"
-                            data-search="@($"{item.Id} {shortId} {item.HouseId} {item.AppUserId} {statusText}".ToLower(trCulture))">
+                            data-search="@($"{item.Id} {shortId} {item.HouseId} {item.CustomerId} {statusText}".ToLower(trCulture))">
                             <td>
                                 <span class="rz-code" title="@item.Id">#@shortId</span>
                             </td>
@@ -781,7 +859,7 @@
                                 <span class="mono-chip" title="@item.HouseId">@shortHouseId</span>
                             </td>
                             <td>
-                                <span class="mono-chip" title="@item.AppUserId">@shortUserId</span>
+                                <span class="mono-chip" title="@item.CustomerId">@shortCustomerId</span>
                             </td>
                             <td>
                                 <div class="stay-dates-main">@rangeText</div>
@@ -808,10 +886,9 @@
                             </td>
                             <td class="actions-cell">
                                 <div class="action-btns">
-                                    <a asp-controller="Reservation" asp-action="UpdateReservation" asp-route-id="@item.Id"
-                                       class="icon-btn edit" aria-label="Güncelle" title="Güncelle">
-                                        <i data-lucide="pencil"></i>
-                                    </a>
+                                    <button type="button" class="icon-btn edit btn-status" aria-label="Durumu güncelle" title="Durumu Güncelle">
+                                        <i data-lucide="refresh-cw"></i>
+                                    </button>
                                     <button type="button" class="icon-btn danger btn-cancel"
                                             disabled="@isCancelled"
                                             aria-label="İptal Et"
@@ -837,7 +914,7 @@
             </button>
         </div>
 
-        <!-- Pagination -->
+        <!-- Sayfalama -->
         <div class="pagination-bar" id="paginationBar">
             <div class="pagination-info">
                 <span id="paginationSummary"></span>
@@ -858,7 +935,7 @@
 <!-- Detay Modalı -->
 <div class="modal-backdrop" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
     <div class="modal-dialog wide">
-        <div class="modal-header" style="justify-content: space-between; margin-bottom: 10px;">
+        <div class="modal-header" style="margin-bottom: 10px;">
             <div>
                 <h2 class="modal-title" id="detailModalTitle"></h2>
                 <p class="modal-desc" id="detailModalSubtitle"></p>
@@ -869,19 +946,56 @@
         </div>
         <div class="detail-grid" id="detailGrid"></div>
         <div class="modal-footer">
-            <a href="#" class="btn btn-secondary" id="detailEditLink">
-                <i data-lucide="pencil"></i>
-                <span>Düzenle</span>
-            </a>
+            <button type="button" class="btn btn-secondary" id="detailStatusBtn">
+                <i data-lucide="refresh-cw"></i>
+                <span>Durumu Güncelle</span>
+            </button>
             <button type="button" class="btn btn-ghost" id="detailDoneBtn">Kapat</button>
         </div>
     </div>
 </div>
 
-<!-- İptal Onay Modalı (Silme yerine Status = İptal Edildi) -->
-<div class="modal-backdrop" id="cancelModal" role="dialog" aria-modal="true" aria-labelledby="cancelModalTitle">
+<!-- Durum Güncelleme Modalı -->
+<div class="modal-backdrop" id="statusModal" role="dialog" aria-modal="true" aria-labelledby="statusModalTitle">
     <div class="modal-dialog">
         <div class="modal-header">
+            <div>
+                <h2 class="modal-title" id="statusModalTitle">Rezervasyon Durumunu Güncelle</h2>
+                <p class="modal-desc"><span class="modal-highlight" id="statusTargetCode">#</span> numaralı rezervasyon için yeni durumu seçin.</p>
+            </div>
+            <button type="button" class="icon-btn" id="closeStatusBtn" aria-label="Kapat">
+                <i data-lucide="x"></i>
+            </button>
+        </div>
+        <form asp-controller="Reservation" asp-action="UpdateStatus" method="post" id="statusModalForm">
+            <input type="hidden" name="id" id="statusTargetId" />
+            <div class="status-selector" role="radiogroup" aria-label="Yeni rezervasyon durumu">
+                @foreach (var opt in statusOptions)
+                {
+                    <label class="status-option">
+                        <input type="radio" name="status" value="@opt.Value" />
+                        <span class="status-option-box">
+                            <span class="status-dot @opt.DotClass"></span>
+                            <span>@opt.Label</span>
+                        </span>
+                    </label>
+                }
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-ghost" id="dismissStatusBtn">Vazgeç</button>
+                <button type="submit" class="btn btn-primary">
+                    <i data-lucide="save"></i>
+                    <span>Durumu Kaydet</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- İptal Onay Modalı (Silme yerine UpdateStatus -> Cancelled) -->
+<div class="modal-backdrop" id="cancelModal" role="dialog" aria-modal="true" aria-labelledby="cancelModalTitle">
+    <div class="modal-dialog">
+        <div class="modal-header modal-header-start">
             <div class="modal-icon-danger"><i data-lucide="ban"></i></div>
             <div>
                 <h2 class="modal-title" id="cancelModalTitle">Rezervasyonu İptal Et</h2>
@@ -890,8 +1004,9 @@
                 </p>
             </div>
         </div>
-        <form asp-controller="Reservation" asp-action="CancelReservation" method="post" class="modal-footer">
+        <form asp-controller="Reservation" asp-action="UpdateStatus" method="post" class="modal-footer">
             <input type="hidden" name="id" id="cancelTargetId" />
+            <input type="hidden" name="status" value="Cancelled" />
             <button type="button" class="btn btn-ghost" id="dismissCancelBtn">Vazgeç</button>
             <button type="submit" class="btn btn-danger">
                 <i data-lucide="ban"></i>
@@ -911,25 +1026,28 @@
                 window.tokiyaToast('İşlem Tamamlandı', successMsg, 'success');
             }
 
-            const editBaseUrl = '@Url.Action("UpdateReservation", "Reservation")';
+            const errorMsg = @Html.Raw(JsonSerializer.Serialize(TempData["ErrorMessage"]?.ToString()));
+            if (errorMsg && window.tokiyaToast) {
+                window.tokiyaToast('İşlem Başarısız', errorMsg, 'danger');
+            }
+
             const tbody = document.getElementById('reservationsTableBody');
             const allRows = tbody ? Array.from(tbody.querySelectorAll('tr.reservation-row')) : [];
             const detailModal = document.getElementById('detailModal');
+            const statusModal = document.getElementById('statusModal');
             const cancelModal = document.getElementById('cancelModal');
-
-            function buildEditUrl(id) {
-                return `${editBaseUrl}?id=${encodeURIComponent(id || '')}`;
-            }
+            let currentDetailRow = null;
 
             function closeModals() {
                 detailModal.classList.remove('open');
+                statusModal.classList.remove('open');
                 cancelModal.classList.remove('open');
             }
 
             function openDetailModal(row) {
+                currentDetailRow = row;
                 document.getElementById('detailModalTitle').textContent = `Rezervasyon #${row.dataset.shortId}`;
                 document.getElementById('detailModalSubtitle').textContent = `${row.dataset.range} (${row.dataset.nights} gece) · ${row.dataset.statusText}`;
-                document.getElementById('detailEditLink').href = buildEditUrl(row.dataset.id);
 
                 const grid = document.getElementById('detailGrid');
                 grid.innerHTML = '';
@@ -937,7 +1055,7 @@
                 const pairs = [
                     { label: 'Rezervasyon Id', val: row.dataset.id || '-', full: true },
                     { label: 'Konaklama Id', val: row.dataset.houseId || '-', full: false },
-                    { label: 'Kullanıcı Id', val: row.dataset.userId || '-', full: false },
+                    { label: 'Müşteri Id', val: row.dataset.customerId || '-', full: false },
                     { label: 'Tarih Aralığı', val: `${row.dataset.range} (${row.dataset.nights} gece)`, full: false },
                     { label: 'Misafir Sayısı', val: `${row.dataset.guests} kişi`, full: false },
                     { label: 'Toplam Tutar', val: row.dataset.priceFormatted, full: false },
@@ -961,6 +1079,19 @@
                 detailModal.classList.add('open');
             }
 
+            function openStatusModal(row) {
+                document.getElementById('statusTargetCode').textContent = `#${row.dataset.shortId}`;
+                document.getElementById('statusTargetId').value = row.dataset.id;
+
+                const targetEnum = row.dataset.statusEnum || 'Pending';
+                document.querySelectorAll('#statusModalForm input[name="status"]').forEach(radio => {
+                    radio.checked = radio.value === targetEnum;
+                });
+
+                detailModal.classList.remove('open');
+                statusModal.classList.add('open');
+            }
+
             function openCancelModal(row) {
                 document.getElementById('cancelTargetCode').textContent = `#${row.dataset.shortId}`;
                 document.getElementById('cancelTargetId').value = row.dataset.id;
@@ -968,41 +1099,17 @@
             }
 
             document.addEventListener('click', (e) => {
-                const toggle = e.target.closest('.row-menu-toggle');
-                if (toggle) {
-                    e.stopPropagation();
-                    const row = toggle.closest('tr.reservation-row');
-                    if (activeRow === row && rowMenu.classList.contains('open')) {
-                        closeRowMenu();
-                        return;
-                    }
-                    activeRow = row;
-                    document.getElementById('actionEditLink').href = buildEditUrl(row.dataset.id);
-
-                    const isCancelled = row.dataset.status === 'cancelled';
-                    actionCancelBtn.disabled = isCancelled;
-                    actionCancelText.textContent = isCancelled ? 'Zaten İptal Edildi' : 'İptal Et';
-
-                    rowMenu.classList.add('open');
-                    const rect = toggle.getBoundingClientRect();
-                    const menuHeight = rowMenu.offsetHeight;
-                    const menuWidth = rowMenu.offsetWidth;
-                    const top = (rect.bottom + menuHeight + 8 > window.innerHeight)
-                        ? rect.top - menuHeight - 6
-                        : rect.bottom + 6;
-                    const left = Math.max(12, rect.right - menuWidth);
-                    rowMenu.style.top = `${top}px`;
-                    rowMenu.style.left = `${left}px`;
-                    return;
-                }
-                if (!e.target.closest('#rowActionMenu')) closeRowMenu();
-            });
-
-            document.addEventListener('click', (e) => {
                 const detailBtn = e.target.closest('.btn-detail');
                 if (detailBtn) {
                     const row = detailBtn.closest('tr.reservation-row');
                     if (row) openDetailModal(row);
+                    return;
+                }
+
+                const statusBtn = e.target.closest('.btn-status');
+                if (statusBtn) {
+                    const row = statusBtn.closest('tr.reservation-row');
+                    if (row) openStatusModal(row);
                     return;
                 }
 
@@ -1013,14 +1120,21 @@
                 }
             });
 
+            document.getElementById('detailStatusBtn').addEventListener('click', () => {
+                if (currentDetailRow) openStatusModal(currentDetailRow);
+            });
+
             document.addEventListener('keydown', (e) => {
                 if (e.key === 'Escape') closeModals();
             });
 
             document.getElementById('closeDetailBtn').addEventListener('click', closeModals);
             document.getElementById('detailDoneBtn').addEventListener('click', closeModals);
+            document.getElementById('closeStatusBtn').addEventListener('click', closeModals);
+            document.getElementById('dismissStatusBtn').addEventListener('click', closeModals);
             document.getElementById('dismissCancelBtn').addEventListener('click', closeModals);
             detailModal.addEventListener('click', (e) => { if (e.target === detailModal) closeModals(); });
+            statusModal.addEventListener('click', (e) => { if (e.target === statusModal) closeModals(); });
             cancelModal.addEventListener('click', (e) => { if (e.target === cancelModal) closeModals(); });
 
             if (allRows.length === 0) return;
@@ -1032,6 +1146,16 @@
             const pageSizeSelect = document.getElementById('pageSizeSelect');
             const emptyFilterState = document.getElementById('emptyFilterState');
             const paginationBar = document.getElementById('paginationBar');
+
+            function buildPageItems(current, total) {
+                if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+                const pages = [1];
+                if (current > 3) pages.push('...');
+                for (let p = Math.max(2, current - 1); p <= Math.min(total - 1, current + 1); p++) pages.push(p);
+                if (current < total - 2) pages.push('...');
+                pages.push(total);
+                return pages;
+            }
 
             function applyView() {
                 const q = state.search.trim().toLocaleLowerCase('tr-TR');
@@ -1096,7 +1220,16 @@
                 };
 
                 addBtn('Önceki', state.page - 1, state.page === 1, false);
-                for (let p = 1; p <= totalPages; p++) addBtn(String(p), p, false, p === state.page);
+                buildPageItems(state.page, totalPages).forEach(p => {
+                    if (p === '...') {
+                        const span = document.createElement('span');
+                        span.className = 'page-ellipsis';
+                        span.textContent = '…';
+                        controls.appendChild(span);
+                    } else {
+                        addBtn(String(p), p, false, p === state.page);
+                    }
+                });
                 addBtn('Sonraki', state.page + 1, state.page === totalPages, false);
             }
 

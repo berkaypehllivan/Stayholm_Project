@@ -53,10 +53,7 @@ public class GeneralMapping : Profile
         CreateMap<GetByIdCustomerDto, CreateCustomerDto>();
         CreateMap<CreateCustomerDto, UpdateCustomerDto>();
 
-        CreateMap<Reservation, CreateReservationDto>().ReverseMap();
-        CreateMap<Reservation, UpdateReservationDto>().ReverseMap();
-        CreateMap<Reservation, ResultReservationDto>().ReverseMap();
-        CreateMap<Reservation, GetByIdReservationDto>().ReverseMap();
-
+        CreateMap<CreateReservationDto, Reservation>();
+        CreateMap<Reservation, ResultReservationDto>();
     }
 }

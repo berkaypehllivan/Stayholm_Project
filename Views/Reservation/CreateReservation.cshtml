@@ -1,4 +1,6 @@
 ﻿@using System.Globalization
+@using MYAcademy_StayholmProject.Dtos.CustomerDtos
+@using MYAcademy_StayholmProject.Dtos.HouseDtos
 @model MYAcademy_StayholmProject.Dtos.ReservationDtos.CreateReservationDto
 
 @{
@@ -6,33 +8,8 @@
     ViewData["Breadcrumb"] = "Genel Bakış / Rezervasyon Yönetimi / Rezervasyonlar / Yeni Ekle";
     Layout = "~/Views/AdminLayout/Index.cshtml";
 
-    var checkInVal = (Model != null && Model.CheckInDate != default)
-        ? Model.CheckInDate.ToString("yyyy-MM-dd")
-        : DateTime.Today.ToString("yyyy-MM-dd");
-
-    var checkOutVal = (Model != null && Model.CheckOutDate != default)
-        ? Model.CheckOutDate.ToString("yyyy-MM-dd")
-        : DateTime.Today.AddDays(1).ToString("yyyy-MM-dd");
-
-    var guestVal = (Model != null && Model.GuestCount > 0) ? Model.GuestCount : 1;
-
-    var priceVal = (Model != null && Model.TotalPrice > 0)
-        ? Model.TotalPrice.ToString("0", CultureInfo.InvariantCulture)
-        : "";
-
-    var createdVal = (Model != null && Model.CreatedDate != default)
-        ? Model.CreatedDate.ToString("yyyy-MM-ddTHH:mm")
-        : DateTime.Now.ToString("yyyy-MM-ddTHH:mm");
-
-    var currentStatus = string.IsNullOrWhiteSpace(Model?.Status) ? "Beklemede" : Model.Status.Trim();
-
-    var statusOptions = new[]
-    {
-        new { Value = "Beklemede",    Label = "Beklemede",    DotClass = "pending",  Icon = "clock" },
-        new { Value = "Onaylandı",    Label = "Onaylandı",    DotClass = "live",     Icon = "check-circle-2" },
-        new { Value = "Tamamlandı",   Label = "Tamamlandı",   DotClass = "passive",  Icon = "flag" },
-        new { Value = "İptal Edildi", Label = "İptal Edildi", DotClass = "rejected", Icon = "ban" }
-    };
+    var customerOptions = ViewData["CustomerOptions"] as List<ResultCustomerDto> ?? new List<ResultCustomerDto>();
+    var houseOptions = ViewData["HouseOptions"] as List<ResultHouseDto> ?? new List<ResultHouseDto>();
 }
 
 @section Styles {
@@ -102,10 +79,23 @@
             color: var(--text-muted);
         }
 
+            .form-hint.warn {
+                color: var(--status-pending-text);
+                font-weight: 500;
+            }
+
         .validation-msg {
             font-size: 12px;
             color: var(--danger);
             font-weight: 500;
+        }
+
+            .validation-msg:empty {
+                display: none;
+            }
+
+        .validation-summary-valid {
+            display: none;
         }
 
         .validation-summary {
@@ -122,11 +112,6 @@
                 padding-left: 18px;
                 margin: 0;
             }
-
-        .mono-input {
-            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-            font-size: 12.5px;
-        }
 
         .input-icon-wrap {
             position: relative;
@@ -147,24 +132,12 @@
                 padding-left: 36px;
             }
 
-        .price-input-wrap {
-            position: relative;
+        select.form-control {
+            cursor: pointer;
         }
 
-        .price-prefix {
-            position: absolute;
-            left: 12px;
-            top: 50%;
-            transform: translateY(-50%);
-            color: var(--color-terracotta);
-            font-weight: 700;
-            pointer-events: none;
-        }
-
-        .price-input-wrap .form-control {
-            padding-left: 28px;
-            font-weight: 600;
-            font-variant-numeric: tabular-nums;
+        .form-control.input-validation-error {
+            border-color: var(--danger);
         }
 
         /* Misafir Stepper */
@@ -213,76 +186,6 @@
             .stepper-btn:hover {
                 background-color: var(--color-terracotta-soft);
                 color: var(--color-terracotta);
-            }
-
-        /* Durum Radyo Kartları */
-        .status-selector {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 10px;
-        }
-
-        .status-option {
-            position: relative;
-            cursor: pointer;
-        }
-
-            .status-option input {
-                position: absolute;
-                opacity: 0;
-                pointer-events: none;
-            }
-
-        .status-option-box {
-            display: flex;
-            align-items: center;
-            gap: 9px;
-            padding: 10px 12px;
-            border-radius: var(--radius-sm);
-            border: 1px solid var(--border-color);
-            background-color: var(--bg-surface-subtle);
-            color: var(--text-secondary);
-            font-size: 13px;
-            font-weight: 600;
-            transition: background-color var(--transition), border-color var(--transition), color var(--transition);
-        }
-
-            .status-option-box:hover {
-                border-color: var(--border-strong);
-                color: var(--text-primary);
-            }
-
-        .status-option input:checked + .status-option-box {
-            background-color: var(--color-terracotta-soft);
-            border-color: var(--color-terracotta);
-            color: var(--text-primary);
-        }
-
-        .status-option input:focus-visible + .status-option-box {
-            box-shadow: 0 0 0 3px var(--color-terracotta-soft);
-        }
-
-        .status-dot {
-            width: 9px;
-            height: 9px;
-            border-radius: 50%;
-            flex-shrink: 0;
-        }
-
-            .status-dot.live {
-                background-color: var(--status-live-text);
-            }
-
-            .status-dot.pending {
-                background-color: var(--status-pending-text);
-            }
-
-            .status-dot.passive {
-                background-color: var(--status-passive-text);
-            }
-
-            .status-dot.rejected {
-                background-color: var(--status-rejected-text);
             }
 
         .field-has-error .form-control {
@@ -393,7 +296,7 @@
         .summary-val {
             font-weight: 600;
             color: var(--text-primary);
-            max-width: 180px;
+            max-width: 190px;
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
@@ -427,7 +330,7 @@
             display: flex;
             align-items: flex-start;
             gap: 8px;
-            margin-top: 14px;
+            margin-top: 12px;
             padding: 10px 12px;
             border-radius: var(--radius-sm);
             background-color: var(--bg-surface-subtle);
@@ -443,6 +346,11 @@
                 margin-top: 1px;
             }
 
+        .btn:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+        }
+
         @@media (max-width: 1099px) {
             .form-layout {
                 grid-template-columns: 1fr;
@@ -454,7 +362,7 @@
         }
 
         @@media (max-width: 640px) {
-            .form-grid-2, .form-grid-3, .status-selector {
+            .form-grid-2, .form-grid-3 {
                 grid-template-columns: 1fr;
             }
 
@@ -481,53 +389,74 @@
                 <span class="current">Yeni Rezervasyon</span>
             </nav>
             <h1 class="page-title">Yeni Rezervasyon Ekle</h1>
-            <p class="page-subtitle">Misafir, konaklama, tarih ve ücret bilgilerini doldurarak rezervasyon oluşturun.</p>
+            <p class="page-subtitle">Aktif müşteri ve konaklama seçerek tarih ile misafir bilgilerini belirleyin; toplam tutar kayıt sırasında hesaplanır.</p>
         </div>
         <div class="page-actions">
             <a asp-controller="Reservation" asp-action="ReservationList" class="btn btn-ghost">
                 <i data-lucide="arrow-left"></i>
                 <span>Listeye Dön</span>
             </a>
-            <button type="submit" class="btn btn-primary">
+            <button type="submit" class="btn btn-primary" id="submitBtn">
                 <i data-lucide="save"></i>
-                <span>Rezervasyonu Kaydet</span>
+                <span id="submitBtnText">Rezervasyonu Kaydet</span>
             </button>
         </div>
     </div>
 
-    @if (!ViewData.ModelState.IsValid)
-    {
-        <div asp-validation-summary="All" class="validation-summary"></div>
-    }
+    <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
 
     <div class="form-layout">
         <!-- SOL KOLON -->
         <div class="form-stack">
-            <!-- Misafir & Konaklama -->
+            <!-- Müşteri & Konaklama -->
             <section class="card">
                 <div class="card-header">
                     <div>
                         <h2 class="card-title">Misafir ve Konaklama</h2>
-                        <p class="card-subtitle">Rezervasyona bağlanacak kullanıcı ve konaklama Id bilgilerini girin.</p>
+                        <p class="card-subtitle">Rezervasyona bağlanacak aktif müşteri ve konaklama kaydını seçin.</p>
                     </div>
                 </div>
                 <div class="card-body">
                     <div class="form-grid-2">
                         <div class="form-group" style="margin-bottom:0;">
-                            <label asp-for="AppUserId" class="form-label">Kullanıcı Id *</label>
+                            <label asp-for="CustomerId" class="form-label">Müşteri *</label>
                             <div class="input-icon-wrap">
                                 <i data-lucide="user"></i>
-                                <input asp-for="AppUserId" class="form-control mono-input" id="userIdInput" placeholder="Örn: 66a9f3..." required autocomplete="off" spellcheck="false" />
+                                <select asp-for="CustomerId" class="form-control" id="customerSelect">
+                                    <option value="">Müşteri seçiniz</option>
+                                    @foreach (var c in customerOptions)
+                                    {
+                                        <option value="@c.Id">@c.FirstName @c.LastName</option>
+                                    }
+                                </select>
                             </div>
-                            <span asp-validation-for="AppUserId" class="validation-msg"></span>
+                            @if (customerOptions.Count == 0)
+                            {
+                                <span class="form-hint warn">Aktif müşteri bulunamadı. <a asp-controller="Customer" asp-action="CreateCustomer" style="text-decoration:underline;">Yeni müşteri ekleyin</a>.</span>
+                            }
+                            <span asp-validation-for="CustomerId" class="validation-msg"></span>
                         </div>
 
                         <div class="form-group" style="margin-bottom:0;">
-                            <label asp-for="HouseId" class="form-label">Konaklama Id *</label>
+                            <label asp-for="HouseId" class="form-label">Konaklama *</label>
                             <div class="input-icon-wrap">
                                 <i data-lucide="house"></i>
-                                <input asp-for="HouseId" class="form-control mono-input" id="houseIdInput" placeholder="Örn: 66a9f1..." required autocomplete="off" spellcheck="false" />
+                                <select asp-for="HouseId" class="form-control" id="houseSelect">
+                                    <option value="">Konaklama seçiniz</option>
+                                    @foreach (var h in houseOptions)
+                                    {
+                                        <option value="@h.Id"
+                                                data-price="@h.PricePerNight.ToString(CultureInfo.InvariantCulture)"
+                                                data-capacity="@h.GuestCapacity">@h.Title</option>
+                                    }
+                                </select>
                             </div>
+                            <span class="form-hint" id="houseInfoHint">
+                                @if (houseOptions.Count == 0)
+                                {
+                                    <text>Aktif konaklama kaydı bulunamadı.</text>
+                                }
+                            </span>
                             <span asp-validation-for="HouseId" class="validation-msg"></span>
                         </div>
                     </div>
@@ -546,13 +475,13 @@
                     <div class="form-grid-3">
                         <div class="form-group" style="margin-bottom:0;">
                             <label asp-for="CheckInDate" class="form-label">Giriş Tarihi *</label>
-                            <input asp-for="CheckInDate" type="date" value="@checkInVal" class="form-control" id="checkInInput" required />
+                            <input asp-for="CheckInDate" type="date" class="form-control" id="checkInInput" required />
                             <span asp-validation-for="CheckInDate" class="validation-msg"></span>
                         </div>
 
                         <div class="form-group" id="checkOutGroup" style="margin-bottom:0;">
                             <label asp-for="CheckOutDate" class="form-label">Çıkış Tarihi *</label>
-                            <input asp-for="CheckOutDate" type="date" value="@checkOutVal" class="form-control" id="checkOutInput" required />
+                            <input asp-for="CheckOutDate" type="date" class="form-control" id="checkOutInput" required />
                             <span class="validation-msg" id="dateErrorMsg" style="display:none;">Çıkış tarihi giriş tarihinden sonra olmalıdır.</span>
                             <span asp-validation-for="CheckOutDate" class="validation-msg"></span>
                         </div>
@@ -561,68 +490,13 @@
                             <label asp-for="GuestCount" class="form-label">Misafir Sayısı *</label>
                             <div class="stepper">
                                 <button type="button" class="stepper-btn" data-step="-1" aria-label="Misafir sayısını azalt">−</button>
-                                <input asp-for="GuestCount" type="number" min="1" max="50" value="@guestVal" class="form-control" id="guestCountInput" required />
+                                <input asp-for="GuestCount" type="number" min="1" max="50" class="form-control" id="guestCountInput" required />
                                 <button type="button" class="stepper-btn" data-step="1" aria-label="Misafir sayısını artır">+</button>
                             </div>
+                            <span class="form-hint warn" id="capacityWarningMsg" style="display:none;"></span>
                             <span asp-validation-for="GuestCount" class="validation-msg"></span>
                         </div>
                     </div>
-                </div>
-            </section>
-
-            <!-- Ücret & Kayıt Tarihi -->
-            <section class="card">
-                <div class="card-header">
-                    <div>
-                        <h2 class="card-title">Ücret ve Kayıt Bilgisi</h2>
-                        <p class="card-subtitle">Toplam rezervasyon tutarını Japon Yeni (JPY) cinsinden girin.</p>
-                    </div>
-                </div>
-                <div class="card-body">
-                    <div class="form-grid-2">
-                        <div class="form-group" style="margin-bottom:0;">
-                            <label asp-for="TotalPrice" class="form-label">Toplam Tutar (JPY) *</label>
-                            <div class="price-input-wrap">
-                                <span class="price-prefix">¥</span>
-                                <input asp-for="TotalPrice" type="number" min="0" step="1" value="@priceVal" class="form-control" id="priceInput" placeholder="45000" required />
-                            </div>
-                            <span class="form-hint" id="perNightHint">Gecelik ortalama: —</span>
-                            <span asp-validation-for="TotalPrice" class="validation-msg"></span>
-                        </div>
-
-                        <div class="form-group" style="margin-bottom:0;">
-                            <label asp-for="CreatedDate" class="form-label">Oluşturulma Tarihi</label>
-                            <input asp-for="CreatedDate" type="datetime-local" value="@createdVal" class="form-control" id="createdDateInput" />
-                            <span class="form-hint">Varsayılan olarak şu anki zaman atanır.</span>
-                            <span asp-validation-for="CreatedDate" class="validation-msg"></span>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Durum Seçimi -->
-            <section class="card">
-                <div class="card-header">
-                    <div>
-                        <h2 class="card-title">Rezervasyon Durumu</h2>
-                        <p class="card-subtitle">Kaydın başlangıç durumunu seçin.</p>
-                    </div>
-                </div>
-                <div class="card-body">
-                    <div class="status-selector" role="radiogroup" aria-label="Rezervasyon durumu">
-                        @foreach (var opt in statusOptions)
-                        {
-                            var isChecked = string.Equals(currentStatus, opt.Value, StringComparison.OrdinalIgnoreCase);
-                            <label class="status-option">
-                                <input type="radio" name="Status" value="@opt.Value" data-dot="@opt.DotClass" checked="@isChecked" />
-                                <span class="status-option-box">
-                                    <span class="status-dot @opt.DotClass"></span>
-                                    <span>@opt.Label</span>
-                                </span>
-                            </label>
-                        }
-                    </div>
-                    <span asp-validation-for="Status" class="validation-msg" style="display:block; margin-top:8px;"></span>
                 </div>
             </section>
         </div>
@@ -634,48 +508,53 @@
                     <div>
                         <h2 class="card-title">Rezervasyon Özeti</h2>
                     </div>
-                    <span class="status-badge status-pending" id="sumStatusBadge">@currentStatus</span>
+                    <span class="status-badge status-pending">Beklemede</span>
                 </div>
                 <div class="card-body">
                     <div class="stay-banner">
                         <div class="stay-col">
                             <small>Giriş</small>
                             <b id="sumCheckIn">—</b>
-                            <span id="sumCheckInDay"> </span>
+                            <span id="sumCheckInDay"> </span>
                         </div>
                         <div class="stay-mid">
-                            <b id="sumNights">1</b>
+                            <b id="sumNights">0</b>
                             <small>gece</small>
                         </div>
                         <div class="stay-col end">
                             <small>Çıkış</small>
                             <b id="sumCheckOut">—</b>
-                            <span id="sumCheckOutDay"> </span>
+                            <span id="sumCheckOutDay"> </span>
                         </div>
                     </div>
 
                     <div class="summary-list">
                         <div class="summary-row">
-                            <span class="summary-key"><i data-lucide="user"></i><span>Kullanıcı</span></span>
-                            <span class="summary-val mono-input" id="sumUser">—</span>
+                            <span class="summary-key"><i data-lucide="user"></i><span>Müşteri</span></span>
+                            <span class="summary-val" id="sumCustomer">—</span>
                         </div>
                         <div class="summary-row">
                             <span class="summary-key"><i data-lucide="house"></i><span>Konaklama</span></span>
-                            <span class="summary-val mono-input" id="sumHouse">—</span>
+                            <span class="summary-val" id="sumHouse">—</span>
                         </div>
                         <div class="summary-row">
                             <span class="summary-key"><i data-lucide="users"></i><span>Misafir</span></span>
-                            <span class="summary-val" id="sumGuests">1 kişi</span>
+                            <span class="summary-val" id="sumGuests">—</span>
                         </div>
                         <div class="summary-row">
-                            <span class="summary-key"><i data-lucide="coins"></i><span>Gecelik ort.</span></span>
+                            <span class="summary-key"><i data-lucide="coins"></i><span>Gecelik ücret</span></span>
                             <span class="summary-val" id="sumPerNight">—</span>
                         </div>
                     </div>
 
                     <div class="summary-total">
-                        <span>Toplam Tutar</span>
-                        <b id="sumTotal">¥0</b>
+                        <span>Tahmini Tutar</span>
+                        <b id="sumTotal">—</b>
+                    </div>
+
+                    <div class="summary-note">
+                        <i data-lucide="info"></i>
+                        <span>Gösterilen tutar önizleme amaçlıdır; kesin toplam tutar ve başlangıç durumu (<strong>Beklemede</strong>) kayıt sırasında sunucu tarafından belirlenir.</span>
                     </div>
 
                     <div class="summary-note">
@@ -694,21 +573,17 @@
             'use strict';
 
             const form = document.getElementById('createReservationForm');
-            const userIdInput = document.getElementById('userIdInput');
-            const houseIdInput = document.getElementById('houseIdInput');
+            const submitBtn = document.getElementById('submitBtn');
+            const submitBtnText = document.getElementById('submitBtnText');
+            const customerSelect = document.getElementById('customerSelect');
+            const houseSelect = document.getElementById('houseSelect');
+            const houseInfoHint = document.getElementById('houseInfoHint');
             const checkInInput = document.getElementById('checkInInput');
             const checkOutInput = document.getElementById('checkOutInput');
             const checkOutGroup = document.getElementById('checkOutGroup');
             const dateErrorMsg = document.getElementById('dateErrorMsg');
             const guestCountInput = document.getElementById('guestCountInput');
-            const priceInput = document.getElementById('priceInput');
-
-            const STATUS_BADGE_MAP = {
-                'Beklemede': 'status-pending',
-                'Onaylandı': 'status-live',
-                'Tamamlandı': 'status-passive',
-                'İptal Edildi': 'status-rejected'
-            };
+            const capacityWarningMsg = document.getElementById('capacityWarningMsg');
 
             function parseLocalDate(val) {
                 if (!val) return null;
@@ -724,12 +599,6 @@
                 return Math.round((utcOut - utcIn) / 86400000);
             }
 
-            function formatShortId(raw) {
-                const s = (raw || '').trim();
-                if (!s) return '—';
-                return s.length > 10 ? '…' + s.slice(-6).toUpperCase() : s;
-            }
-
             function formatJpy(amount) {
                 return '¥' + Math.round(amount).toLocaleString('tr-TR');
             }
@@ -741,6 +610,24 @@
                 return `${y}-${m}-${day}`;
             }
 
+            function getSelectedCustomerName() {
+                const opt = customerSelect.options[customerSelect.selectedIndex];
+                return opt && opt.value ? opt.text.trim() : '—';
+            }
+
+            function getSelectedHouseInfo() {
+                const opt = houseSelect.options[houseSelect.selectedIndex];
+                if (!opt || !opt.value) {
+                    return { title: '—', price: 0, capacity: 0, selected: false };
+                }
+                return {
+                    title: opt.text.trim(),
+                    price: Number(opt.dataset.price) || 0,
+                    capacity: parseInt(opt.dataset.capacity, 10) || 0,
+                    selected: true
+                };
+            }
+
             function updateSummary() {
                 const inDate = parseLocalDate(checkInInput.value);
                 const outDate = parseLocalDate(checkOutInput.value);
@@ -748,8 +635,11 @@
                 const isRangeValid = nights > 0;
                 const hasBothDates = Boolean(inDate && outDate);
 
-                if (checkInInput.value) {
-                    checkOutInput.min = checkInInput.value;
+                if (inDate) {
+                    const minOut = new Date(inDate.getFullYear(), inDate.getMonth(), inDate.getDate() + 1);
+                    checkOutInput.min = toIsoDate(minOut);
+                } else {
+                    checkOutInput.removeAttribute('min');
                 }
 
                 checkOutGroup.classList.toggle('field-has-error', hasBothDates && !isRangeValid);
@@ -770,22 +660,44 @@
                     : '\u00A0';
 
                 document.getElementById('sumNights').textContent = isRangeValid ? String(nights) : '0';
-                document.getElementById('sumUser').textContent = formatShortId(userIdInput.value);
-                document.getElementById('sumHouse').textContent = formatShortId(houseIdInput.value);
-                document.getElementById('sumGuests').textContent = `${guestCountInput.value || 0} kişi`;
 
-                const total = Math.max(0, Number(priceInput.value) || 0);
-                document.getElementById('sumTotal').textContent = formatJpy(total);
+                const house = getSelectedHouseInfo();
+                document.getElementById('sumCustomer').textContent = getSelectedCustomerName();
+                document.getElementById('sumHouse').textContent = house.title;
 
-                const perNightText = (isRangeValid && total > 0) ? formatJpy(total / nights) : '—';
-                document.getElementById('sumPerNight').textContent = perNightText;
-                document.getElementById('perNightHint').textContent = `Gecelik ortalama: ${perNightText}`;
+                if (house.selected) {
+                    const parts = [];
+                    if (house.price > 0) parts.push(`Gecelik: ${formatJpy(house.price)}`);
+                    if (house.capacity > 0) parts.push(`Maks. kapasite: ${house.capacity} kişi`);
+                    houseInfoHint.textContent = parts.join(' · ');
+                } else if (houseSelect.options.length > 1) {
+                    houseInfoHint.textContent = '';
+                }
 
-                const selectedStatus = form.querySelector('input[name="Status"]:checked');
-                const statusVal = selectedStatus ? selectedStatus.value : 'Beklemede';
-                const badge = document.getElementById('sumStatusBadge');
-                badge.className = `status-badge ${STATUS_BADGE_MAP[statusVal] || 'status-passive'}`;
-                badge.textContent = statusVal;
+                const guests = parseInt(guestCountInput.value, 10) || 0;
+                if (guests > 0) {
+                    document.getElementById('sumGuests').textContent = (house.selected && house.capacity > 0)
+                        ? `${guests} / ${house.capacity} kişi`
+                        : `${guests} kişi`;
+                } else {
+                    document.getElementById('sumGuests').textContent = '—';
+                }
+
+                const exceedsCapacity = house.selected && house.capacity > 0 && guests > house.capacity;
+                if (exceedsCapacity) {
+                    capacityWarningMsg.textContent = `Seçilen konaklamanın kapasitesi en fazla ${house.capacity} kişidir.`;
+                    capacityWarningMsg.style.display = 'block';
+                } else {
+                    capacityWarningMsg.style.display = 'none';
+                }
+
+                document.getElementById('sumPerNight').textContent = (house.selected && house.price > 0)
+                    ? formatJpy(house.price)
+                    : '—';
+
+                document.getElementById('sumTotal').textContent = (house.selected && house.price > 0 && isRangeValid)
+                    ? formatJpy(house.price * nights)
+                    : '—';
             }
 
             document.querySelectorAll('[data-step]').forEach(btn => {
@@ -813,14 +725,18 @@
             form.addEventListener('submit', (e) => {
                 const inDate = parseLocalDate(checkInInput.value);
                 const outDate = parseLocalDate(checkOutInput.value);
-                if (calcNights(inDate, outDate) <= 0) {
+                if (inDate && outDate && calcNights(inDate, outDate) <= 0) {
                     e.preventDefault();
                     checkOutInput.focus();
                     updateSummary();
                     if (window.tokiyaToast) {
                         window.tokiyaToast('Tarih Hatası', 'Çıkış tarihi giriş tarihinden sonra olmalıdır.', 'danger');
                     }
+                    return;
                 }
+
+                submitBtn.disabled = true;
+                submitBtnText.textContent = 'Kaydediliyor...';
             });
 
             updateSummary();

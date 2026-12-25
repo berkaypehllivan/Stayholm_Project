@@ -79,6 +79,12 @@ public class HouseController : Controller
     [HttpPost]
     public async Task<IActionResult> DeleteHouse(string id)
     {
+        if (await _houseService.IsHouseInUseAsync(id))
+        {
+            TempData["ErrorMessage"] = "Aktif rezervasyonu olan ev silinemez.";
+            return RedirectToAction("HouseList");
+        }
+
         var isDeleted = await _houseService.DeleteHouseAsync(id);
         if (!isDeleted)
             return NotFound();

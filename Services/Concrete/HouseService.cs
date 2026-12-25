@@ -13,6 +13,7 @@ public class HouseService : IHouseService
     private readonly IMongoCollection<House> _houseCollection;
     private readonly IMongoCollection<Category> _categoryCollection;
     private readonly IMongoCollection<Amenity> _amenityCollection;
+    private readonly IMongoCollection<Reservation> _reservationCollection;
     private readonly IMapper _mapper;
 
     public HouseService(IMapper mapper, MongoDbContext dbContext)
@@ -20,6 +21,7 @@ public class HouseService : IHouseService
         _houseCollection = dbContext.Houses;
         _categoryCollection = dbContext.Categories;
         _amenityCollection = dbContext.Amenities;
+        _reservationCollection = dbContext.Reservations;
         _mapper = mapper;
     }
 
@@ -102,5 +104,14 @@ public class HouseService : IHouseService
         }
 
         return dtos;
+    }
+
+    public async Task<bool> IsHouseInUseAsync(string houseId)
+    {
+        var today = DateTime.Now.AddHours(9).Date;
+        return await _reservationCollection.Find(x =>
+        x.HouseId == houseId &&
+        ReservationStatuses.Active.Contains(x.Status) &&
+        x.CheckOutDate >= today).AnyAsync();
     }
 }

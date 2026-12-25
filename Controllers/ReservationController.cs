@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using MYAcademy_StayholmProject.Dtos.ReservationDtos;
+using MYAcademy_StayholmProject.Entities.Enum;
 using MYAcademy_StayholmProject.Services.Abstract;
 
 namespace MYAcademy_StayholmProject.Controllers;
@@ -7,49 +8,61 @@ namespace MYAcademy_StayholmProject.Controllers;
 public class ReservationController : Controller
 {
     private readonly IReservationService _reservationService;
+    private readonly IHouseService _houseService;
+    private readonly ICustomerService _customerService;
 
-    public ReservationController(IReservationService reservationService)
+    public ReservationController(IReservationService reservationService, IHouseService houseService, ICustomerService customerService)
     {
         _reservationService = reservationService;
+        _houseService = houseService;
+        _customerService = customerService;
     }
 
+    public async Task<IActionResult> ReservationList() => View(await _reservationService.GetAllReservationsAsync());
 
-    public async Task<IActionResult> ReservationList()
+    [HttpGet]
+    public async Task<IActionResult> CreateReservation()
     {
-        var values = await _reservationService.GetAllReservationsAsync();
-        return View(values);
-    }
-
-    public IActionResult CreateReservation()
-    {
-        return View();
+        await PopulateSelectionListsAsync();
+        return View(new CreateReservationDto());
     }
 
     [HttpPost]
-    [ValidateAntiForgeryToken]
     public async Task<IActionResult> CreateReservation(CreateReservationDto createReservationDto)
     {
-        if (createReservationDto.CheckOutDate.Date <= createReservationDto.CheckInDate.Date)
+        if (ModelState.IsValid)
         {
-            ModelState.AddModelError(nameof(createReservationDto.CheckOutDate), "Çıkış tarihi giriş tarihinden sonra olmalıdır.");
+            var result = await _reservationService.CreateReservationAsync(createReservationDto);
+            if (result.Success)
+            {
+                TempData["SuccessMessage"] = "Rezervasyon başarıyla kaydedildi.";
+                return RedirectToAction("ReservationList");
+            }
+            ModelState.AddModelError(string.Empty, result.Error!);
         }
 
-        if (createReservationDto.GuestCount < 1)
-        {
-            ModelState.AddModelError(nameof(createReservationDto.GuestCount), "Misafir sayısı en az 1 olmalıdır.");
-        }
+        await PopulateSelectionListsAsync();
+        return View(createReservationDto);
+    }
 
-        if (createReservationDto.TotalPrice < 0)
-        {
-            ModelState.AddModelError(nameof(createReservationDto.TotalPrice), "Toplam tutar negatif olamaz.");
-        }
+    [HttpPost]
+    public async Task<IActionResult> UpdateStatus(string id, ReservationStatus status)
+    {
+        var result = await _reservationService.UpdateStatusAsync(id, status);
+        if (result.Success)
+            TempData["SuccessMessage"] = "Rezervasyon durumu güncellendi.";
+        else
+            TempData["ErrorMessage"] = result.Error;
 
-        if (!ModelState.IsValid)
-        {
-            return View(createReservationDto);
-        }
-
-        await _reservationService.CreateReservationAsync(createReservationDto);
         return RedirectToAction(nameof(ReservationList));
+    }
+
+    private async Task PopulateSelectionListsAsync()
+    {
+        var houses = await _houseService.GetAllHousesAsync();
+        ViewData["HouseOptions"] = houses.Where(x => x.IsActive).ToList();
+
+        var customers = await _customerService.GetAllCustomersAsync();
+        ViewData["CustomerOptions"] = customers.Where(x => x.IsActive).ToList();
     }
 }
