@@ -4,9 +4,10 @@ namespace MYAcademy_StayholmProject.Services.Abstract;
 
 public interface IHouseService
 {
-    Task<List<ResultHouseDto>> GetAllHousesAsync();
     Task CreateHouseAsync(CreateHouseDto createHouseDto);
-    Task UpdateHouseAsync(UpdateHouseDto createHouseDto);
-    Task DeleteHouseAsync(string id);
+    Task<bool> UpdateHouseAsync(UpdateHouseDto updateHouseDto);
+    Task<bool> DeleteHouseAsync(string id);
+    Task<List<ResultHouseDto>> GetAllHousesAsync();
     Task<GetByIdHouseDto> GetByIdHouseAsync(string id);
+    Task<bool> IsHouseInUseAsync(string houseId);
 }

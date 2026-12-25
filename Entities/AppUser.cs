@@ -1,8 +1,9 @@
-﻿namespace MYAcademy_StayholmProject.Entities;
+﻿using MYAcademy_StayholmProject.Entities.Common;
 
-public class AppUser
+namespace MYAcademy_StayholmProject.Entities;
+
+public class AppUser : AuditableEntity
 {
-    public string AppUserId { get; set; }
     public string Name { get; set; }
     public string Surname { get; set; }
     public string Email { get; set; }
@@ -12,7 +13,5 @@ public class AppUser
     public string? City { get; set; }
     public string? ProfileImageUrl { get; set; }
     public string? Role { get; set; }
-    public DateTime CreatedDate { get; set; }
-    public bool IsActive { get; set; }
     public bool IsEmailConfirmed { get; set; }
 }

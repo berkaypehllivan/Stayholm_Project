@@ -1,0 +1,823 @@
+﻿@model MYAcademy_StayholmProject.Dtos.CustomerDtos.CreateCustomerDto
+
+@{
+    var customerId = ViewData["CustomerId"]?.ToString();
+    var isEdit = !string.IsNullOrWhiteSpace(customerId);
+    var shortId = isEdit && customerId!.Length > 8
+        ? customerId[^8..].ToUpperInvariant()
+        : customerId;
+
+    var pageTitle = isEdit ? "Müşteri Güncelle" : "Yeni Müşteri Ekle";
+    var pageSubtitle = isEdit
+        ? "Mevcut müşteri bilgilerini, iletişim detaylarını veya hesap durumunu güncelleyin."
+        : "Rezervasyon ve iletişim süreçleri için yeni bir müşteri kaydı oluşturun.";
+    var submitText = isEdit ? "Müşteriyi Güncelle" : "Müşteriyi Kaydet";
+    var breadcrumbCurrent = isEdit ? "Müşteri Güncelle" : "Yeni Müşteri";
+
+    ViewData["Title"] = pageTitle;
+    ViewData["Breadcrumb"] = $"Genel Bakış / Sistem / Müşteriler / {(isEdit ? "Güncelle" : "Yeni Ekle")}";
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+}
+
+@section Styles {
+    <style>
+        .page-breadcrumb {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+
+            .page-breadcrumb .current {
+                color: var(--text-primary);
+                font-weight: 600;
+            }
+
+        .form-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr);
+            gap: 20px;
+            align-items: start;
+        }
+
+        .card-header {
+            padding: 16px 22px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .card-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .card-subtitle {
+            font-size: 12.5px;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
+        .form-row-2 {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+        }
+
+        .label-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .char-counter {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .input-icon-wrap {
+            position: relative;
+        }
+
+            .input-icon-wrap svg.lucide {
+                position: absolute;
+                left: 12px;
+                top: 50%;
+                transform: translateY(-50%);
+                width: 16px;
+                height: 16px;
+                color: var(--text-muted);
+                pointer-events: none;
+            }
+
+            .input-icon-wrap .form-control {
+                padding-left: 38px;
+            }
+
+        .form-hint {
+            font-size: 11.5px;
+            color: var(--text-muted);
+        }
+
+        /* Doğrulama (Validation) */
+        .validation-summary-valid {
+            display: none;
+        }
+
+        .validation-summary-errors {
+            padding: 12px 16px;
+            margin-bottom: 18px;
+            border-radius: var(--radius-md);
+            background-color: var(--status-rejected-bg);
+            border: 1px solid var(--status-rejected-border);
+            color: var(--status-rejected-text);
+            font-size: 13px;
+        }
+
+            .validation-summary-errors ul {
+                margin: 0;
+                padding-left: 18px;
+            }
+
+        .field-error {
+            font-size: 11.5px;
+            font-weight: 500;
+            color: var(--danger);
+        }
+
+            .field-error:empty,
+            .field-validation-valid:empty {
+                display: none;
+            }
+
+        .form-control.input-validation-error,
+        .form-control.is-invalid {
+            border-color: var(--danger);
+            background-color: var(--bg-surface);
+        }
+
+            .form-control.input-validation-error:focus,
+            .form-control.is-invalid:focus {
+                box-shadow: 0 0 0 3px var(--danger-soft);
+            }
+
+        /* Switch Toggle */
+        .switch-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 14px;
+            border-radius: var(--radius-sm);
+            background-color: var(--bg-surface-subtle);
+            border: 1px solid var(--border-color);
+            cursor: pointer;
+        }
+
+        .switch-title {
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .switch-desc {
+            font-size: 11.5px;
+            color: var(--text-secondary);
+        }
+
+        .switch-input {
+            appearance: none;
+            width: 42px;
+            height: 24px;
+            border-radius: 99px;
+            background-color: var(--border-strong);
+            position: relative;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: background-color 0.18s ease;
+        }
+
+            .switch-input::after {
+                content: '';
+                position: absolute;
+                top: 3px;
+                left: 3px;
+                width: 18px;
+                height: 18px;
+                border-radius: 50%;
+                background: #FFFFFF;
+                transition: transform 0.18s ease;
+            }
+
+            .switch-input:checked {
+                background-color: var(--color-terracotta);
+            }
+
+                .switch-input:checked::after {
+                    transform: translateX(18px);
+                }
+
+        /* Canlı Önizleme Kartı */
+        .preview-hero {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 14px;
+            border-radius: var(--radius-md);
+            background-color: var(--bg-surface-subtle);
+            border: 1px solid var(--border-color);
+        }
+
+        .preview-avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background-color: var(--color-terracotta-soft);
+            color: var(--color-terracotta);
+            border: 1px solid rgba(199, 107, 74, 0.24);
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+        }
+
+            .preview-avatar svg.lucide {
+                width: 22px;
+                height: 22px;
+            }
+
+        .preview-name {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text-primary);
+            word-break: break-word;
+        }
+
+        .preview-id {
+            font-size: 11.5px;
+            color: var(--text-muted);
+            font-variant-numeric: tabular-nums;
+            margin-top: 2px;
+        }
+
+        .preview-meta-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 14px;
+        }
+
+        .preview-meta-row {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding: 9px 12px;
+            border-radius: var(--radius-sm);
+            background-color: var(--bg-surface-subtle);
+            border: 1px solid var(--border-color);
+            font-size: 12.5px;
+            color: var(--text-secondary);
+            min-width: 0;
+        }
+
+            .preview-meta-row svg.lucide {
+                width: 15px;
+                height: 15px;
+                color: var(--text-muted);
+            }
+
+            .preview-meta-row span {
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+        .preview-status-row {
+            margin-top: 14px;
+            padding-top: 14px;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .btn:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+        }
+
+        @@media (max-width: 960px) {
+            .form-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @@media (max-width: 640px) {
+            .form-row-2 {
+                grid-template-columns: 1fr;
+                gap: 0;
+            }
+
+            .page-actions {
+                width: 100%;
+            }
+
+                .page-actions .btn {
+                    flex: 1;
+                }
+        }
+    </style>
+}
+
+<form asp-controller="Customer" asp-action="CreateCustomer" asp-route-id="@customerId" method="post" id="customerForm" novalidate>
+    <div class="page-header">
+        <div>
+            <nav class="page-breadcrumb" aria-label="Breadcrumb">
+                <a asp-controller="Home" asp-action="Index">Genel Bakış</a>
+                <span>/</span>
+                <a asp-controller="Customer" asp-action="CustomerList">Müşteriler</a>
+                <span>/</span>
+                <span class="current">@breadcrumbCurrent</span>
+            </nav>
+            <h1 class="page-title">@pageTitle</h1>
+            <p class="page-subtitle">@pageSubtitle</p>
+        </div>
+        <div class="page-actions">
+            <a asp-controller="Customer" asp-action="CustomerList" class="btn btn-ghost">
+                <i data-lucide="arrow-left"></i>
+                <span>Listeye Dön</span>
+            </a>
+            <button type="submit" class="btn btn-primary" id="submitBtn">
+                <i data-lucide="save"></i>
+                <span id="submitBtnText">@submitText</span>
+            </button>
+        </div>
+    </div>
+
+    <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+
+    <div class="form-layout">
+        <!-- SOL KOLON -->
+        <section class="card">
+            <div class="card-header">
+                <h2 class="card-title">Müşteri Bilgileri</h2>
+                <p class="card-subtitle">Ad soyad, iletişim kanalları ve hesap durumu.</p>
+            </div>
+            <div class="card-body">
+                <div class="form-row-2">
+                    <div class="form-group">
+                        <div class="label-row">
+                            <label asp-for="FirstName" class="form-label">Ad *</label>
+                            <span class="char-counter" id="firstNameCounter">0/50</span>
+                        </div>
+                        <div class="input-icon-wrap">
+                            <i data-lucide="user"></i>
+                            <input asp-for="FirstName" class="form-control" id="firstNameInput" maxlength="50" autocomplete="given-name" placeholder="Örn: Aylin" />
+                        </div>
+                        <span asp-validation-for="FirstName" class="field-error" id="firstNameError"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="label-row">
+                            <label asp-for="LastName" class="form-label">Soyad *</label>
+                            <span class="char-counter" id="lastNameCounter">0/50</span>
+                        </div>
+                        <div class="input-icon-wrap">
+                            <i data-lucide="user"></i>
+                            <input asp-for="LastName" class="form-control" id="lastNameInput" maxlength="50" autocomplete="family-name" placeholder="Örn: Karahan" />
+                        </div>
+                        <span asp-validation-for="LastName" class="field-error" id="lastNameError"></span>
+                    </div>
+                </div>
+
+                <div class="form-row-2">
+                    <div class="form-group">
+                        <label asp-for="Email" class="form-label">E-posta *</label>
+                        <div class="input-icon-wrap">
+                            <i data-lucide="mail"></i>
+                            <input asp-for="Email" type="email" class="form-control" id="emailInput" autocomplete="email" placeholder="Örn: aylin.karahan@ornek.com" />
+                        </div>
+                        <span asp-validation-for="Email" class="field-error" id="emailError"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label asp-for="Phone" class="form-label">Telefon *</label>
+                        <div class="input-icon-wrap">
+                            <i data-lucide="phone"></i>
+                            <input asp-for="Phone"
+                                   type="tel"
+                                   inputmode="tel"
+                                   class="form-control"
+                                   id="phoneInput"
+                                   autocomplete="tel"
+                                   placeholder="Örn: +90 (532) 123 45 67" />
+                        </div>
+                        <span class="form-hint">Yalnızca rakam (ve en başta +) girilebilir; format otomatik uygulanır.</span>
+                        <span asp-validation-for="Phone" class="field-error" id="phoneError"></span>
+                    </div>
+
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="switch-row" for="IsActive">
+                        <div>
+                            <div class="switch-title">Müşteri Aktif</div>
+                            <div class="switch-desc">Kapalıysa müşteri kaydı listede pasif olarak işaretlenir.</div>
+                        </div>
+                        <input type="checkbox" id="IsActive" name="IsActive" value="true" class="switch-input" @(Model?.IsActive == true ? "checked" : "") />
+                        <input type="hidden" name="IsActive" value="false" />
+                    </label>
+                </div>
+            </div>
+        </section>
+
+        <!-- SAĞ KOLON: CANLI ÖNİZLEME -->
+        <section class="card">
+            <div class="card-header">
+                <h2 class="card-title">Özet Önizleme</h2>
+                <p class="card-subtitle">Müşterinin listede nasıl görüneceği.</p>
+            </div>
+            <div class="card-body">
+                <div class="preview-hero">
+                    <div class="preview-avatar" id="previewAvatar">
+                        <i data-lucide="user"></i>
+                    </div>
+                    <div style="min-width: 0; flex: 1;">
+                        <div class="preview-name" id="previewName">Ad Soyad</div>
+                        @if (isEdit)
+                        {
+                            <div class="preview-id" title="@customerId">#@shortId</div>
+                        }
+                    </div>
+                </div>
+
+                <div class="preview-meta-list">
+                    <div class="preview-meta-row">
+                        <i data-lucide="mail"></i>
+                        <span id="previewEmail">E-posta belirtilmedi</span>
+                    </div>
+                    <div class="preview-meta-row" style="font-variant-numeric: tabular-nums;">
+                        <i data-lucide="phone"></i>
+                        <span id="previewPhone">Telefon belirtilmedi</span>
+                    </div>
+                </div>
+
+                <div class="preview-status-row">
+                    <span style="font-size: 12.5px; color: var(--text-secondary);">Durum</span>
+                    <span class="status-badge status-live" id="previewStatus">
+                        <i data-lucide="check-circle-2"></i>
+                        <span>Aktif</span>
+                    </span>
+                </div>
+            </div>
+        </section>
+    </div>
+</form>
+
+    @section Scripts {
+        <script>
+            (function () {
+                'use strict';
+
+                const form = document.getElementById('customerForm');
+                const submitBtn = document.getElementById('submitBtn');
+                const submitBtnText = document.getElementById('submitBtnText');
+                const firstNameInput = document.getElementById('firstNameInput');
+                const lastNameInput = document.getElementById('lastNameInput');
+                const emailInput = document.getElementById('emailInput');
+                const phoneInput = document.getElementById('phoneInput');
+                const statusInput = document.getElementById('IsActive');
+
+                const firstNameCounter = document.getElementById('firstNameCounter');
+                const lastNameCounter = document.getElementById('lastNameCounter');
+                const previewAvatar = document.getElementById('previewAvatar');
+                const previewName = document.getElementById('previewName');
+                const previewEmail = document.getElementById('previewEmail');
+                const previewPhone = document.getElementById('previewPhone');
+                const previewStatus = document.getElementById('previewStatus');
+
+                const emailPattern = /^[^\s@@]+@@[^\s@@]+\.[^\s@@]{2,}$/;
+                const phoneAllowedPattern = /^\+?[0-9()\s]+$/;
+
+                function countPhoneTokens(str) {
+                    return (str.match(/[0-9+]/g) || []).length;
+                }
+
+                function getCaretFromTokens(formatted, tokenCount) {
+                    if (tokenCount <= 0) return 0;
+                    let seen = 0;
+                    for (let i = 0; i < formatted.length; i++) {
+                        if (/[0-9+]/.test(formatted[i])) {
+                            seen++;
+                            if (seen === tokenCount) return i + 1;
+                        }
+                    }
+                    return formatted.length;
+                }
+
+                function formatPhone(raw) {
+                    const cleaned = raw.replace(/[^0-9+]/g, '');
+                    let hasPlus = cleaned.startsWith('+');
+                    let digits = cleaned.replace(/\D/g, '');
+
+                    if (!digits) {
+                        return hasPlus ? '+' : '';
+                    }
+
+                    // "905321234567" gibi + olmadan yapıştırılan TR numaraları
+                    if (!hasPlus && digits.startsWith('90') && digits.length >= 11) {
+                        hasPlus = true;
+                    }
+
+                    if (hasPlus) {
+                        if (digits.startsWith('90')) {
+                            while (digits.length > 2 && digits[2] === '0') {
+                                digits = '90' + digits.slice(3);
+                            }
+                            digits = digits.slice(0, 12);
+                            const rest = digits.slice(2);
+                            let out = '+90';
+                            if (rest.length > 0) out += ' (' + rest.slice(0, 3);
+                            if (rest.length > 3) out += ') ' + rest.slice(3, 6);
+                            if (rest.length > 6) out += ' ' + rest.slice(6, 8);
+                            if (rest.length > 8) out += ' ' + rest.slice(8, 10);
+                            return out;
+                        }
+
+                        if (digits.startsWith('81')) {
+                            digits = digits.slice(0, 12);
+                            const rest = digits.slice(2);
+                            let out = '+81';
+                            if (rest.length > 0) out += ' ' + rest.slice(0, 2);
+                            if (rest.length > 2) out += ' ' + rest.slice(2, 6);
+                            if (rest.length > 6) out += ' ' + rest.slice(6, 10);
+                            return out;
+                        }
+
+                        // Diğer uluslararası numaralar (E.164 max 15 hane)
+                        digits = digits.slice(0, 15);
+                        const parts = [];
+                        if (digits.length > 0) parts.push(digits.slice(0, 2));
+                        if (digits.length > 2) parts.push(digits.slice(2, 5));
+                        if (digits.length > 5) parts.push(digits.slice(5, 8));
+                        if (digits.length > 8) parts.push(digits.slice(8, 12));
+                        if (digits.length > 12) parts.push(digits.slice(12, 15));
+                        return '+' + parts.join(' ');
+                    }
+
+                    // Yurt içi: 0 ile başlayan (örn. 0 (532) 123 45 67)
+                    if (digits.startsWith('0')) {
+                        digits = digits.slice(0, 11);
+                        const rest = digits.slice(1);
+                        let out = '0';
+                        if (rest.length > 0) out += ' (' + rest.slice(0, 3);
+                        if (rest.length > 3) out += ') ' + rest.slice(3, 6);
+                        if (rest.length > 6) out += ' ' + rest.slice(6, 8);
+                        if (rest.length > 8) out += ' ' + rest.slice(8, 10);
+                        return out;
+                    }
+
+                    // Yurt içi: 0 olmadan girilen (örn. (532) 123 45 67)
+                    digits = digits.slice(0, 10);
+                    let out = '(' + digits.slice(0, 3);
+                    if (digits.length > 3) out += ') ' + digits.slice(3, 6);
+                    if (digits.length > 6) out += ' ' + digits.slice(6, 8);
+                    if (digits.length > 8) out += ' ' + digits.slice(8, 10);
+                    return out;
+                }
+
+                function applyPhoneMask(rawValue, caretPos) {
+                    const tokensBefore = countPhoneTokens(rawValue.slice(0, caretPos));
+                    const formatted = formatPhone(rawValue);
+                    phoneInput.value = formatted;
+
+                    const nextCaret = getCaretFromTokens(formatted, tokensBefore);
+                    try {
+                        phoneInput.setSelectionRange(nextCaret, nextCaret);
+                    } catch {
+                        // Desteklemeyen tarayıcı durumlarında sessizce geç
+                    }
+                }
+
+                function getInitials(first, last) {
+                    const f = first ? first.charAt(0).toLocaleUpperCase('tr-TR') : '';
+                    const l = last ? last.charAt(0).toLocaleUpperCase('tr-TR') : '';
+                    return f + l;
+                }
+
+                function updatePreview() {
+                    const first = firstNameInput.value.trim();
+                    const last = lastNameInput.value.trim();
+                    const email = emailInput.value.trim();
+                    const phone = phoneInput.value.trim();
+
+                    firstNameCounter.textContent = `${firstNameInput.value.length}/50`;
+                    lastNameCounter.textContent = `${lastNameInput.value.length}/50`;
+
+                    const fullName = `${first} ${last}`.trim();
+                    previewName.textContent = fullName || 'Ad Soyad';
+
+                    const initials = getInitials(first, last);
+                    if (initials) {
+                        previewAvatar.textContent = initials;
+                    } else {
+                        previewAvatar.innerHTML = '<i data-lucide="user"></i>';
+                    }
+
+                    previewEmail.textContent = email || 'E-posta belirtilmedi';
+                    previewPhone.textContent = phone || 'Telefon belirtilmedi';
+
+                    if (statusInput.checked) {
+                        previewStatus.className = 'status-badge status-live';
+                        previewStatus.innerHTML = '<i data-lucide="check-circle-2"></i><span>Aktif</span>';
+                    } else {
+                        previewStatus.className = 'status-badge status-passive';
+                        previewStatus.innerHTML = '<i data-lucide="pause-circle"></i><span>Pasif</span>';
+                    }
+
+                    if (window.tokiyaRefreshIcons) window.tokiyaRefreshIcons();
+                }
+
+                function setFieldError(input, errorEl, message) {
+                    errorEl.textContent = message || '';
+                    if (message) {
+                        input.classList.add('is-invalid');
+                        errorEl.classList.remove('field-validation-valid');
+                        errorEl.classList.add('field-validation-error');
+                    } else {
+                        input.classList.remove('is-invalid', 'input-validation-error');
+                        errorEl.classList.remove('field-validation-error');
+                        errorEl.classList.add('field-validation-valid');
+                    }
+                }
+
+                const validators = [
+                    {
+                        input: firstNameInput,
+                        errorEl: document.getElementById('firstNameError'),
+                        validate: (v) => {
+                            if (!v) return 'Ad zorunludur.';
+                            if (v.length < 2 || v.length > 50) return 'Ad 2-50 karakter arasında olmalıdır.';
+                            return '';
+                        }
+                    },
+                    {
+                        input: lastNameInput,
+                        errorEl: document.getElementById('lastNameError'),
+                        validate: (v) => {
+                            if (!v) return 'Soyad zorunludur.';
+                            if (v.length < 2 || v.length > 50) return 'Soyad 2-50 karakter arasında olmalıdır.';
+                            return '';
+                        }
+                    },
+                    {
+                        input: emailInput,
+                        errorEl: document.getElementById('emailError'),
+                        validate: (v) => {
+                            if (!v) return 'E-posta zorunludur.';
+                            if (!emailPattern.test(v)) return 'Geçerli bir e-posta giriniz.';
+                            return '';
+                        }
+                    },
+                    {
+                        input: phoneInput,
+                        errorEl: document.getElementById('phoneError'),
+                        validate: (v) => {
+                            if (!v) return 'Telefon zorunludur.';
+                            if (!phoneAllowedPattern.test(v)) return 'Geçerli bir telefon numarası giriniz.';
+                            const digits = v.replace(/\D/g, '');
+                            if (v.startsWith('+90')) {
+                                return digits.length === 12 ? '' : 'Türkiye numarası +90 sonrası 10 hane olmalıdır.';
+                            }
+                            if (v.startsWith('+81')) {
+                                return digits.length >= 10 && digits.length <= 12 ? '' : 'Geçerli bir Japonya telefon numarası giriniz.';
+                            }
+                            if (v.startsWith('+')) {
+                                return digits.length >= 8 && digits.length <= 15 ? '' : 'Geçerli bir uluslararası telefon numarası giriniz.';
+                            }
+                            const expectedLength = digits.startsWith('0') ? 11 : 10;
+                            return digits.length === expectedLength
+                                ? ''
+                                : 'Geçerli bir telefon numarası giriniz (örn. 0 (532) 123 45 67).';
+                        }
+                    }
+                ];
+
+                let phoneTouched = document.getElementById('phoneError').textContent.trim().length > 0;
+                const phoneValidator = validators[3];
+
+                phoneInput.addEventListener('keydown', (e) => {
+                    if (e.isComposing) return;
+
+                    const isShortcut = (e.ctrlKey || e.metaKey) && !e.altKey;
+                    if (isShortcut) return;
+
+                    const navKeys = [
+                        'Tab', 'Enter', 'Escape',
+                        'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown',
+                        'Home', 'End'
+                    ];
+                    if (navKeys.includes(e.key)) return;
+
+                    const val = phoneInput.value;
+                    const start = phoneInput.selectionStart ?? val.length;
+                    const end = phoneInput.selectionEnd ?? val.length;
+
+                    if (e.key === 'Backspace') {
+                        if (start === end && start > 0 && !/[0-9+]/.test(val[start - 1])) {
+                            e.preventDefault();
+                            let deleteIdx = start - 1;
+                            while (deleteIdx >= 0 && !/[0-9+]/.test(val[deleteIdx])) deleteIdx--;
+                            if (deleteIdx >= 0) {
+                                applyPhoneMask(val.slice(0, deleteIdx) + val.slice(start), deleteIdx);
+                                if (phoneTouched) setFieldError(phoneInput, phoneValidator.errorEl, phoneValidator.validate(phoneInput.value.trim()));
+                                updatePreview();
+                            }
+                        }
+                        return;
+                    }
+
+                    if (e.key === 'Delete') {
+                        if (start === end && start < val.length && !/[0-9+]/.test(val[start])) {
+                            e.preventDefault();
+                            let deleteIdx = start;
+                            while (deleteIdx < val.length && !/[0-9+]/.test(val[deleteIdx])) deleteIdx++;
+                            if (deleteIdx < val.length) {
+                                applyPhoneMask(val.slice(0, start) + val.slice(deleteIdx + 1), start);
+                                if (phoneTouched) setFieldError(phoneInput, phoneValidator.errorEl, phoneValidator.validate(phoneInput.value.trim()));
+                                updatePreview();
+                            }
+                        }
+                        return;
+                    }
+
+                    if (e.key === '+') {
+                        const hasPlusAlready = val.startsWith('+');
+                        const replacingPlus = hasPlusAlready && start === 0 && end > 0;
+                        if (start !== 0 || (hasPlusAlready && !replacingPlus)) {
+                            e.preventDefault();
+                        }
+                        return;
+                    }
+
+                    // Rakam dışındaki tüm yazdırılabilir karakterleri engelle (AltGr dahil)
+                    if (e.key.length === 1 && !/^[0-9]$/.test(e.key)) {
+                        e.preventDefault();
+                    }
+                });
+
+                phoneInput.addEventListener('paste', (e) => {
+                    const pasted = (e.clipboardData || window.clipboardData)?.getData('text') || '';
+                    e.preventDefault();
+
+                    const val = phoneInput.value;
+                    const start = phoneInput.selectionStart ?? val.length;
+                    const end = phoneInput.selectionEnd ?? val.length;
+
+                    const cleaned = pasted.replace(/[^0-9+]/g, '');
+                    const keepPlus = start === 0 && cleaned.startsWith('+');
+                    const sanitized = (keepPlus ? '+' : '') + cleaned.replace(/\+/g, '');
+
+                    applyPhoneMask(val.slice(0, start) + sanitized + val.slice(end), start + sanitized.length);
+                    if (phoneTouched) setFieldError(phoneInput, phoneValidator.errorEl, phoneValidator.validate(phoneInput.value.trim()));
+                    updatePreview();
+                });
+
+                phoneInput.addEventListener('input', () => {
+                    const caretPos = phoneInput.selectionStart ?? phoneInput.value.length;
+                    applyPhoneMask(phoneInput.value, caretPos);
+                    if (phoneTouched) setFieldError(phoneInput, phoneValidator.errorEl, phoneValidator.validate(phoneInput.value.trim()));
+                    updatePreview();
+                });
+
+                phoneInput.addEventListener('blur', () => {
+                    phoneTouched = true;
+                    setFieldError(phoneInput, phoneValidator.errorEl, phoneValidator.validate(phoneInput.value.trim()));
+                });
+
+                validators
+                    .filter(item => item.input !== phoneInput)
+                    .forEach(item => {
+                        let touched = item.errorEl.textContent.trim().length > 0;
+                        item.input.addEventListener('blur', () => {
+                            touched = true;
+                            setFieldError(item.input, item.errorEl, item.validate(item.input.value.trim()));
+                        });
+                        item.input.addEventListener('input', () => {
+                            if (touched) {
+                                setFieldError(item.input, item.errorEl, item.validate(item.input.value.trim()));
+                            }
+                            updatePreview();
+                        });
+                    });
+
+                statusInput.addEventListener('change', updatePreview);
+
+                form.addEventListener('submit', (e) => {
+                    let firstInvalid = null;
+                    validators.forEach(item => {
+                        const msg = item.validate(item.input.value.trim());
+                        setFieldError(item.input, item.errorEl, msg);
+                        if (msg && !firstInvalid) firstInvalid = item.input;
+                    });
+
+                    if (firstInvalid) {
+                        e.preventDefault();
+                        firstInvalid.focus();
+                        return;
+                    }
+
+                    submitBtn.disabled = true;
+                    submitBtnText.textContent = 'Kaydediliyor...';
+                });
+
+                // Düzenleme ekranında mevcut kayıt değerini maske formatına getir
+                if (phoneInput.value.trim()) {
+                    phoneInput.value = formatPhone(phoneInput.value);
+                }
+                updatePreview();
+            })();
+        </script>
+    }

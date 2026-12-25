@@ -1,5 +1,9 @@
 ﻿using AutoMapper;
+using MYAcademy_StayholmProject.Dtos.AmenityDtos;
 using MYAcademy_StayholmProject.Dtos.CategoryDtos;
+using MYAcademy_StayholmProject.Dtos.CustomerDtos;
+using MYAcademy_StayholmProject.Dtos.HouseDtos;
+using MYAcademy_StayholmProject.Dtos.ReservationDtos;
 using MYAcademy_StayholmProject.Dtos.ReviewDtos;
 using MYAcademy_StayholmProject.Entities;
 
@@ -9,14 +13,47 @@ public class GeneralMapping : Profile
 {
     public GeneralMapping()
     {
-        CreateMap<Category, CreateCategoryDto>().ReverseMap();
-        CreateMap<Category, UpdateCategoryDto>().ReverseMap();
-        CreateMap<Category, ResultCategoryDto>().ReverseMap();
-        CreateMap<Category, GetByIdCategoryDto>().ReverseMap();
+        CreateMap<CreateAmenityDto, Amenity>();
+        CreateMap<UpdateAmenityDto, Amenity>();
+        CreateMap<Amenity, ResultAmenityDto>();
+        CreateMap<Amenity, GetByIdAmenityDto>();
+        CreateMap<GetByIdAmenityDto, CreateAmenityDto>();
+        CreateMap<CreateAmenityDto, UpdateAmenityDto>();
 
-        CreateMap<Review, CreateReviewDto>().ReverseMap();
-        CreateMap<Review, UpdateReviewDto>().ReverseMap();
-        CreateMap<Review, ResultReviewDto>().ReverseMap();
-        CreateMap<Review, GetByIdReviewDto>().ReverseMap();
+
+        CreateMap<CreateCategoryDto, Category>();
+        CreateMap<UpdateCategoryDto, Category>();
+        CreateMap<Category, ResultCategoryDto>();
+        CreateMap<Category, GetByIdCategoryDto>();
+        CreateMap<GetByIdCategoryDto, CreateCategoryDto>();
+        CreateMap<CreateCategoryDto, UpdateCategoryDto>();
+
+        CreateMap<CreateReviewDto, Review>();
+        CreateMap<UpdateReviewDto, Review>();
+        CreateMap<Review, ResultReviewDto>();
+        CreateMap<Review, GetByIdReviewDto>();
+        CreateMap<GetByIdReviewDto, CreateReviewDto>();
+        CreateMap<CreateReviewDto, UpdateReviewDto>();
+
+        CreateMap<CreateHouseDto, House>();
+        CreateMap<UpdateHouseDto, House>();
+        CreateMap<House, ResultHouseDto>()
+            .ForMember(dest => dest.CategoryName, opt => opt.Ignore())
+            .ForMember(dest => dest.AmenityNames, opt => opt.Ignore());
+        CreateMap<House, GetByIdHouseDto>()
+            .ForMember(dest => dest.CategoryName, opt => opt.Ignore())
+            .ForMember(dest => dest.AmenityNames, opt => opt.Ignore());
+        CreateMap<GetByIdHouseDto, CreateHouseDto>();
+        CreateMap<CreateHouseDto, UpdateHouseDto>();
+
+        CreateMap<CreateCustomerDto, Customer>();
+        CreateMap<UpdateCustomerDto, Customer>();
+        CreateMap<Customer, ResultCustomerDto>();
+        CreateMap<Customer, GetByIdCustomerDto>();
+        CreateMap<GetByIdCustomerDto, CreateCustomerDto>();
+        CreateMap<CreateCustomerDto, UpdateCustomerDto>();
+
+        CreateMap<CreateReservationDto, Reservation>();
+        CreateMap<Reservation, ResultReservationDto>();
     }
 }

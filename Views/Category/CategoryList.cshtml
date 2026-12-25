@@ -1,299 +1,1131 @@
-﻿@model List<MYAcademy_StayholmProject.Dtos.CategoryDtos.ResultCategoryDto>
+﻿@using System.Globalization
+@using System.Text.Json
+@model List<MYAcademy_StayholmProject.Dtos.CategoryDtos.ResultCategoryDto>
+
 @{
     ViewData["Title"] = "Kategoriler";
+    ViewData["Breadcrumb"] = "Genel Bakış / Konaklama Yönetimi / Kategoriler";
     Layout = "~/Views/AdminLayout/Index.cshtml";
 
-    var items = Model ?? new List<MYAcademy_StayholmProject.Dtos.CategoryDtos.ResultCategoryDto>();
-    var total = items.Count;
-    var activeCount = items.Count(x => x.IsActive);
-    var passiveCount = total - activeCount;
-    var activeRate = total == 0 ? 0 : (int)Math.Round(activeCount * 100.0 / total);
+    var trCulture = new CultureInfo("tr-TR");
+    var categoryList = Model ?? new List<MYAcademy_StayholmProject.Dtos.CategoryDtos.ResultCategoryDto>();
 
-    var successMessage = TempData["Success"] as string;
-    var errorMessage = TempData["Error"] as string;
+    var totalCount = categoryList.Count;
+    var activeCount = categoryList.Count(x => x.IsActive);
+    var passiveCount = categoryList.Count(x => !x.IsActive);
+
+    static bool IsSafeUrl(string value) =>
+        value.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
+        || value.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+        || (value.StartsWith("/", StringComparison.Ordinal) && !value.StartsWith("//", StringComparison.Ordinal));
+
+    static bool IsLucideIconName(string value) =>
+        value.Length > 0 && value.All(c => (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-');
 }
 
-@functions {
-    // Create sayfasındaki ikon listesiyle aynı: ikon değeri → (etiket, renk tonu)
-    static readonly Dictionary<string, (string Label, string Tone)> IconMeta = new()
-    {
-        ["c-stuga"]      = ("Kır Evi", "forest"),
-        ["c-fjallstuga"] = ("Dağ Kulübesi", "fjall"),
-        ["c-skargard"]   = ("Takımada", "sea"),
-        ["c-lagenhet"]   = ("Daire", "city"),
-        ["c-herrgard"]   = ("Malikâne", "manor"),
-        ["c-glaskupol"]  = ("Cam Kubbe", "aurora"),
-        ["c-tradhus"]    = ("Ağaç Ev", "tree"),
-        ["c-husbat"]     = ("Tekne Ev", "canal"),
-        ["c-torp"]       = ("Köy Evi", "falu"),
-        ["c-fyr"]        = ("Deniz Feneri", "light")
-    };
+@section Styles {
+    <style>
+        .page-breadcrumb {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
 
-    static (string Label, string Tone) Meta(string icon) =>
-        !string.IsNullOrWhiteSpace(icon) && IconMeta.TryGetValue(icon, out var m) ? m : ("Özel ikon", "city");
-
-    // Listede olmayan / boş ikon değerinde genel etiket ikonu gösterilir
-    static string IconId(string icon) =>
-        !string.IsNullOrWhiteSpace(icon) && IconMeta.ContainsKey(icon) ? icon : "i-tag";
-
-    static string ShortId(string id) =>
-        string.IsNullOrEmpty(id) ? "—" : (id.Length > 8 ? "…" + id[^6..] : id);
-}
-
-@await Component.InvokeAsync("_CategoryListStyleComponentPartial")
-
-<main class="admin__main" id="main">
-    <div class="container">
-
-        <!-- Sayfa başlığı -->
-        <section class="page-header">
-            <div>
-                <ol class="breadcrumb">
-                    <li><a href="#">Gösterge Paneli</a></li>
-                    <li><a href="#">İlan Yönetimi</a></li>
-                    <li><span aria-current="page">Kategoriler</span></li>
-                </ol>
-                <h1 class="page-title">Kategoriler <span class="count-pill">@total</span></h1>
-                <p class="page-subtitle">İsveç'e özgü konaklama türlerini yönetin. Aktif kategoriler misafir sitesindeki filtrelerde ve ilan oluşturma adımında kullanılır.</p>
-            </div>
-            <div class="page-actions">
-                @if (total > 0)
-                {
-                    <button type="button" class="btn btn--secondary" id="exportBtn">
-                        <svg class="icon icon-sm"><use href="#i-download" /></svg>Dışa Aktar
-                    </button>
-                }
-                <a asp-action="CreateCategory" class="btn btn--primary">
-                    <svg class="icon icon-sm"><use href="#i-plus" /></svg>Yeni Kategori
-                </a>
-            </div>
-        </section>
-
-        <!-- Özet kartları -->
-        <section class="stats" aria-label="Kategori özeti">
-            <article class="stat">
-                <span class="stat__icon stat__icon--blue"><svg class="icon"><use href="#i-layers" /></svg></span>
-                <div><p class="stat__label">Toplam Kategori</p><p class="stat__value">@total</p></div>
-            </article>
-            <article class="stat">
-                <span class="stat__icon stat__icon--green"><svg class="icon"><use href="#i-check-circle" /></svg></span>
-                <div><p class="stat__label">Aktif Kategori</p><p class="stat__value">@activeCount<small>/ @total</small></p></div>
-            </article>
-            <article class="stat">
-                <span class="stat__icon stat__icon--gray"><svg class="icon"><use href="#i-x" /></svg></span>
-                <div><p class="stat__label">Pasif Kategori</p><p class="stat__value">@passiveCount</p></div>
-            </article>
-            <article class="stat">
-                <span class="stat__icon stat__icon--yellow"><svg class="icon"><use href="#i-chart" /></svg></span>
-                <div>
-                    <p class="stat__label">Aktiflik Oranı</p>
-                    <p class="stat__value">%@activeRate</p>
-                    <div class="stat__bar" aria-hidden="true"><span style="width:@(activeRate)%"></span></div>
-                </div>
-            </article>
-        </section>
-
-        <section class="card" aria-labelledby="listTitle">
-            <div class="card__header">
-                <div>
-                    <h2 class="card__title" id="listTitle">Kategori Listesi</h2>
-                    <p class="card__header-meta">Düzenlemek için kalem, silmek için çöp kutusu ikonunu kullanın.</p>
-                </div>
-            </div>
-
-            @if (total == 0)
-            {
-                <!-- Hiç kategori yok -->
-                <div class="empty-state" style="border-top:1px solid var(--c-border)">
-                    <span class="empty-state__icon"><svg class="icon"><use href="#i-tag" /></svg></span>
-                    <h3>Henüz kategori eklenmemiş</h3>
-                    <p>İlk konaklama türünü ekleyin; ev sahipleri ilan oluştururken bu kategorilerden seçim yapacak.</p>
-                    <a asp-action="CreateCategory" class="btn btn--primary" style="margin-top:6px">
-                        <svg class="icon icon-sm"><use href="#i-plus" /></svg>İlk Kategoriyi Ekle
-                    </a>
-                </div>
+            .page-breadcrumb .current {
+                color: var(--text-primary);
+                font-weight: 600;
             }
-            else
-            {
-                <!-- Filtreler -->
-                <div class="list-toolbar" role="search">
-                    <div class="table-toolbar__search">
-                        <label for="filterSearch" class="sr-only">Kategorilerde ara</label>
-                        <svg class="icon icon-sm"><use href="#i-search" /></svg>
-                        <input type="search" class="input" id="filterSearch" placeholder="Kategori adı veya ikon ara" autocomplete="off">
-                    </div>
 
-                    <div class="segmented" role="radiogroup" aria-label="Durum filtresi">
-                        <label><input type="radio" name="statusFilter" value="" checked><span>Tümü <b>@total</b></span></label>
-                        <label><input type="radio" name="statusFilter" value="active"><span>Aktif <b>@activeCount</b></span></label>
-                        <label><input type="radio" name="statusFilter" value="passive"><span>Pasif <b>@passiveCount</b></span></label>
-                    </div>
+        /* İstatistik Kartları */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px;
+            margin-bottom: 20px;
+        }
 
-                    <label for="sortSelect" class="sr-only">Sırala</label>
-                    <select class="select" id="sortSelect" style="width:auto;min-width:170px">
-                        <option value="default">Varsayılan sıra</option>
-                        <option value="az">Ada göre (A → Z)</option>
-                        <option value="za">Ada göre (Z → A)</option>
-                        <option value="active">Önce aktifler</option>
-                        <option value="passive">Önce pasifler</option>
-                    </select>
+        .stat-card {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 18px 20px;
+            box-shadow: var(--shadow-xs);
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            transition: border-color var(--transition), box-shadow var(--transition);
+        }
 
-                    <div class="view-switch" role="group" aria-label="Görünüm">
-                        <button type="button" data-view="table" aria-pressed="true" title="Tablo görünümü"><svg class="icon icon-sm"><use href="#i-menu" /></svg></button>
-                        <button type="button" data-view="grid" aria-pressed="false" title="Kart görünümü"><svg class="icon icon-sm"><use href="#i-dashboard" /></svg></button>
-                    </div>
-                </div>
+            .stat-card:hover {
+                border-color: var(--border-strong);
+                box-shadow: var(--shadow-sm);
+            }
 
-                <p class="list-meta" id="listMeta"><b>@total</b> kategori gösteriliyor</p>
+        .stat-label {
+            font-size: 12.5px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
 
-                <!-- Tablo görünümü -->
-                <div class="table-wrap" id="tableView">
-                    <table class="table cat-table">
-                        <thead>
-                            <tr>
-                                <th scope="col">#</th>
-                                <th scope="col">Kategori</th>
-                                <th scope="col">İkon Kodu</th>
-                                <th scope="col">Durum</th>
-                                <th scope="col">Kayıt Id</th>
-                                <th scope="col" class="text-right">İşlemler</th>
-                            </tr>
-                        </thead>
-                        <tbody id="tableBody">
-                            @{ var i = 0; }
-                            @foreach (var c in items)
-                            {
-                                i++;
-                                var meta = Meta(c.CategoryIcon);
-                                <tr class="@(c.IsActive ? "" : "is-passive")" data-item data-index="@i" data-id="@c.CategoryId" data-name="@c.CategoryName" data-icon="@c.CategoryIcon" data-label="@meta.Label" data-status="@(c.IsActive ? "active" : "passive")">
-                                    <td><span class="row-index">@i.ToString("00")</span></td>
-                                    <td>
-                                        <div class="category">
-                                            <span class="category__icon tone-@meta.Tone"><svg class="icon"><use href="#@IconId(c.CategoryIcon)" /></svg></span>
-                                            <div>
-                                                <span class="category__name">@c.CategoryName</span>
-                                                <span class="category__sv">@meta.Label</span>
-                                            </div>
-                                        </div>
-                                    </td>
-                                    <td><code class="slug">@(string.IsNullOrWhiteSpace(c.CategoryIcon) ? "—" : c.CategoryIcon)</code></td>
-                                    <td>
-                                        @if (c.IsActive)
+        .stat-value {
+            font-size: 26px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            line-height: 1.1;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .stat-desc {
+            font-size: 11.5px;
+            color: var(--text-muted);
+            margin-top: 6px;
+        }
+
+        .stat-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: var(--radius-sm);
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+        }
+
+            .stat-icon.total {
+                background-color: var(--bg-sand-soft);
+                color: var(--color-primary-dark);
+            }
+
+        [data-theme="dark"] .stat-icon.total {
+            color: var(--text-primary);
+        }
+
+        .stat-icon.live {
+            background-color: var(--status-live-bg);
+            color: var(--status-live-text);
+        }
+
+        .stat-icon.passive {
+            background-color: var(--status-passive-bg);
+            color: var(--status-passive-text);
+        }
+
+        /* Filtre Bar */
+        .filter-bar {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .search-box {
+            position: relative;
+            flex: 1;
+            min-width: 240px;
+        }
+
+            .search-box svg.lucide {
+                position: absolute;
+                left: 12px;
+                top: 50%;
+                transform: translateY(-50%);
+                width: 16px;
+                height: 16px;
+                color: var(--text-muted);
+                pointer-events: none;
+            }
+
+            .search-box .form-control {
+                padding-left: 36px;
+                height: 38px;
+            }
+
+        .filter-select {
+            width: auto;
+            min-width: 160px;
+            height: 38px;
+            cursor: pointer;
+        }
+
+        /* Tablo Hücreleri */
+        .data-table {
+            min-width: 960px;
+        }
+
+        .cat-cell {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .cat-icon-box {
+            width: 40px;
+            height: 40px;
+            border-radius: 9px;
+            background-color: var(--color-terracotta-soft);
+            color: var(--color-terracotta);
+            border: 1px solid rgba(199, 107, 74, 0.22);
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+            overflow: hidden;
+            font-size: 18px;
+        }
+
+            .cat-icon-box img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+                display: block;
+            }
+
+            .cat-icon-box svg.lucide {
+                width: 19px;
+                height: 19px;
+            }
+
+        .cat-info {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 0;
+        }
+
+        .cat-name {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .cat-id {
+            font-size: 11.5px;
+            color: var(--text-muted);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .icon-code {
+            display: inline-flex;
+            align-items: center;
+            max-width: 240px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            padding: 3px 9px;
+            border-radius: 6px;
+            background-color: var(--bg-sand-soft);
+            color: var(--text-secondary);
+            font-size: 12px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        }
+
+        .detail-cell {
+            text-align: center;
+            width: 64px;
+        }
+
+        .actions-cell {
+            text-align: right;
+            width: 108px;
+            white-space: nowrap;
+        }
+
+        .action-btns {
+            display: inline-flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 6px;
+        }
+
+        .icon-btn.edit:hover {
+            background-color: var(--bg-sand-soft);
+            color: var(--color-primary-dark);
+        }
+
+        [data-theme="dark"] .icon-btn.edit:hover {
+            color: var(--text-primary);
+        }
+
+        .icon-btn.danger {
+            color: var(--danger);
+        }
+
+            .icon-btn.danger:hover:not(:disabled) {
+                background-color: var(--danger-soft);
+            }
+
+        .icon-btn:disabled {
+            opacity: 0.42;
+            cursor: not-allowed;
+        }
+
+        .modal-header-start {
+            justify-content: flex-start;
+            align-items: flex-start;
+            gap: 14px;
+        }
+
+        .modal-icon-danger {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background-color: var(--danger-soft);
+            color: var(--danger);
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+        }
+
+        .modal-desc {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        .modal-highlight {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 18px;
+        }
+
+        /* Boş Durum */
+        .empty-state {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 56px 24px;
+            text-align: center;
+        }
+
+            .empty-state.active {
+                display: flex;
+            }
+
+        .empty-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background-color: var(--bg-sand-soft);
+            color: var(--text-secondary);
+            display: grid;
+            place-items: center;
+            margin-bottom: 14px;
+        }
+
+            .empty-icon svg.lucide {
+                width: 24px;
+                height: 24px;
+            }
+
+        .empty-title {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .empty-desc {
+            font-size: 13px;
+            color: var(--text-secondary);
+            max-width: 380px;
+            margin-bottom: 16px;
+        }
+
+        /* Pagination */
+        .pagination-bar {
+            padding: 14px 20px;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .pagination-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 12.5px;
+            color: var(--text-secondary);
+            flex-wrap: wrap;
+        }
+
+        .page-size-select {
+            height: 32px;
+            padding: 0 8px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-surface-subtle);
+            color: var(--text-primary);
+            font-size: 12.5px;
+            cursor: pointer;
+        }
+
+        .pagination-controls {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .page-btn {
+            min-width: 34px;
+            height: 34px;
+            padding: 0 10px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-surface);
+            color: var(--text-primary);
+            font-size: 12.5px;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+            .page-btn:hover:not(:disabled) {
+                background-color: var(--bg-sand-soft);
+                border-color: var(--border-strong);
+            }
+
+            .page-btn.active {
+                background-color: var(--color-primary-dark);
+                border-color: var(--color-primary-dark);
+                color: #FFFFFF;
+            }
+
+        [data-theme="dark"] .page-btn.active {
+            background-color: var(--color-terracotta);
+            border-color: var(--color-terracotta);
+        }
+
+        .page-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        /* Detay Modal */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(20, 24, 18, 0.55);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 300;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+
+            .modal-backdrop.open {
+                opacity: 1;
+                pointer-events: auto;
+            }
+
+        .modal-dialog {
+            width: 100%;
+            max-width: 500px;
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-md);
+            padding: 24px;
+            transform: translateY(8px);
+            transition: transform 0.2s ease;
+        }
+
+        .modal-backdrop.open .modal-dialog {
+            transform: translateY(0);
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .modal-title {
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .detail-hero {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 14px;
+            border-radius: var(--radius-md);
+            background-color: var(--bg-surface-subtle);
+            border: 1px solid var(--border-color);
+            margin-bottom: 14px;
+        }
+
+        .detail-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .detail-item {
+            padding: 10px 12px;
+            border-radius: var(--radius-sm);
+            background-color: var(--bg-surface-subtle);
+            border: 1px solid var(--border-color);
+        }
+
+        .detail-item-label {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .detail-item-val {
+            font-size: 13px;
+            font-weight: 600;
+            margin-top: 2px;
+            word-break: break-all;
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 18px;
+            gap: 10px;
+        }
+
+        .audit-main {
+            font-size: 12.5px;
+            font-weight: 500;
+            color: var(--text-primary);
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .audit-sub {
+            font-size: 11.5px;
+            color: var(--text-muted);
+            max-width: 150px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .audit-empty {
+            font-size: 12.5px;
+            color: var(--text-muted);
+        }
+
+        .detail-grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        @@media (max-width: 520px) {
+            .detail-grid-2 {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @@media (max-width: 900px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @@media (max-width: 680px) {
+            .page-actions {
+                width: 100%;
+            }
+
+                .page-actions .btn {
+                    flex: 1;
+                }
+
+            .filter-select {
+                flex: 1;
+                min-width: 130px;
+            }
+
+            .pagination-bar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .pagination-controls {
+                justify-content: center;
+                flex-wrap: wrap;
+            }
+        }
+    </style>
+}
+
+<!-- Sayfa Başlığı -->
+<div class="page-header">
+    <div>
+        <nav class="page-breadcrumb" aria-label="Breadcrumb">
+            <a asp-controller="Home" asp-action="Index">Genel Bakış</a>
+            <span>/</span>
+            <span>Konaklama Yönetimi</span>
+            <span>/</span>
+            <span class="current">Kategoriler</span>
+        </nav>
+        <h1 class="page-title">Kategoriler</h1>
+        <p class="page-subtitle">Konaklama ilanlarında kullanılan kategorileri görüntüleyin, arayın ve yeni kategoriler ekleyin.</p>
+    </div>
+    <div class="page-actions">
+        <a asp-controller="Category" asp-action="CreateCategory" class="btn btn-primary">
+            <i data-lucide="plus"></i>
+            <span>Yeni Kategori Ekle</span>
+        </a>
+    </div>
+</div>
+
+<!-- İstatistik Kartları -->
+<section class="stats-grid" aria-label="Kategori özet istatistikleri">
+    <article class="stat-card">
+        <div>
+            <div class="stat-label">Toplam Kategori</div>
+            <div class="stat-value">@totalCount</div>
+            <div class="stat-desc">Kayıtlı toplam kategori</div>
+        </div>
+        <div class="stat-icon total"><i data-lucide="tags"></i></div>
+    </article>
+
+    <article class="stat-card">
+        <div>
+            <div class="stat-label">Aktif Kategoriler</div>
+            <div class="stat-value">@activeCount</div>
+            <div class="stat-desc">Kullanıma açık kategoriler</div>
+        </div>
+        <div class="stat-icon live"><i data-lucide="check-circle-2"></i></div>
+    </article>
+
+    <article class="stat-card">
+        <div>
+            <div class="stat-label">Pasif Kategoriler</div>
+            <div class="stat-value">@passiveCount</div>
+            <div class="stat-desc">Şu anda pasif olanlar</div>
+        </div>
+        <div class="stat-icon passive"><i data-lucide="pause-circle"></i></div>
+    </article>
+</section>
+
+<!-- Tablo & Filtreleme Kartı -->
+<section class="table-card" aria-label="Kategori listesi">
+    @if (totalCount == 0)
+    {
+        <div class="empty-state active">
+            <div class="empty-icon"><i data-lucide="tags"></i></div>
+            <h3 class="empty-title">Henüz kategori kaydı bulunmuyor</h3>
+            <p class="empty-desc">İlk konaklama kategorinizi ekleyerek ilan sınıflandırmasına başlayabilirsiniz.</p>
+            <a asp-controller="Category" asp-action="CreateCategory" class="btn btn-primary">
+                <i data-lucide="plus"></i>
+                <span>İlk Kategoriyi Ekle</span>
+            </a>
+        </div>
+    }
+    else
+    {
+        <div class="filter-bar">
+            <div class="search-box">
+                <i data-lucide="search"></i>
+                <input type="search" id="searchInput" class="form-control" placeholder="Kategori adı, ikon, oluşturan/güncelleyen veya ID ara..." aria-label="Kategori ara" />
+            </div>
+
+            <select id="statusFilter" class="form-control filter-select" aria-label="Durum filtresi">
+                <option value="">Tüm Durumlar</option>
+                <option value="active">Aktif</option>
+                <option value="passive">Pasif</option>
+            </select>
+
+            <select id="sortSelect" class="form-control filter-select" aria-label="Sıralama">
+                <option value="name-asc">İsim: A-Z</option>
+                <option value="name-desc">İsim: Z-A</option>
+                <option value="status-active">Durum: Aktifler Üstte</option>
+                <option value="newest">Oluşturulma: En Yeni</option>
+                <option value="oldest">Oluşturulma: En Eski</option>
+                <option value="updated-desc">Güncellenme: En Yeni</option>
+            </select>
+
+            <button type="button" class="btn btn-ghost" id="clearFiltersBtn">
+                <i data-lucide="rotate-ccw"></i>
+                <span>Temizle</span>
+            </button>
+        </div>
+
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Kategori</th>
+                        <th>İkon Değeri</th>
+                        <th>Durum</th>
+                        <th>Oluşturulma</th>
+                        <th>Güncellenme</th>
+                        <th>Detay</th>
+                        <th style="text-align: right;">İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody id="categoriesTableBody">
+                    @foreach (var item in categoryList)
+                    {
+                        var iconVal = item.CategoryIcon?.Trim() ?? "";
+                        var isUrl = IsSafeUrl(iconVal);
+                        var isLucide = !isUrl && IsLucideIconName(iconVal);
+                        var shortId = !string.IsNullOrEmpty(item.Id) && item.Id.Length > 8
+                            ? item.Id[^8..].ToUpperInvariant()
+                            : (item.Id ?? "-");
+                        var hasCreatedAt = item.CreatedAt != default;
+                        var createdDisplay = hasCreatedAt ? item.CreatedAt.ToString("dd.MM.yyyy", trCulture) : "—";
+                        var createdDetailDisplay = hasCreatedAt ? item.CreatedAt.ToString("dd.MM.yyyy HH:mm", trCulture) : "—";
+                        var createdSortVal = hasCreatedAt ? item.CreatedAt.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture) : "";
+                        var createdByDisplay = string.IsNullOrWhiteSpace(item.CreatedBy) ? "—" : item.CreatedBy.Trim();
+
+                        var hasUpdatedAt = item.UpdatedAt.HasValue && item.UpdatedAt.Value != default;
+                        var updatedDisplay = hasUpdatedAt ? item.UpdatedAt!.Value.ToString("dd.MM.yyyy", trCulture) : "—";
+                        var updatedDetailDisplay = hasUpdatedAt ? item.UpdatedAt!.Value.ToString("dd.MM.yyyy HH:mm", trCulture) : "Henüz güncellenmedi";
+                        var updatedSortVal = hasUpdatedAt ? item.UpdatedAt!.Value.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture) : "";
+                        var updatedByDisplay = string.IsNullOrWhiteSpace(item.UpdatedBy) ? "—" : item.UpdatedBy.Trim();
+                        <tr class="category-row"
+                            data-id="@(item.Id ?? "")"
+                            data-name="@(item.CategoryName ?? "")"
+                            data-icon="@iconVal"
+                            data-active="@(item.IsActive ? "true" : "false")"
+                            data-created="@createdSortVal"
+                            data-created-display="@createdDetailDisplay"
+                            data-created-by="@createdByDisplay"
+                            data-updated="@updatedSortVal"
+                            data-updated-display="@updatedDetailDisplay"
+                            data-updated-by="@updatedByDisplay"
+                            data-search="@($"{item.CategoryName} {iconVal} {item.Id} {item.CreatedBy} {item.UpdatedBy}".ToLower(trCulture))">
+
+                            <td>
+                                <div class="cat-cell">
+                                    <div class="cat-icon-box" title="@iconVal">
+                                        @if (isUrl)
                                         {
-                                            <span class="badge badge--dot badge--success">Aktif</span>
+                                            <img src="@iconVal" alt="@item.CategoryName" loading="lazy"
+                                                 onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';" />
+                                            <i data-lucide="tag" style="display:none;"></i>
+                                        }
+                                        else if (isLucide)
+                                        {
+                                            <i data-lucide="@iconVal"></i>
+                                        }
+                                        else if (!string.IsNullOrWhiteSpace(iconVal) && iconVal.Length <= 4)
+                                        {
+                                            <span>@iconVal</span>
                                         }
                                         else
                                         {
-                                            <span class="badge badge--dot badge--neutral">Pasif</span>
+                                            <i data-lucide="tag"></i>
                                         }
-                                    </td>
-                                    <td>
-                                        <button type="button" class="id-chip" data-copy="@c.CategoryId" title="Id'yi kopyala">
-                                            @ShortId(c.CategoryId)<svg class="icon icon-xs"><use href="#i-layers" /></svg>
-                                        </button>
-                                    </td>
-                                    <td class="text-right">
-                                        <div class="row-actions">
-                                            <a asp-action="UpdateCategory" asp-route-id="@c.CategoryId" class="action-btn" aria-label="@c.CategoryName düzenle" title="Düzenle">
-                                                <svg class="icon icon-sm"><use href="#i-edit" /></svg>
-                                            </a>
-                                            <button type="button" class="action-btn action-btn--danger" data-delete data-id="@c.CategoryId" data-name="@c.CategoryName" aria-label="@c.CategoryName sil" title="Sil">
-                                                <svg class="icon icon-sm"><use href="#i-trash" /></svg>
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            }
-                            <tr class="table-empty" id="tableEmpty" hidden>
-                                <td colspan="6"><b>Kategori bulunamadı</b>Arama veya filtre kriterlerini değiştirerek tekrar deneyin.</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-
-                <!-- Kart görünümü -->
-                <div class="cat-grid" id="gridView" hidden>
-                    @{ var j = 0; }
-                    @foreach (var c in items)
-                    {
-                        j++;
-                        var meta = Meta(c.CategoryIcon);
-                        <article class="cat-card @(c.IsActive ? "" : "is-passive")" data-item data-index="@j" data-name="@c.CategoryName" data-icon="@c.CategoryIcon" data-label="@meta.Label" data-status="@(c.IsActive ? "active" : "passive")">
-                            <div class="cat-card__top">
-                                <span class="cat-card__icon tone-@meta.Tone"><svg class="icon"><use href="#@IconId(c.CategoryIcon)" /></svg></span>
-                                @if (c.IsActive)
+                                    </div>
+                                    <div class="cat-info">
+                                        <span class="cat-name">@item.CategoryName</span>
+                                        <span class="cat-id" title="@item.Id">#@shortId</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                @if (!string.IsNullOrWhiteSpace(iconVal))
                                 {
-                                    <span class="badge badge--dot badge--success">Aktif</span>
+                                    <span class="icon-code" title="@iconVal">@iconVal</span>
                                 }
                                 else
                                 {
-                                    <span class="badge badge--dot badge--neutral">Pasif</span>
+                                    <span style="color: var(--text-muted); font-size: 12.5px;">Belirtilmemiş</span>
                                 }
-                            </div>
-                            <div style="min-width:0">
-                                <h3 class="cat-card__name" title="@c.CategoryName">@c.CategoryName</h3>
-                                <p class="cat-card__sub">@meta.Label</p>
-                            </div>
-                            <div class="cat-card__foot">
-                                <code class="slug">@(string.IsNullOrWhiteSpace(c.CategoryIcon) ? "—" : c.CategoryIcon)</code>
-                                <div class="row-actions">
-                                    <a asp-action="UpdateCategory" asp-route-id="@c.CategoryId" class="action-btn" aria-label="@c.CategoryName düzenle" title="Düzenle">
-                                        <svg class="icon icon-sm"><use href="#i-edit" /></svg>
+                            </td>
+                            <td>
+                                @if (item.IsActive)
+                                {
+                                    <span class="status-badge status-live">
+                                        <i data-lucide="check-circle-2"></i>
+                                        <span>Aktif</span>
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="status-badge status-passive">
+                                        <i data-lucide="pause-circle"></i>
+                                        <span>Pasif</span>
+                                    </span>
+                                }
+                            </td>
+                            <td>
+                                @if (hasCreatedAt || createdByDisplay != "—")
+                                {
+                                    <div class="audit-main" title="@createdDetailDisplay">@createdDisplay</div>
+                                    <div class="audit-sub" title="@createdByDisplay">@createdByDisplay</div>
+                                }
+                                else
+                                {
+                                    <span class="audit-empty">—</span>
+                                }
+                            </td>
+                            <td>
+                                @if (hasUpdatedAt || updatedByDisplay != "—")
+                                {
+                                    <div class="audit-main" title="@updatedDetailDisplay">@updatedDisplay</div>
+                                    <div class="audit-sub" title="@updatedByDisplay">@updatedByDisplay</div>
+                                }
+                                else
+                                {
+                                    <span class="audit-empty">—</span>
+                                }
+                            </td>
+                            <td class="detail-cell">
+                                <button type="button" class="icon-btn btn-detail" aria-label="Detayları görüntüle" title="Detayları Görüntüle">
+                                    <i data-lucide="eye"></i>
+                                </button>
+                            </td>
+                            <td class="actions-cell">
+                                <div class="action-btns">
+                                    <a asp-controller="Category" asp-action="CreateCategory" asp-route-id="@item.Id"
+                                       class="icon-btn edit" aria-label="Güncelle" title="Güncelle">
+                                        <i data-lucide="pencil"></i>
                                     </a>
-                                    <button type="button" class="action-btn action-btn--danger" data-delete data-id="@c.CategoryId" data-name="@c.CategoryName" aria-label="@c.CategoryName sil" title="Sil">
-                                        <svg class="icon icon-sm"><use href="#i-trash" /></svg>
+                                    <button type="button" class="icon-btn danger btn-delete" aria-label="Sil" title="Sil">
+                                        <i data-lucide="trash-2"></i>
                                     </button>
                                 </div>
-                            </div>
-                        </article>
+                            </td>
+                        </tr>
                     }
-                    <div class="grid-empty" id="gridEmpty" hidden>
-                        <b>Kategori bulunamadı</b>Arama veya filtre kriterlerini değiştirerek tekrar deneyin.
-                    </div>
-                </div>
-
-                <div class="card__footer">
-                    <p class="table-toolbar__meta" style="margin:0">Toplam <b>@total</b> kategori · <b>@activeCount</b> aktif · <b>@passiveCount</b> pasif</p>
-                    <a asp-action="CreateCategory" class="btn btn--secondary btn--sm">
-                        <svg class="icon icon-sm"><use href="#i-plus" /></svg>Kategori Ekle
-                    </a>
-                </div>
-            }
-        </section>
-
-    </div>
-</main>
-
-<!-- Silme onayı -->
-<dialog class="modal modal--sm" id="deleteModal" aria-labelledby="deleteTitle">
-    <form asp-action="DeleteCategory" method="post" class="modal__form">
-        <input type="hidden" name="id" id="deleteId" />
-        <div class="modal__header">
-            <div>
-                <h2 class="modal__title" id="deleteTitle">Kategoriyi sil</h2>
-                <p class="modal__subtitle">Bu işlem geri alınamaz.</p>
-            </div>
-            <button type="button" class="icon-btn" data-close aria-label="Kapat"><svg class="icon"><use href="#i-x" /></svg></button>
+                </tbody>
+            </table>
         </div>
-        <div class="modal__body">
-            <div class="alert alert--danger">
-                <svg class="icon"><use href="#i-alert" /></svg>
-                <div><b id="deleteName"></b> kategorisi kalıcı olarak silinecek. Bu kategoriye bağlı ilanlar kategorisiz kalabilir; yalnızca gizlemek istiyorsanız kategoriyi <b>Pasif</b> yapmayı tercih edin.</div>
-            </div>
-        </div>
-        <div class="modal__footer">
-            <button type="button" class="btn btn--secondary" data-close>Vazgeç</button>
-            <button type="submit" class="btn btn--danger" id="deleteSubmit">
-                <svg class="icon icon-sm"><use href="#i-trash" /></svg>Evet, sil
+
+        <!-- Filtre Sonucu Boş Ekranı -->
+        <div class="empty-state" id="emptyFilterState">
+            <div class="empty-icon"><i data-lucide="search-x"></i></div>
+            <h3 class="empty-title">Eşleşen kategori bulunamadı</h3>
+            <p class="empty-desc">Arama kriterlerinize veya seçili durum filtresine uygun kategori mevcut değil.</p>
+            <button type="button" class="btn btn-ghost" id="emptyResetBtn">
+                <i data-lucide="rotate-ccw"></i>
+                <span>Filtreleri Temizle</span>
             </button>
         </div>
-    </form>
-</dialog>
 
-<!-- Bildirim: Controller'da TempData["Success"] / TempData["Error"] atanırsa gösterilir -->
-<div class="page-toast @(errorMessage != null ? "is-error" : "")" id="pageToast" role="status" aria-live="polite">
-    <svg class="icon"><use href="#@(errorMessage != null ? "i-alert" : "i-check-circle")" /></svg>
-    <span id="pageToastText">@(errorMessage ?? successMessage)</span>
+        <!-- Pagination -->
+        <div class="pagination-bar" id="paginationBar">
+            <div class="pagination-info">
+                <span id="paginationSummary"></span>
+                <label style="display:inline-flex; align-items:center; gap:6px;">
+                    <span>Sayfa başına:</span>
+                    <select id="pageSizeSelect" class="page-size-select" aria-label="Sayfa başına kayıt">
+                        <option value="10" selected>10</option>
+                        <option value="20">20</option>
+                        <option value="50">50</option>
+                    </select>
+                </label>
+            </div>
+            <div class="pagination-controls" id="paginationControls"></div>
+        </div>
+    }
+</section>
+
+<!-- Detay Modalı -->
+<div class="modal-backdrop" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
+    <div class="modal-dialog">
+        <div class="modal-header">
+            <h2 class="modal-title" id="detailModalTitle">Kategori Detayı</h2>
+            <button type="button" class="icon-btn" id="closeDetailBtn" aria-label="Kapat">
+                <i data-lucide="x"></i>
+            </button>
+        </div>
+        <div class="detail-hero">
+            <div class="cat-icon-box" id="detailIconBox" style="width: 48px; height: 48px;"></div>
+            <div>
+                <div style="font-size: 16px; font-weight: 700;" id="detailName"></div>
+                <div id="detailStatusWrap" style="margin-top: 4px;"></div>
+            </div>
+        </div>
+        <div class="detail-list">
+            <div class="detail-item">
+                <div class="detail-item-label">Kategori ID</div>
+                <div class="detail-item-val" id="detailId"></div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-item-label">İkon Değeri</div>
+                <div class="detail-item-val" id="detailIconVal"></div>
+            </div>
+        </div>
+        <div class="detail-grid-2">
+            <div class="detail-item">
+                <div class="detail-item-label">Oluşturulma Tarihi</div>
+                <div class="detail-item-val" id="detailCreatedAt"></div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-item-label">Oluşturan</div>
+                <div class="detail-item-val" id="detailCreatedBy"></div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-item-label">Güncellenme Tarihi</div>
+                <div class="detail-item-val" id="detailUpdatedAt"></div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-item-label">Güncelleyen</div>
+                <div class="detail-item-val" id="detailUpdatedBy"></div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-ghost" id="detailDoneBtn">Kapat</button>
+        </div>
+    </div>
 </div>
 
-    @await Component.InvokeAsync("_CategoryListScriptsComponentPartial")
+<!-- Silme Onay Modalı -->
+<div class="modal-backdrop" id="deleteModal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+    <div class="modal-dialog">
+        <div class="modal-header modal-header-start">
+            <div class="modal-icon-danger"><i data-lucide="trash-2"></i></div>
+            <div>
+                <h2 class="modal-title" id="deleteModalTitle">Kategoriyi Sil</h2>
+                <p class="modal-desc">
+                    <span class="modal-highlight" id="deleteTargetName">Bu kategori</span> kaydını kalıcı olarak silmek istediğinize emin misiniz? Bu işlem geri alınamaz.
+                </p>
+            </div>
+        </div>
+        <form asp-controller="Category" asp-action="DeleteCategory" method="post" class="modal-footer">
+            <input type="hidden" name="id" id="deleteTargetId" />
+            <button type="button" class="btn btn-ghost" id="cancelDeleteBtn">Vazgeç</button>
+            <button type="submit" class="btn btn-danger">
+                <i data-lucide="trash-2"></i>
+                <span>Evet, Sil</span>
+            </button>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            'use strict';
+
+            const successMsg = @Html.Raw(JsonSerializer.Serialize(TempData["SuccessMessage"]?.ToString()));
+            if (successMsg && window.tokiyaToast) {
+                window.tokiyaToast('İşlem Tamamlandı', successMsg, 'success');
+            }
+
+            const detailModal = document.getElementById('detailModal');
+            const deleteModal = document.getElementById('deleteModal');
+            const tbody = document.getElementById('categoriesTableBody');
+            const allRows = tbody ? Array.from(tbody.querySelectorAll('tr.category-row')) : [];
+
+            function isSafeUrl(url) {
+                return /^https?:\/\//i.test(url) || (url.startsWith('/') && !url.startsWith('//'));
+            }
+
+            function isLucideName(val) {
+                return /^[a-z0-9-]+$/.test(val);
+            }
+
+            function renderIcon(container, raw) {
+                container.innerHTML = '';
+                const val = (raw || '').trim();
+                if (isSafeUrl(val)) {
+                    const img = document.createElement('img');
+                    img.src = val;
+                    img.alt = 'Kategori ikonu';
+                    img.onerror = () => {
+                        container.innerHTML = '<i data-lucide="tag"></i>';
+                        if (window.tokiyaRefreshIcons) window.tokiyaRefreshIcons();
+                    };
+                    container.appendChild(img);
+                } else if (isLucideName(val)) {
+                    const icon = document.createElement('i');
+                    icon.setAttribute('data-lucide', val);
+                    container.appendChild(icon);
+                } else if (val.length > 0 && val.length <= 4) {
+                    const span = document.createElement('span');
+                    span.textContent = val;
+                    container.appendChild(span);
+                } else {
+                    container.innerHTML = '<i data-lucide="tag"></i>';
+                }
+                if (window.tokiyaRefreshIcons) window.tokiyaRefreshIcons();
+            }
+
+            function openDetailModal(row) {
+                document.getElementById('detailName').textContent = row.dataset.name || '-';
+                document.getElementById('detailId').textContent = row.dataset.id || '-';
+                document.getElementById('detailIconVal').textContent = row.dataset.icon || 'Belirtilmemiş';
+                document.getElementById('detailCreatedAt').textContent = row.dataset.createdDisplay || '—';
+                document.getElementById('detailCreatedBy').textContent = row.dataset.createdBy || '—';
+                document.getElementById('detailUpdatedAt').textContent = row.dataset.updatedDisplay || 'Henüz güncellenmedi';
+                document.getElementById('detailUpdatedBy').textContent = row.dataset.updatedBy || '—';
+                renderIcon(document.getElementById('detailIconBox'), row.dataset.icon);
+
+                const isActive = row.dataset.active === 'true';
+                const statusWrap = document.getElementById('detailStatusWrap');
+                statusWrap.innerHTML = isActive
+                    ? '<span class="status-badge status-live"><i data-lucide="check-circle-2"></i><span>Aktif</span></span>'
+                    : '<span class="status-badge status-passive"><i data-lucide="pause-circle"></i><span>Pasif</span></span>';
+                if (window.tokiyaRefreshIcons) window.tokiyaRefreshIcons();
+
+                detailModal.classList.add('open');
+            }
+
+            function openDeleteModal(row) {
+                document.getElementById('deleteTargetName').textContent = row.dataset.name || 'Bu kategori';
+                document.getElementById('deleteTargetId').value = row.dataset.id || '';
+                deleteModal.classList.add('open');
+            }
+
+            function closeModals() {
+                detailModal.classList.remove('open');
+                deleteModal.classList.remove('open');
+            }
+
+            document.addEventListener('click', (e) => {
+                const detailBtn = e.target.closest('.btn-detail');
+                if (detailBtn) {
+                    const row = detailBtn.closest('tr.category-row');
+                    if (row) openDetailModal(row);
+                    return;
+                }
+
+                const deleteBtn = e.target.closest('.btn-delete');
+                if (deleteBtn) {
+                    const row = deleteBtn.closest('tr.category-row');
+                    if (row) openDeleteModal(row);
+                }
+            });
+
+            document.getElementById('closeDetailBtn').addEventListener('click', closeModals);
+            document.getElementById('detailDoneBtn').addEventListener('click', closeModals);
+            document.getElementById('cancelDeleteBtn').addEventListener('click', closeModals);
+            detailModal.addEventListener('click', (e) => { if (e.target === detailModal) closeModals(); });
+            deleteModal.addEventListener('click', (e) => { if (e.target === deleteModal) closeModals(); });
+            document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModals(); });
+
+            if (allRows.length === 0) return;
+
+            const state = { search: '', status: '', sort: 'name-asc', page: 1, pageSize: 10 };
+            const searchInput = document.getElementById('searchInput');
+            const statusFilter = document.getElementById('statusFilter');
+            const sortSelect = document.getElementById('sortSelect');
+            const pageSizeSelect = document.getElementById('pageSizeSelect');
+            const emptyFilterState = document.getElementById('emptyFilterState');
+            const paginationBar = document.getElementById('paginationBar');
+
+            function applyView() {
+                const q = state.search.trim().toLocaleLowerCase('tr-TR');
+                const filtered = allRows.filter(row => {
+                    const matchSearch = !q || row.dataset.search.includes(q);
+                    const matchStatus = !state.status ||
+                        (state.status === 'active' && row.dataset.active === 'true') ||
+                        (state.status === 'passive' && row.dataset.active === 'false');
+                    return matchSearch && matchStatus;
+                });
+
+                filtered.sort((a, b) => {
+                    switch (state.sort) {
+                        case 'newest':
+                            if (!a.dataset.created && !b.dataset.created) return a.dataset.name.localeCompare(b.dataset.name, 'tr');
+                            if (!a.dataset.created) return 1;
+                            if (!b.dataset.created) return -1;
+                            return b.dataset.created.localeCompare(a.dataset.created);
+                        case 'oldest':
+                            if (!a.dataset.created && !b.dataset.created) return a.dataset.name.localeCompare(b.dataset.name, 'tr');
+                            if (!a.dataset.created) return 1;
+                            if (!b.dataset.created) return -1;
+                            return a.dataset.created.localeCompare(b.dataset.created);
+                        case 'updated-desc':
+                            if (!a.dataset.updated && !b.dataset.updated) return a.dataset.name.localeCompare(b.dataset.name, 'tr');
+                            if (!a.dataset.updated) return 1;
+                            if (!b.dataset.updated) return -1;
+                            return b.dataset.updated.localeCompare(a.dataset.updated);
+                        case 'name-desc':
+                            return b.dataset.name.localeCompare(a.dataset.name, 'tr');
+                        case 'status-active':
+                            if (a.dataset.active !== b.dataset.active) return a.dataset.active === 'true' ? -1 : 1;
+                            return a.dataset.name.localeCompare(b.dataset.name, 'tr');
+                        case 'name-asc':
+                        default:
+                            return a.dataset.name.localeCompare(b.dataset.name, 'tr');
+                    }
+                });
+
+                allRows.forEach(r => r.style.display = 'none');
+
+                const total = filtered.length;
+                if (total === 0) {
+                    emptyFilterState.classList.add('active');
+                    paginationBar.style.display = 'none';
+                    return;
+                }
+
+                emptyFilterState.classList.remove('active');
+                paginationBar.style.display = 'flex';
+
+                const totalPages = Math.max(1, Math.ceil(total / state.pageSize));
+                if (state.page > totalPages) state.page = totalPages;
+
+                const startIdx = (state.page - 1) * state.pageSize;
+                const visibleSlice = filtered.slice(startIdx, startIdx + state.pageSize);
+                filtered.forEach(r => tbody.appendChild(r));
+                visibleSlice.forEach(r => r.style.display = '');
+
+                document.getElementById('paginationSummary').textContent =
+                    `Toplam ${total} kategoriden ${startIdx + 1}–${startIdx + visibleSlice.length} arası gösteriliyor`;
+
+                const controls = document.getElementById('paginationControls');
+                controls.innerHTML = '';
+
+                const addBtn = (label, targetPage, disabled, active) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = `page-btn${active ? ' active' : ''}`;
+                    btn.disabled = disabled;
+                    btn.textContent = label;
+                    btn.addEventListener('click', () => {
+                        if (!disabled && targetPage !== state.page) {
+                            state.page = targetPage;
+                            applyView();
+                        }
+                    });
+                    controls.appendChild(btn);
+                };
+
+                addBtn('Önceki', state.page - 1, state.page === 1, false);
+                for (let p = 1; p <= totalPages; p++) addBtn(String(p), p, false, p === state.page);
+                addBtn('Sonraki', state.page + 1, state.page === totalPages, false);
+            }
+
+            function resetFilters() {
+                state.search = ''; state.status = ''; state.sort = 'name-asc'; state.page = 1;
+                searchInput.value = ''; statusFilter.value = ''; sortSelect.value = 'name-asc';
+                applyView();
+            }
+
+            searchInput.addEventListener('input', (e) => { state.search = e.target.value; state.page = 1; applyView(); });
+            statusFilter.addEventListener('change', (e) => { state.status = e.target.value; state.page = 1; applyView(); });
+            sortSelect.addEventListener('change', (e) => { state.sort = e.target.value; state.page = 1; applyView(); });
+            pageSizeSelect.addEventListener('change', (e) => { state.pageSize = Number(e.target.value); state.page = 1; applyView(); });
+            document.getElementById('clearFiltersBtn').addEventListener('click', resetFilters);
+            document.getElementById('emptyResetBtn').addEventListener('click', resetFilters);
+
+            applyView();
+        })();
+    </script>
+}

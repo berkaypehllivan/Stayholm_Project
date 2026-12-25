@@ -1,3 +1,6 @@
+using MongoDB.Driver;
+using MYAcademy_StayholmProject.Context;
+using MYAcademy_StayholmProject.Entities;
 using MYAcademy_StayholmProject.Services.Abstract;
 using MYAcademy_StayholmProject.Services.Concrete;
 using MYAcademy_StayholmProject.Settings;
@@ -7,19 +10,22 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.Configure<DatabaseSettings>(builder.Configuration.GetSection("DatabaseSettingsKey"));
 builder.Services.AddAutoMapper(typeof(Program));
 
+builder.Services.AddSingleton<MongoDbContext>();
+
 builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<IReviewService, ReviewService>();
+builder.Services.AddScoped<IReservationService, ReservationService>();
+builder.Services.AddScoped<IHouseService, HouseService>();
+builder.Services.AddScoped<IAmenityService, AmenityService>();
+builder.Services.AddScoped<ICustomerService, CustomerService>();
 
-// Add services to the container.
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
 
@@ -32,8 +38,18 @@ app.MapStaticAssets();
 
 app.MapControllerRoute(
     name: "default",
-    pattern: "{controller=Home}/{action=Index}/{id?}")
+    pattern: "{controller=House}/{action=HouseList}/{id?}")
     .WithStaticAssets();
 
+
+using (var scope = app.Services.CreateScope())
+{
+    var dbContext = scope.ServiceProvider.GetRequiredService<MongoDbContext>();
+    await dbContext.Houses.Indexes.CreateManyAsync(new[]
+        {
+        new CreateIndexModel<House>(Builders<House>.IndexKeys.Ascending(x => x.CategoryId)),
+        new CreateIndexModel<House>(Builders<House>.IndexKeys.Ascending(x => x.AmenityIds))
+    });
+}
 
 app.Run();

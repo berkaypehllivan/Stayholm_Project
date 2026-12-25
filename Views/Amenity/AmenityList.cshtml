@@ -1,0 +1,1024 @@
+﻿@using System.Globalization
+@using System.Text.Json
+@model List<MYAcademy_StayholmProject.Dtos.AmenityDtos.ResultAmenityDto>
+
+@{
+    ViewData["Title"] = "Olanaklar";
+    ViewData["Breadcrumb"] = "Genel Bakış / Konaklama Yönetimi / Olanaklar";
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+
+    var trCulture = new CultureInfo("tr-TR");
+    var amenityList = Model ?? new List<MYAcademy_StayholmProject.Dtos.AmenityDtos.ResultAmenityDto>();
+
+    var totalCount = amenityList.Count;
+    var activeCount = amenityList.Count(x => x.IsActive);
+    var passiveCount = amenityList.Count(x => !x.IsActive);
+}
+
+@section Styles {
+    <style>
+        .page-breadcrumb {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+
+            .page-breadcrumb .current {
+                color: var(--text-primary);
+                font-weight: 600;
+            }
+
+        /* İstatistik Kartları */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 18px 20px;
+            box-shadow: var(--shadow-xs);
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            transition: border-color var(--transition), box-shadow var(--transition);
+        }
+
+            .stat-card:hover {
+                border-color: var(--border-strong);
+                box-shadow: var(--shadow-sm);
+            }
+
+        .stat-label {
+            font-size: 12.5px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+
+        .stat-value {
+            font-size: 26px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            line-height: 1.1;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .stat-desc {
+            font-size: 11.5px;
+            color: var(--text-muted);
+            margin-top: 6px;
+        }
+
+        .stat-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: var(--radius-sm);
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+        }
+
+            .stat-icon.total {
+                background-color: var(--bg-sand-soft);
+                color: var(--color-primary-dark);
+            }
+
+        [data-theme="dark"] .stat-icon.total {
+            color: var(--text-primary);
+        }
+
+        .stat-icon.live {
+            background-color: var(--status-live-bg);
+            color: var(--status-live-text);
+        }
+
+        .stat-icon.passive {
+            background-color: var(--status-passive-bg);
+            color: var(--status-passive-text);
+        }
+
+        /* Filtre Bar */
+        .filter-bar {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .search-box {
+            position: relative;
+            flex: 1;
+            min-width: 240px;
+        }
+
+            .search-box svg.lucide {
+                position: absolute;
+                left: 12px;
+                top: 50%;
+                transform: translateY(-50%);
+                width: 16px;
+                height: 16px;
+                color: var(--text-muted);
+                pointer-events: none;
+            }
+
+            .search-box .form-control {
+                padding-left: 36px;
+                height: 38px;
+            }
+
+        .filter-select {
+            width: auto;
+            min-width: 160px;
+            height: 38px;
+            cursor: pointer;
+        }
+
+        /* Tablo Hücreleri */
+        .data-table {
+            min-width: 860px;
+        }
+
+        .amenity-cell {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .amenity-icon-box {
+            width: 40px;
+            height: 40px;
+            border-radius: 9px;
+            background-color: var(--color-terracotta-soft);
+            color: var(--color-terracotta);
+            border: 1px solid rgba(199, 107, 74, 0.22);
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+        }
+
+            .amenity-icon-box svg.lucide {
+                width: 19px;
+                height: 19px;
+            }
+
+        .amenity-info {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 0;
+        }
+
+        .amenity-name {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .amenity-id {
+            font-size: 11.5px;
+            color: var(--text-muted);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .detail-cell {
+            text-align: center;
+            width: 64px;
+        }
+
+        .actions-cell {
+            text-align: right;
+            width: 108px;
+            white-space: nowrap;
+        }
+
+        .action-btns {
+            display: inline-flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 6px;
+        }
+
+        .icon-btn.edit:hover {
+            background-color: var(--bg-sand-soft);
+            color: var(--color-primary-dark);
+        }
+
+        [data-theme="dark"] .icon-btn.edit:hover {
+            color: var(--text-primary);
+        }
+
+        .icon-btn.danger {
+            color: var(--danger);
+        }
+
+            .icon-btn.danger:hover:not(:disabled) {
+                background-color: var(--danger-soft);
+            }
+
+        .icon-btn:disabled {
+            opacity: 0.42;
+            cursor: not-allowed;
+        }
+
+        /* Boş Durum */
+        .empty-state {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 56px 24px;
+            text-align: center;
+        }
+
+            .empty-state.active {
+                display: flex;
+            }
+
+        .empty-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background-color: var(--bg-sand-soft);
+            color: var(--text-secondary);
+            display: grid;
+            place-items: center;
+            margin-bottom: 14px;
+        }
+
+            .empty-icon svg.lucide {
+                width: 24px;
+                height: 24px;
+            }
+
+        .empty-title {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .empty-desc {
+            font-size: 13px;
+            color: var(--text-secondary);
+            max-width: 380px;
+            margin-bottom: 16px;
+        }
+
+        /* Pagination */
+        .pagination-bar {
+            padding: 14px 20px;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .pagination-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 12.5px;
+            color: var(--text-secondary);
+            flex-wrap: wrap;
+        }
+
+        .page-size-select {
+            height: 32px;
+            padding: 0 8px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-surface-subtle);
+            color: var(--text-primary);
+            font-size: 12.5px;
+            cursor: pointer;
+        }
+
+        .pagination-controls {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .page-btn {
+            min-width: 34px;
+            height: 34px;
+            padding: 0 10px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-surface);
+            color: var(--text-primary);
+            font-size: 12.5px;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+            .page-btn:hover:not(:disabled) {
+                background-color: var(--bg-sand-soft);
+                border-color: var(--border-strong);
+            }
+
+            .page-btn.active {
+                background-color: var(--color-primary-dark);
+                border-color: var(--color-primary-dark);
+                color: #FFFFFF;
+            }
+
+        [data-theme="dark"] .page-btn.active {
+            background-color: var(--color-terracotta);
+            border-color: var(--color-terracotta);
+        }
+
+        .page-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        /* Modallar */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(20, 24, 18, 0.55);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 300;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+
+            .modal-backdrop.open {
+                opacity: 1;
+                pointer-events: auto;
+            }
+
+        .modal-dialog {
+            width: 100%;
+            max-width: 500px;
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-md);
+            padding: 24px;
+            transform: translateY(8px);
+            transition: transform 0.2s ease;
+        }
+
+        .modal-backdrop.open .modal-dialog {
+            transform: translateY(0);
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .modal-header-start {
+            justify-content: flex-start;
+            align-items: flex-start;
+            gap: 14px;
+        }
+
+        .modal-icon-danger {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background-color: var(--danger-soft);
+            color: var(--danger);
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+        }
+
+        .modal-title {
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .modal-desc {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+            margin-top: 4px;
+        }
+
+        .modal-highlight {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .detail-hero {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 14px;
+            border-radius: var(--radius-md);
+            background-color: var(--bg-surface-subtle);
+            border: 1px solid var(--border-color);
+            margin-bottom: 14px;
+        }
+
+        .detail-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .detail-item {
+            padding: 10px 12px;
+            border-radius: var(--radius-sm);
+            background-color: var(--bg-surface-subtle);
+            border: 1px solid var(--border-color);
+        }
+
+        .detail-item-label {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .detail-item-val {
+            font-size: 13px;
+            font-weight: 600;
+            margin-top: 2px;
+            word-break: break-all;
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 18px;
+        }
+
+        .audit-main {
+            font-size: 12.5px;
+            font-weight: 500;
+            color: var(--text-primary);
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .audit-sub {
+            font-size: 11.5px;
+            color: var(--text-muted);
+            max-width: 150px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .audit-empty {
+            font-size: 12.5px;
+            color: var(--text-muted);
+        }
+
+        .detail-grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+
+        @@media (max-width: 520px) {
+            .detail-grid-2 {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @@media (max-width: 900px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @@media (max-width: 680px) {
+            .page-actions {
+                width: 100%;
+            }
+
+                .page-actions .btn {
+                    flex: 1;
+                }
+
+            .filter-select {
+                flex: 1;
+                min-width: 130px;
+            }
+
+            .pagination-bar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .pagination-controls {
+                justify-content: center;
+                flex-wrap: wrap;
+            }
+        }
+    </style>
+}
+<!-- Sayfa Başlığı -->
+<div class="page-header">
+    <div>
+        <nav class="page-breadcrumb" aria-label="Breadcrumb">
+            <a asp-controller="Home" asp-action="Index">Genel Bakış</a>
+            <span>/</span>
+            <span>Konaklama Yönetimi</span>
+            <span>/</span>
+            <span class="current">Olanaklar</span>
+        </nav>
+        <h1 class="page-title">Olanaklar</h1>
+        <p class="page-subtitle">Konaklama ilanlarında sunulan olanakları görüntüleyin, arayın ve yeni olanaklar ekleyin.</p>
+    </div>
+    <div class="page-actions">
+        <a asp-controller="Amenity" asp-action="CreateAmenity" class="btn btn-primary">
+            <i data-lucide="plus"></i>
+            <span>Yeni Olanak Ekle</span>
+        </a>
+    </div>
+</div>
+
+<!-- İstatistik Kartları -->
+<section class="stats-grid" aria-label="Olanak özet istatistikleri">
+    <article class="stat-card">
+        <div>
+            <div class="stat-label">Toplam Olanak</div>
+            <div class="stat-value">@totalCount</div>
+            <div class="stat-desc">Kayıtlı toplam olanak</div>
+        </div>
+        <div class="stat-icon total"><i data-lucide="sparkles"></i></div>
+    </article>
+
+    <article class="stat-card">
+        <div>
+            <div class="stat-label">Aktif Olanaklar</div>
+            <div class="stat-value">@activeCount</div>
+            <div class="stat-desc">Kullanıma açık olanaklar</div>
+        </div>
+        <div class="stat-icon live"><i data-lucide="check-circle-2"></i></div>
+    </article>
+
+    <article class="stat-card">
+        <div>
+            <div class="stat-label">Pasif Olanaklar</div>
+            <div class="stat-value">@passiveCount</div>
+            <div class="stat-desc">Şu anda pasif olanlar</div>
+        </div>
+        <div class="stat-icon passive"><i data-lucide="pause-circle"></i></div>
+    </article>
+</section>
+
+<!-- Tablo & Filtreleme Kartı -->
+<section class="table-card" aria-label="Olanak listesi">
+    @if (totalCount == 0)
+    {
+        <div class="empty-state active">
+            <div class="empty-icon"><i data-lucide="sparkles"></i></div>
+            <h3 class="empty-title">Henüz olanak kaydı bulunmuyor</h3>
+            <p class="empty-desc">İlk konaklama olanağını ekleyerek ilan özelliklerini yönetmeye başlayabilirsiniz.</p>
+            <a asp-controller="Amenity" asp-action="CreateAmenity" class="btn btn-primary">
+                <i data-lucide="plus"></i>
+                <span>İlk Olanağı Ekle</span>
+            </a>
+        </div>
+    }
+    else
+    {
+        <div class="filter-bar">
+            <div class="search-box">
+                <i data-lucide="search"></i>
+                <input type="search" id="searchInput" class="form-control" placeholder="Olanak adı, oluşturan/güncelleyen veya ID ara..." aria-label="Olanak ara" />
+            </div>
+
+            <select id="statusFilter" class="form-control filter-select" aria-label="Durum filtresi">
+                <option value="">Tüm Durumlar</option>
+                <option value="active">Aktif</option>
+                <option value="passive">Pasif</option>
+            </select>
+
+            <select id="sortSelect" class="form-control filter-select" aria-label="Sıralama">
+                <option value="name-asc">İsim: A-Z</option>
+                <option value="name-desc">İsim: Z-A</option>
+                <option value="status-active">Durum: Aktifler Üstte</option>
+                <option value="newest">Oluşturulma: En Yeni</option>
+                <option value="oldest">Oluşturulma: En Eski</option>
+                <option value="updated-desc">Güncellenme: En Yeni</option>
+            </select>
+
+            <button type="button" class="btn btn-ghost" id="clearFiltersBtn">
+                <i data-lucide="rotate-ccw"></i>
+                <span>Temizle</span>
+            </button>
+        </div>
+
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Olanak</th>
+                        <th>Durum</th>
+                        <th>Oluşturulma</th>
+                        <th>Güncellenme</th>
+                        <th style="text-align: center;">Detay</th>
+                        <th style="text-align: right;">İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody id="amenitiesTableBody">
+                    @foreach (var item in amenityList)
+                    {
+                        var shortId = !string.IsNullOrEmpty(item.Id) && item.Id.Length > 8
+                            ? item.Id[^8..].ToUpperInvariant()
+                            : (item.Id ?? "-");
+
+                        var hasCreatedAt = item.CreatedAt != default;
+                        var createdDisplay = hasCreatedAt ? item.CreatedAt.ToString("dd.MM.yyyy", trCulture) : "—";
+                        var createdDetailDisplay = hasCreatedAt ? item.CreatedAt.ToString("dd.MM.yyyy HH:mm", trCulture) : "—";
+                        var createdSortVal = hasCreatedAt ? item.CreatedAt.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture) : "";
+                        var createdByDisplay = string.IsNullOrWhiteSpace(item.CreatedBy) ? "—" : item.CreatedBy.Trim();
+
+                        var updatedAtValue = item.UpdatedAt.GetValueOrDefault();
+                        var hasUpdatedAt = updatedAtValue != default;
+                        var updatedDisplay = hasUpdatedAt ? updatedAtValue.ToString("dd.MM.yyyy", trCulture) : "—";
+                        var updatedDetailDisplay = hasUpdatedAt ? updatedAtValue.ToString("dd.MM.yyyy HH:mm", trCulture) : "Henüz güncellenmedi";
+                        var updatedSortVal = hasUpdatedAt ? updatedAtValue.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture) : "";
+                        var updatedByDisplay = string.IsNullOrWhiteSpace(item.UpdatedBy) ? "—" : item.UpdatedBy.Trim();
+
+                        <tr class="amenity-row"
+                            data-id="@(item.Id ?? "")"
+                            data-name="@(item.Name ?? "")"
+                            data-active="@(item.IsActive ? "true" : "false")"
+                            data-created="@createdSortVal"
+                            data-created-display="@createdDetailDisplay"
+                            data-created-by="@createdByDisplay"
+                            data-updated="@updatedSortVal"
+                            data-updated-display="@updatedDetailDisplay"
+                            data-updated-by="@updatedByDisplay"
+                            data-search="@($"{item.Name} {item.Id} {item.CreatedBy} {item.UpdatedBy}".ToLower(trCulture))">
+                            <td>
+                                <div class="amenity-cell">
+                                    <div class="amenity-icon-box">
+                                        <i data-lucide="sparkles"></i>
+                                    </div>
+                                    <div class="amenity-info">
+                                        <span class="amenity-name">@item.Name</span>
+                                        <span class="amenity-id" title="@item.Id">#@shortId</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                @if (item.IsActive)
+                                {
+                                    <span class="status-badge status-live">
+                                        <i data-lucide="check-circle-2"></i>
+                                        <span>Aktif</span>
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="status-badge status-passive">
+                                        <i data-lucide="pause-circle"></i>
+                                        <span>Pasif</span>
+                                    </span>
+                                }
+                            </td>
+                            <td>
+                                @if (hasCreatedAt || createdByDisplay != "—")
+                                {
+                                    <div class="audit-main" title="@createdDetailDisplay">@createdDisplay</div>
+                                    <div class="audit-sub" title="@createdByDisplay">@createdByDisplay</div>
+                                }
+                                else
+                                {
+                                    <span class="audit-empty">—</span>
+                                }
+                            </td>
+                            <td>
+                                @if (hasUpdatedAt || updatedByDisplay != "—")
+                                {
+                                    <div class="audit-main" title="@updatedDetailDisplay">@updatedDisplay</div>
+                                    <div class="audit-sub" title="@updatedByDisplay">@updatedByDisplay</div>
+                                }
+                                else
+                                {
+                                    <span class="audit-empty">—</span>
+                                }
+                            </td>
+                            <td class="detail-cell">
+                                <button type="button" class="icon-btn btn-detail" aria-label="Detayları görüntüle" title="Detayları Görüntüle">
+                                    <i data-lucide="eye"></i>
+                                </button>
+                            </td>
+                            <td class="actions-cell">
+                                <div class="action-btns">
+                                    <a asp-controller="Amenity" asp-action="CreateAmenity" asp-route-id="@item.Id"
+                                       class="icon-btn edit" aria-label="Güncelle" title="Güncelle">
+                                        <i data-lucide="pencil"></i>
+                                    </a>
+                                    <button type="button" class="icon-btn danger btn-delete" aria-label="Sil" title="Sil">
+                                        <i data-lucide="trash-2"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Filtre Sonucu Boş Ekranı -->
+        <div class="empty-state" id="emptyFilterState">
+            <div class="empty-icon"><i data-lucide="search-x"></i></div>
+            <h3 class="empty-title">Eşleşen olanak bulunamadı</h3>
+            <p class="empty-desc">Arama kriterlerinize veya seçili durum filtresine uygun olanak mevcut değil.</p>
+            <button type="button" class="btn btn-ghost" id="emptyResetBtn">
+                <i data-lucide="rotate-ccw"></i>
+                <span>Filtreleri Temizle</span>
+            </button>
+        </div>
+
+        <!-- Pagination -->
+        <div class="pagination-bar" id="paginationBar">
+            <div class="pagination-info">
+                <span id="paginationSummary"></span>
+                <label style="display:inline-flex; align-items:center; gap:6px;">
+                    <span>Sayfa başına:</span>
+                    <select id="pageSizeSelect" class="page-size-select" aria-label="Sayfa başına kayıt">
+                        <option value="10" selected>10</option>
+                        <option value="20">20</option>
+                        <option value="50">50</option>
+                    </select>
+                </label>
+            </div>
+            <div class="pagination-controls" id="paginationControls"></div>
+        </div>
+    }
+</section>
+
+<!-- Detay Modalı -->
+<div class="modal-backdrop" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
+    <div class="modal-dialog">
+        <div class="modal-header">
+            <h2 class="modal-title" id="detailModalTitle">Olanak Detayı</h2>
+            <button type="button" class="icon-btn" id="closeDetailBtn" aria-label="Kapat">
+                <i data-lucide="x"></i>
+            </button>
+        </div>
+        <div class="detail-hero">
+            <div class="amenity-icon-box" style="width: 48px; height: 48px;">
+                <i data-lucide="sparkles"></i>
+            </div>
+            <div>
+                <div style="font-size: 16px; font-weight: 700;" id="detailName"></div>
+                <div id="detailStatusWrap" style="margin-top: 4px;"></div>
+            </div>
+        </div>
+        <div class="detail-list">
+            <div class="detail-item">
+                <div class="detail-item-label">Olanak ID</div>
+                <div class="detail-item-val" id="detailId"></div>
+            </div>
+            <div class="detail-grid-2">
+                <div class="detail-item">
+                    <div class="detail-item-label">Oluşturulma Tarihi</div>
+                    <div class="detail-item-val" id="detailCreatedAt"></div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-item-label">Oluşturan</div>
+                    <div class="detail-item-val" id="detailCreatedBy"></div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-item-label">Güncellenme Tarihi</div>
+                    <div class="detail-item-val" id="detailUpdatedAt"></div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-item-label">Güncelleyen</div>
+                    <div class="detail-item-val" id="detailUpdatedBy"></div>
+                </div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-ghost" id="detailDoneBtn">Kapat</button>
+        </div>
+    </div>
+</div>
+
+<!-- Silme Onay Modalı -->
+<div class="modal-backdrop" id="deleteModal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+    <div class="modal-dialog">
+        <div class="modal-header modal-header-start">
+            <div class="modal-icon-danger"><i data-lucide="trash-2"></i></div>
+            <div>
+                <h2 class="modal-title" id="deleteModalTitle">Olanağı Sil</h2>
+                <p class="modal-desc">
+                    <span class="modal-highlight" id="deleteTargetName">Bu olanak</span> kaydını kalıcı olarak silmek istediğinize emin misiniz? Bu işlem geri alınamaz.
+                </p>
+            </div>
+        </div>
+        <form asp-controller="Amenity" asp-action="DeleteAmenity" method="post" class="modal-footer">
+            <input type="hidden" name="id" id="deleteTargetId" />
+            <button type="button" class="btn btn-ghost" id="cancelDeleteBtn">Vazgeç</button>
+            <button type="submit" class="btn btn-danger">
+                <i data-lucide="trash-2"></i>
+                <span>Evet, Sil</span>
+            </button>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            'use strict';
+
+            const successMsg = @Html.Raw(JsonSerializer.Serialize(TempData["SuccessMessage"]?.ToString()));
+            if (successMsg && window.tokiyaToast) {
+                window.tokiyaToast('İşlem Tamamlandı', successMsg, 'success');
+            }
+
+            const detailModal = document.getElementById('detailModal');
+            const deleteModal = document.getElementById('deleteModal');
+            const tbody = document.getElementById('amenitiesTableBody');
+            const allRows = tbody ? Array.from(tbody.querySelectorAll('tr.amenity-row')) : [];
+
+            function openDetailModal(row) {
+                document.getElementById('detailName').textContent = row.dataset.name || '-';
+                document.getElementById('detailId').textContent = row.dataset.id || '-';
+                document.getElementById('detailCreatedAt').textContent = row.dataset.createdDisplay || '—';
+                document.getElementById('detailCreatedBy').textContent = row.dataset.createdBy || '—';
+                document.getElementById('detailUpdatedAt').textContent = row.dataset.updatedDisplay || 'Henüz güncellenmedi';
+                document.getElementById('detailUpdatedBy').textContent = row.dataset.updatedBy || '—';
+
+                const isActive = row.dataset.active === 'true';
+                const statusWrap = document.getElementById('detailStatusWrap');
+                statusWrap.innerHTML = isActive
+                    ? '<span class="status-badge status-live"><i data-lucide="check-circle-2"></i><span>Aktif</span></span>'
+                    : '<span class="status-badge status-passive"><i data-lucide="pause-circle"></i><span>Pasif</span></span>';
+                if (window.tokiyaRefreshIcons) window.tokiyaRefreshIcons();
+
+                detailModal.classList.add('open');
+            }
+
+            function openDeleteModal(row) {
+                document.getElementById('deleteTargetName').textContent = row.dataset.name || 'Bu olanak';
+                document.getElementById('deleteTargetId').value = row.dataset.id || '';
+                deleteModal.classList.add('open');
+            }
+
+            function closeModals() {
+                detailModal.classList.remove('open');
+                deleteModal.classList.remove('open');
+            }
+
+            function compareDates(aVal, bVal, desc, aName, bName) {
+                if (!aVal && !bVal) return aName.localeCompare(bName, 'tr');
+                if (!aVal) return 1;
+                if (!bVal) return -1;
+                const cmp = aVal < bVal ? -1 : (aVal > bVal ? 1 : 0);
+                if (cmp !== 0) return desc ? -cmp : cmp;
+                return aName.localeCompare(bName, 'tr');
+            }
+
+            document.addEventListener('click', (e) => {
+                const detailBtn = e.target.closest('.btn-detail');
+                if (detailBtn) {
+                    const row = detailBtn.closest('tr.amenity-row');
+                    if (row) openDetailModal(row);
+                    return;
+                }
+
+                const deleteBtn = e.target.closest('.btn-delete');
+                if (deleteBtn) {
+                    const row = deleteBtn.closest('tr.amenity-row');
+                    if (row) openDeleteModal(row);
+                }
+            });
+
+            document.getElementById('closeDetailBtn').addEventListener('click', closeModals);
+            document.getElementById('detailDoneBtn').addEventListener('click', closeModals);
+            document.getElementById('cancelDeleteBtn').addEventListener('click', closeModals);
+            detailModal.addEventListener('click', (e) => { if (e.target === detailModal) closeModals(); });
+            deleteModal.addEventListener('click', (e) => { if (e.target === deleteModal) closeModals(); });
+            document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModals(); });
+
+            if (allRows.length === 0) return;
+
+            const state = { search: '', status: '', sort: 'name-asc', page: 1, pageSize: 10 };
+            const searchInput = document.getElementById('searchInput');
+            const statusFilter = document.getElementById('statusFilter');
+            const sortSelect = document.getElementById('sortSelect');
+            const pageSizeSelect = document.getElementById('pageSizeSelect');
+            const emptyFilterState = document.getElementById('emptyFilterState');
+            const paginationBar = document.getElementById('paginationBar');
+
+            function applyView() {
+                const q = state.search.trim().toLocaleLowerCase('tr-TR');
+                const filtered = allRows.filter(row => {
+                    const matchSearch = !q || row.dataset.search.includes(q);
+                    const matchStatus = !state.status ||
+                        (state.status === 'active' && row.dataset.active === 'true') ||
+                        (state.status === 'passive' && row.dataset.active === 'false');
+                    return matchSearch && matchStatus;
+                });
+
+                filtered.sort((a, b) => {
+                    switch (state.sort) {
+                        case 'name-desc':
+                            return b.dataset.name.localeCompare(a.dataset.name, 'tr');
+                        case 'status-active':
+                            if (a.dataset.active !== b.dataset.active) return a.dataset.active === 'true' ? -1 : 1;
+                            return a.dataset.name.localeCompare(b.dataset.name, 'tr');
+                        case 'newest':
+                            return compareDates(a.dataset.created, b.dataset.created, true, a.dataset.name, b.dataset.name);
+                        case 'oldest':
+                            return compareDates(a.dataset.created, b.dataset.created, false, a.dataset.name, b.dataset.name);
+                        case 'updated-desc':
+                            return compareDates(a.dataset.updated, b.dataset.updated, true, a.dataset.name, b.dataset.name);
+                        case 'name-asc':
+                        default:
+                            return a.dataset.name.localeCompare(b.dataset.name, 'tr');
+                    }
+                });
+
+                allRows.forEach(r => r.style.display = 'none');
+
+                const total = filtered.length;
+                if (total === 0) {
+                    emptyFilterState.classList.add('active');
+                    paginationBar.style.display = 'none';
+                    return;
+                }
+
+                emptyFilterState.classList.remove('active');
+                paginationBar.style.display = 'flex';
+
+                const totalPages = Math.max(1, Math.ceil(total / state.pageSize));
+                if (state.page > totalPages) state.page = totalPages;
+
+                const startIdx = (state.page - 1) * state.pageSize;
+                const visibleSlice = filtered.slice(startIdx, startIdx + state.pageSize);
+                filtered.forEach(r => tbody.appendChild(r));
+                visibleSlice.forEach(r => r.style.display = '');
+
+                document.getElementById('paginationSummary').textContent =
+                    `Toplam ${total} olanaktan ${startIdx + 1}–${startIdx + visibleSlice.length} arası gösteriliyor`;
+
+                const controls = document.getElementById('paginationControls');
+                controls.innerHTML = '';
+
+                const addBtn = (label, targetPage, disabled, active) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = `page-btn${active ? ' active' : ''}`;
+                    btn.disabled = disabled;
+                    btn.textContent = label;
+                    btn.addEventListener('click', () => {
+                        if (!disabled && targetPage !== state.page) {
+                            state.page = targetPage;
+                            applyView();
+                        }
+                    });
+                    controls.appendChild(btn);
+                };
+
+                addBtn('Önceki', state.page - 1, state.page === 1, false);
+                for (let p = 1; p <= totalPages; p++) addBtn(String(p), p, false, p === state.page);
+                addBtn('Sonraki', state.page + 1, state.page === totalPages, false);
+            }
+
+            function resetFilters() {
+                state.search = ''; state.status = ''; state.sort = 'name-asc'; state.page = 1;
+                searchInput.value = ''; statusFilter.value = ''; sortSelect.value = 'name-asc';
+                applyView();
+            }
+
+            searchInput.addEventListener('input', (e) => { state.search = e.target.value; state.page = 1; applyView(); });
+            statusFilter.addEventListener('change', (e) => { state.status = e.target.value; state.page = 1; applyView(); });
+            sortSelect.addEventListener('change', (e) => { state.sort = e.target.value; state.page = 1; applyView(); });
+            pageSizeSelect.addEventListener('change', (e) => { state.pageSize = Number(e.target.value); state.page = 1; applyView(); });
+            document.getElementById('clearFiltersBtn').addEventListener('click', resetFilters);
+            document.getElementById('emptyResetBtn').addEventListener('click', resetFilters);
+
+            applyView();
+        })();
+    </script>
+}

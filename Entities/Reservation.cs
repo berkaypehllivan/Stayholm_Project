@@ -1,15 +1,20 @@
-﻿namespace MYAcademy_StayholmProject.Entities;
+﻿using MYAcademy_StayholmProject.Entities.Common;
+using MYAcademy_StayholmProject.Entities.Enum;
 
-public class Reservation
+namespace MYAcademy_StayholmProject.Entities;
+
+public static class ReservationStatuses
 {
-    public string ReservationId { get; set; }
+    public static readonly List<ReservationStatus> Active = new() { ReservationStatus.Pending, ReservationStatus.Confirmed };
+}
+
+public class Reservation : AuditableEntity
+{
     public string HouseId { get; set; }
-    public string AppUserId { get; set; }
+    public string CustomerId { get; set; }
     public DateTime CheckInDate { get; set; }
     public DateTime CheckOutDate { get; set; }
     public int GuestCount { get; set; }
     public decimal TotalPrice { get; set; }
-    public string Status { get; set; }
-    public DateTime CreatedDate { get; set; }
-
+    public ReservationStatus Status { get; set; }
 }
