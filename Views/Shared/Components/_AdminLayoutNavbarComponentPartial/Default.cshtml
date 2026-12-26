@@ -1,6 +1,10 @@
 ﻿<header class="navbar">
     <div class="navbar-left">
-        <button type="button" class="icon-btn" id="mobileMenuBtn" aria-label="Menüyü aç veya kapat" title="Menü">
+        <button type="button" class="icon-btn" id="mobileMenuBtn"
+                aria-expanded="false"
+                aria-controls="sidebar"
+                aria-label="Menüyü aç veya kapat"
+                title="Menü">
             <i data-lucide="menu"></i>
         </button>
         <div class="navbar-title-group">
@@ -22,44 +26,73 @@
         </div>
 
         <div class="dropdown" id="langDropdown">
-            <button type="button" class="icon-btn dropdown-toggle" aria-expanded="false" aria-label="Dil seçimi" title="Dil">
+            <button type="button" class="icon-btn dropdown-toggle" aria-expanded="false" aria-haspopup="menu" aria-label="Dil seçimi" title="Dil">
                 <i data-lucide="languages"></i>
             </button>
             <div class="dropdown-menu" role="menu">
-                <button type="button" class="dropdown-item selected" data-lang="tr">
+                <button type="button" class="dropdown-item selected" role="menuitemradio" aria-checked="true" data-lang="tr">
                     <span>Türkçe (TR)</span>
                     <i data-lucide="check" class="check-icon"></i>
                 </button>
-                <button type="button" class="dropdown-item" data-lang="jp"><span>日本語 (JP)</span></button>
-                <button type="button" class="dropdown-item" data-lang="en"><span>English (EN)</span></button>
+                <button type="button" class="dropdown-item is-placeholder" role="menuitemradio" aria-checked="false" aria-disabled="true" data-lang="jp">
+                    <span>日本語 (JP)</span>
+                    <span class="dropdown-badge">Yakında</span>
+                </button>
+                <button type="button" class="dropdown-item is-placeholder" role="menuitemradio" aria-checked="false" aria-disabled="true" data-lang="en">
+                    <span>English (EN)</span>
+                    <span class="dropdown-badge">Yakında</span>
+                </button>
             </div>
         </div>
 
         <div class="dropdown" id="themeDropdown">
-            <button type="button" class="icon-btn dropdown-toggle" aria-expanded="false" aria-label="Tema seçimi" title="Tema" id="themeToggleIconBtn">
+            <button type="button" class="icon-btn dropdown-toggle" aria-expanded="false" aria-haspopup="menu" aria-label="Tema seçimi" title="Tema" id="themeToggleIconBtn">
                 <i data-lucide="sun"></i>
             </button>
             <div class="dropdown-menu" role="menu">
-                <button type="button" class="dropdown-item" data-theme-option="light"><i data-lucide="sun"></i><span>Açık Tema</span></button>
-                <button type="button" class="dropdown-item" data-theme-option="dark"><i data-lucide="moon"></i><span>Koyu Tema</span></button>
-                <button type="button" class="dropdown-item" data-theme-option="system"><i data-lucide="monitor"></i><span>Sistem Varsayılanı</span></button>
+                <button type="button" class="dropdown-item" role="menuitemradio" aria-checked="false" data-theme-option="light">
+                    <i data-lucide="sun"></i>
+                    <span>Açık Tema</span>
+                    <i data-lucide="check" class="check-icon"></i>
+                </button>
+                <button type="button" class="dropdown-item" role="menuitemradio" aria-checked="false" data-theme-option="dark">
+                    <i data-lucide="moon"></i>
+                    <span>Koyu Tema</span>
+                    <i data-lucide="check" class="check-icon"></i>
+                </button>
+                <button type="button" class="dropdown-item" role="menuitemradio" aria-checked="false" data-theme-option="system">
+                    <i data-lucide="monitor"></i>
+                    <span>Sistem Varsayılanı</span>
+                    <i data-lucide="check" class="check-icon"></i>
+                </button>
             </div>
         </div>
 
         <div class="dropdown" id="profileDropdown">
-            <button type="button" class="profile-trigger dropdown-toggle" aria-expanded="false" aria-label="Yönetici profili">
-                <div class="avatar-circle" style="width: 30px; height: 30px; font-size: 11px;">AK</div>
+            <button type="button" class="profile-trigger dropdown-toggle" aria-expanded="false" aria-haspopup="menu" aria-label="Yönetici profili">
+                <div class="avatar-circle sm" aria-hidden="true">AK</div>
                 <div class="profile-trigger-text">
                     <span class="profile-trigger-name">Aylin Karahan</span>
                     <span class="profile-trigger-role">Platform Yöneticisi</span>
                 </div>
-                <i data-lucide="chevron-down" style="width: 14px; height: 14px; color: var(--text-muted);"></i>
+                <i data-lucide="chevron-down" class="profile-chevron"></i>
             </button>
             <div class="dropdown-menu" role="menu">
-                <a href="#" class="dropdown-item"><i data-lucide="user-round"></i><span>Profilim</span></a>
-                <a href="#" class="dropdown-item"><i data-lucide="settings"></i><span>Hesap Ayarları</span></a>
+                <button type="button" class="dropdown-item is-placeholder" role="menuitem" aria-disabled="true" data-coming-soon="Profilim">
+                    <i data-lucide="user-round"></i>
+                    <span>Profilim</span>
+                    <span class="dropdown-badge">Yakında</span>
+                </button>
+                <button type="button" class="dropdown-item is-placeholder" role="menuitem" aria-disabled="true" data-coming-soon="Hesap Ayarları">
+                    <i data-lucide="settings"></i>
+                    <span>Hesap Ayarları</span>
+                    <span class="dropdown-badge">Yakında</span>
+                </button>
                 <div class="dropdown-divider"></div>
-                <a href="#" class="dropdown-item danger"><i data-lucide="log-out"></i><span>Oturumu Kapat</span></a>
+                <button type="button" class="dropdown-item danger is-placeholder" role="menuitem" aria-disabled="true" data-coming-soon="Oturum Kapatma">
+                    <i data-lucide="log-out"></i>
+                    <span>Oturumu Kapat</span>
+                </button>
             </div>
         </div>
     </div>

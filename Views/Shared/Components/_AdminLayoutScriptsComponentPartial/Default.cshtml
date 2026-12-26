@@ -2,97 +2,195 @@
     (function () {
         'use strict';
 
+        const THEME_KEY = 'tokiya-theme';
+        const SIDEBAR_KEY = 'tokiya-sidebar-collapsed';
+        const VALID_THEMES = new Set(['light', 'dark', 'system']);
+        const TOAST_ICONS = {
+            success: 'check-circle-2',
+            danger: 'alert-circle',
+            info: 'info'
+        };
+        const TOAST_DURATION_MS = 3400;
+
+        function readStorage(key) {
+            try { return window.localStorage.getItem(key); } catch (e) { return null; }
+        }
+
+        function writeStorage(key, value) {
+            try { window.localStorage.setItem(key, value); } catch (e) { /* ignore */ }
+        }
+
         window.tokiyaRefreshIcons = function () {
             if (window.lucide && typeof window.lucide.createIcons === 'function') {
                 window.lucide.createIcons();
             }
         };
 
+        // Güvenli Toast (DOM XSS korumalı, hover'da duraklatmalı, kapatılabilir)
         window.tokiyaToast = function (title, message, type = 'info') {
             const container = document.getElementById('toastContainer');
             if (!container) return;
+
+            const safeType = Object.prototype.hasOwnProperty.call(TOAST_ICONS, type) ? type : 'info';
             const toast = document.createElement('div');
-            toast.className = `toast ${type}`;
-            toast.innerHTML = `
-                    <i data-lucide="${type === 'danger' ? 'alert-circle' : type === 'success' ? 'check-circle-2' : 'info'}" style="width:17px;height:17px;margin-top:2px;"></i>
-                    <div>
-                        <div class="toast-title">${title}</div>
-                        <div class="toast-msg">${message}</div>
-                    </div>`;
+            toast.className = `toast ${safeType}`;
+            toast.setAttribute('role', safeType === 'danger' ? 'alert' : 'status');
+            toast.setAttribute('aria-live', safeType === 'danger' ? 'assertive' : 'polite');
+
+            const icon = document.createElement('i');
+            icon.setAttribute('data-lucide', TOAST_ICONS[safeType]);
+            icon.className = 'toast-icon';
+
+            const body = document.createElement('div');
+            body.className = 'toast-body';
+
+            const titleEl = document.createElement('div');
+            titleEl.className = 'toast-title';
+            titleEl.textContent = String(title ?? '');
+
+            const msgEl = document.createElement('div');
+            msgEl.className = 'toast-msg';
+            msgEl.textContent = String(message ?? '');
+
+            body.append(titleEl, msgEl);
+
+            const closeBtn = document.createElement('button');
+            closeBtn.type = 'button';
+            closeBtn.className = 'toast-close';
+            closeBtn.setAttribute('aria-label', 'Bildirimi kapat');
+            const closeIcon = document.createElement('i');
+            closeIcon.setAttribute('data-lucide', 'x');
+            closeBtn.appendChild(closeIcon);
+
+            toast.append(icon, body, closeBtn);
             container.appendChild(toast);
             window.tokiyaRefreshIcons();
-            setTimeout(() => toast.remove(), 3200);
+
+            let dismissed = false;
+            let timerId = null;
+
+            const dismiss = () => {
+                if (dismissed) return;
+                dismissed = true;
+                clearTimeout(timerId);
+                toast.classList.add('hiding');
+                setTimeout(() => toast.remove(), 220);
+            };
+
+            const startTimer = () => {
+                clearTimeout(timerId);
+                timerId = setTimeout(dismiss, TOAST_DURATION_MS);
+            };
+
+            closeBtn.addEventListener('click', dismiss);
+            toast.addEventListener('mouseenter', () => clearTimeout(timerId));
+            toast.addEventListener('mouseleave', () => { if (!dismissed) startTimer(); });
+            startTimer();
         };
 
         // Canlı Tokyo Saati
         const clockEl = document.getElementById('tokyoClock');
         if (clockEl) {
             const fmt = new Intl.DateTimeFormat('tr-TR', {
-                timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+                timeZone: 'Asia/Tokyo',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: false
             });
-            const tick = () => clockEl.textContent = fmt.format(new Date());
+            const tick = () => { clockEl.textContent = fmt.format(new Date()); };
             tick();
             setInterval(tick, 1000);
         }
 
-        // Tema Yönetimi
-        const THEME_KEY = 'tokiya-theme';
-        const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-
-        function applyTheme(choice, persist = true) {
-            const resolved = choice === 'system' ? (mediaQuery.matches ? 'dark' : 'light') : choice;
-            document.documentElement.setAttribute('data-theme', resolved);
-            if (persist) localStorage.setItem(THEME_KEY, choice);
-
-            const iconName = choice === 'dark' ? 'moon' : choice === 'system' ? 'monitor' : 'sun';
-            const btn = document.getElementById('themeToggleIconBtn');
-            if (btn) btn.innerHTML = `<i data-lucide="${iconName}"></i>`;
-
-            document.querySelectorAll('[data-theme-option]').forEach((el) => {
-                el.classList.toggle('selected', el.dataset.themeOption === choice);
-            });
-            window.tokiyaRefreshIcons();
-        }
-
-        applyTheme(localStorage.getItem(THEME_KEY) || 'light', false);
-        mediaQuery.addEventListener('change', () => {
-            if ((localStorage.getItem(THEME_KEY) || 'light') === 'system') applyTheme('system', false);
-        });
-
-        document.querySelectorAll('[data-theme-option]').forEach((btn) => {
-            btn.addEventListener('click', () => {
-                applyTheme(btn.dataset.themeOption, true);
-                closeAllDropdowns();
-            });
-        });
-
-        // Sidebar Daralt / Mobil Aç-Kapat
+        // Sidebar Daralt / Mobil Aç-Kapat (tek kaynak: html[data-sidebar="collapsed"])
+        const root = document.documentElement;
         const sidebar = document.getElementById('sidebar');
         const overlay = document.getElementById('sidebarOverlay');
         const collapseBtn = document.getElementById('sidebarCollapseBtn');
         const mobileBtn = document.getElementById('mobileMenuBtn');
+        const mobileMq = window.matchMedia('(max-width: 991px)');
 
-        if (collapseBtn && sidebar) {
+        function isDesktopCollapsed() {
+            return root.getAttribute('data-sidebar') === 'collapsed';
+        }
+
+        function syncCollapseUI() {
+            if (!collapseBtn) return;
+            const collapsed = isDesktopCollapsed();
+            const label = collapseBtn.querySelector('.sidebar-collapse-label');
+            const text = collapsed ? 'Genişlet' : 'Menüyü Daralt';
+
+            if (label) label.textContent = text;
+            collapseBtn.setAttribute('aria-expanded', String(!collapsed));
+            collapseBtn.setAttribute('aria-label', collapsed ? 'Menüyü genişlet' : 'Menüyü daralt');
+            collapseBtn.setAttribute('title', text);
+        }
+
+        function setDesktopCollapsed(collapsed) {
+            if (collapsed) {
+                root.setAttribute('data-sidebar', 'collapsed');
+            } else {
+                root.removeAttribute('data-sidebar');
+            }
+            writeStorage(SIDEBAR_KEY, collapsed ? '1' : '0');
+            syncCollapseUI();
+        }
+
+        function closeMobileSidebar() {
+            if (sidebar) sidebar.classList.remove('mobile-open');
+            if (overlay) overlay.classList.remove('active');
+            if (mobileBtn) mobileBtn.setAttribute('aria-expanded', 'false');
+        }
+
+        // İlk yüklemede durumu eşitle (head script'i zaten ayarladı, burada garanti + ARIA senkronu)
+        if (!mobileMq.matches && readStorage(SIDEBAR_KEY) === '1') {
+            root.setAttribute('data-sidebar', 'collapsed');
+        } else {
+            root.removeAttribute('data-sidebar');
+        }
+        syncCollapseUI();
+
+        // İlk boyama bittikten sonra animasyonları geri aç
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+                root.classList.remove('sidebar-preload');
+            });
+        });
+
+        if (collapseBtn) {
             collapseBtn.addEventListener('click', () => {
-                sidebar.classList.toggle('collapsed');
-                const label = collapseBtn.querySelector('.sidebar-collapse-label');
-                if (label) label.textContent = sidebar.classList.contains('collapsed') ? 'Genişlet' : 'Menüyü Daralt';
+                setDesktopCollapsed(!isDesktopCollapsed());
             });
         }
-        if (mobileBtn && sidebar && overlay) {
+
+        if (mobileBtn && sidebar) {
             mobileBtn.addEventListener('click', () => {
-                if (window.innerWidth <= 991) {
+                if (mobileMq.matches) {
                     const open = sidebar.classList.toggle('mobile-open');
-                    overlay.classList.toggle('active', open);
+                    if (overlay) overlay.classList.toggle('active', open);
+                    mobileBtn.setAttribute('aria-expanded', String(open));
                 } else {
-                    sidebar.classList.toggle('collapsed');
+                    setDesktopCollapsed(!isDesktopCollapsed());
                 }
             });
-            overlay.addEventListener('click', () => {
-                sidebar.classList.remove('mobile-open');
-                overlay.classList.remove('active');
-            });
         }
+
+        if (overlay) {
+            overlay.addEventListener('click', closeMobileSidebar);
+        }
+
+        mobileMq.addEventListener('change', (e) => {
+            if (e.matches) {
+                root.removeAttribute('data-sidebar');
+            } else {
+                closeMobileSidebar();
+                if (readStorage(SIDEBAR_KEY) === '1') {
+                    root.setAttribute('data-sidebar', 'collapsed');
+                }
+            }
+            syncCollapseUI();
+        });
 
         // Dropdown Yönetimi
         function closeAllDropdowns() {
@@ -102,17 +200,95 @@
                 if (toggle) toggle.setAttribute('aria-expanded', 'false');
             });
         }
+
+        // Tema Yönetimi
+        const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+        function normalizeTheme(choice) {
+            return VALID_THEMES.has(choice) ? choice : 'light';
+        }
+
+        function applyTheme(choice, { persist = true, refresh = true } = {}) {
+            const safeChoice = normalizeTheme(choice);
+            const resolved = safeChoice === 'system' ? (mediaQuery.matches ? 'dark' : 'light') : safeChoice;
+            document.documentElement.setAttribute('data-theme', resolved);
+            if (persist) writeStorage(THEME_KEY, safeChoice);
+
+            const iconName = safeChoice === 'dark' ? 'moon' : safeChoice === 'system' ? 'monitor' : 'sun';
+            const btn = document.getElementById('themeToggleIconBtn');
+            if (btn) {
+                btn.textContent = '';
+                const icon = document.createElement('i');
+                icon.setAttribute('data-lucide', iconName);
+                btn.appendChild(icon);
+            }
+
+            document.querySelectorAll('[data-theme-option]').forEach((el) => {
+                const isSelected = el.dataset.themeOption === safeChoice;
+                el.classList.toggle('selected', isSelected);
+                el.setAttribute('aria-checked', String(isSelected));
+            });
+
+            if (refresh) window.tokiyaRefreshIcons();
+        }
+
+        applyTheme(readStorage(THEME_KEY) || 'light', { persist: false, refresh: false });
+        mediaQuery.addEventListener('change', () => {
+            if (normalizeTheme(readStorage(THEME_KEY) || 'light') === 'system') {
+                applyTheme('system', { persist: false, refresh: true });
+            }
+        });
+
+        document.querySelectorAll('[data-theme-option]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                applyTheme(btn.dataset.themeOption, { persist: true, refresh: true });
+                closeAllDropdowns();
+            });
+        });
+
+        // Tekil Delegated Click Yönetimi (Dropdown + Dil + Yakında uyarıları)
         document.addEventListener('click', (e) => {
             const toggle = e.target.closest('.dropdown-toggle');
             if (toggle) {
                 e.stopPropagation();
                 const dd = toggle.closest('.dropdown');
+                if (!dd) return;
                 const open = !dd.classList.contains('open');
                 closeAllDropdowns();
-                if (open) { dd.classList.add('open'); toggle.setAttribute('aria-expanded', 'true'); }
+                if (open) {
+                    dd.classList.add('open');
+                    toggle.setAttribute('aria-expanded', 'true');
+                }
                 return;
             }
-            if (!e.target.closest('.dropdown-menu')) closeAllDropdowns();
+
+            const langBtn = e.target.closest('[data-lang]');
+            if (langBtn) {
+                if (langBtn.dataset.lang !== 'tr') {
+                    window.tokiyaToast('Yakında', 'Çoklu dil desteği henüz aktif değil.', 'info');
+                }
+                closeAllDropdowns();
+                return;
+            }
+
+            const soonEl = e.target.closest('[data-coming-soon]');
+            if (soonEl) {
+                const name = soonEl.dataset.comingSoon || 'Bu bölüm';
+                window.tokiyaToast('Yakında', `${name} henüz aktif değil.`, 'info');
+                closeAllDropdowns();
+                return;
+            }
+
+            if (!e.target.closest('.dropdown-menu')) {
+                closeAllDropdowns();
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeAllDropdowns();
+                closeMobileSidebar();
+            }
         });
 
         window.tokiyaRefreshIcons();
