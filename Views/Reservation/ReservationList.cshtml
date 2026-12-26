@@ -1,5 +1,6 @@
 ﻿@using System.Globalization
 @using System.Text.Json
+@using MYAcademy_StayholmProject.Entities
 @model List<MYAcademy_StayholmProject.Dtos.ReservationDtos.ResultReservationDto>
 
 @{
@@ -57,11 +58,10 @@
 
     var statusOptions = new[]
     {
-        new { Value = "Pending",   Key = "pending",   Label = "Beklemede",    DotClass = "pending" },
-        new { Value = "Confirmed", Key = "confirmed", Label = "Onaylandı",    DotClass = "live" },
-        new { Value = "Completed", Key = "completed", Label = "Tamamlandı",   DotClass = "passive" },
-        new { Value = "Cancelled", Key = "cancelled", Label = "İptal Edildi", DotClass = "rejected" }
-    };
+    new { Value = "Pending",   Key = "pending",   Label = "Beklemede",  DotClass = "pending" },
+    new { Value = "Confirmed", Key = "confirmed", Label = "Onaylandı",  DotClass = "live" },
+    new { Value = "Completed", Key = "completed", Label = "Tamamlandı", DotClass = "passive" }
+};
 }
 
 @section Styles {
@@ -483,21 +483,6 @@
             margin-bottom: 14px;
         }
 
-        .modal-header-start {
-            justify-content: flex-start;
-        }
-
-        .modal-icon-danger {
-            width: 42px;
-            height: 42px;
-            border-radius: 50%;
-            background-color: var(--danger-soft);
-            color: var(--danger);
-            display: grid;
-            place-items: center;
-            flex-shrink: 0;
-        }
-
         .modal-title {
             font-size: 16px;
             font-weight: 700;
@@ -561,7 +546,7 @@
         /* Durum Güncelleme Radyo Kartları */
         .status-selector {
             display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
+            grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 10px;
             margin-top: 12px;
         }
@@ -623,10 +608,6 @@
 
             .status-dot.passive {
                 background-color: var(--status-passive-text);
-            }
-
-            .status-dot.rejected {
-                background-color: var(--status-rejected-text);
             }
 
         @@media (max-width: 1199px) {
@@ -832,7 +813,6 @@
                         var createdDetailDisplay = item.CreatedAt == default
                             ? "—"
                             : item.CreatedAt.ToString("dd.MM.yyyy HH:mm", trCulture);
-                        var isCancelled = statusKey == "cancelled";
 
                         <tr class="reservation-row"
                             data-id="@(item.Id ?? "")"
@@ -889,12 +869,21 @@
                                     <button type="button" class="icon-btn edit btn-status" aria-label="Durumu güncelle" title="Durumu Güncelle">
                                         <i data-lucide="refresh-cw"></i>
                                     </button>
-                                    <button type="button" class="icon-btn danger btn-cancel"
-                                            disabled="@isCancelled"
-                                            aria-label="İptal Et"
-                                            title="@(isCancelled ? "Zaten İptal Edildi" : "İptal Et")">
-                                        <i data-lucide="ban"></i>
-                                    </button>
+                                    @if (ReservationStatuses.Active.Contains(item.Status))
+                                    {
+                                        <a asp-controller="Cancellation" asp-action="CreateCancellation"
+                                           asp-route-reservationId="@item.Id" class="icon-btn danger"
+                                           aria-label="İptal Et" title="İptal Et">
+                                            <i data-lucide="ban"></i>
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <button type="button" class="icon-btn danger" disabled
+                                                aria-label="İptal edilemez" title="İptal edilemez">
+                                            <i data-lucide="ban"></i>
+                                        </button>
+                                    }
                                 </div>
                             </td>
                         </tr>
@@ -973,7 +962,7 @@
                 @foreach (var opt in statusOptions)
                 {
                     <label class="status-option">
-                        <input type="radio" name="status" value="@opt.Value" />
+                        <input type="radio" name="status" value="@opt.Value" required/>
                         <span class="status-option-box">
                             <span class="status-dot @opt.DotClass"></span>
                             <span>@opt.Label</span>
@@ -988,30 +977,6 @@
                     <span>Durumu Kaydet</span>
                 </button>
             </div>
-        </form>
-    </div>
-</div>
-
-<!-- İptal Onay Modalı (Silme yerine UpdateStatus -> Cancelled) -->
-<div class="modal-backdrop" id="cancelModal" role="dialog" aria-modal="true" aria-labelledby="cancelModalTitle">
-    <div class="modal-dialog">
-        <div class="modal-header modal-header-start">
-            <div class="modal-icon-danger"><i data-lucide="ban"></i></div>
-            <div>
-                <h2 class="modal-title" id="cancelModalTitle">Rezervasyonu İptal Et</h2>
-                <p class="modal-desc">
-                    <span class="modal-highlight" id="cancelTargetCode">Bu rezervasyon</span> kaydı silinmeyecek; durumu <strong>"İptal Edildi"</strong> olarak güncellenecektir. Devam etmek istiyor musunuz?
-                </p>
-            </div>
-        </div>
-        <form asp-controller="Reservation" asp-action="UpdateStatus" method="post" class="modal-footer">
-            <input type="hidden" name="id" id="cancelTargetId" />
-            <input type="hidden" name="status" value="Cancelled" />
-            <button type="button" class="btn btn-ghost" id="dismissCancelBtn">Vazgeç</button>
-            <button type="submit" class="btn btn-danger">
-                <i data-lucide="ban"></i>
-                <span>Evet, İptal Et</span>
-            </button>
         </form>
     </div>
 </div>
@@ -1035,13 +1000,11 @@
             const allRows = tbody ? Array.from(tbody.querySelectorAll('tr.reservation-row')) : [];
             const detailModal = document.getElementById('detailModal');
             const statusModal = document.getElementById('statusModal');
-            const cancelModal = document.getElementById('cancelModal');
             let currentDetailRow = null;
 
             function closeModals() {
                 detailModal.classList.remove('open');
                 statusModal.classList.remove('open');
-                cancelModal.classList.remove('open');
             }
 
             function openDetailModal(row) {
@@ -1092,12 +1055,6 @@
                 statusModal.classList.add('open');
             }
 
-            function openCancelModal(row) {
-                document.getElementById('cancelTargetCode').textContent = `#${row.dataset.shortId}`;
-                document.getElementById('cancelTargetId').value = row.dataset.id;
-                cancelModal.classList.add('open');
-            }
-
             document.addEventListener('click', (e) => {
                 const detailBtn = e.target.closest('.btn-detail');
                 if (detailBtn) {
@@ -1113,7 +1070,6 @@
                     return;
                 }
 
-                const cancelBtn = e.target.closest('.btn-cancel');
                 if (cancelBtn && !cancelBtn.disabled) {
                     const row = cancelBtn.closest('tr.reservation-row');
                     if (row && row.dataset.status !== 'cancelled') openCancelModal(row);
@@ -1132,10 +1088,8 @@
             document.getElementById('detailDoneBtn').addEventListener('click', closeModals);
             document.getElementById('closeStatusBtn').addEventListener('click', closeModals);
             document.getElementById('dismissStatusBtn').addEventListener('click', closeModals);
-            document.getElementById('dismissCancelBtn').addEventListener('click', closeModals);
             detailModal.addEventListener('click', (e) => { if (e.target === detailModal) closeModals(); });
             statusModal.addEventListener('click', (e) => { if (e.target === statusModal) closeModals(); });
-            cancelModal.addEventListener('click', (e) => { if (e.target === cancelModal) closeModals(); });
 
             if (allRows.length === 0) return;
 

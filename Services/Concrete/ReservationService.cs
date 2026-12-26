@@ -93,9 +93,7 @@ public class ReservationService : IReservationService
         var allowed = (current, status) switch
         {
             (ReservationStatus.Pending, ReservationStatus.Confirmed) => true,
-            (ReservationStatus.Pending, ReservationStatus.Cancelled) => true,
             (ReservationStatus.Confirmed, ReservationStatus.Completed) => true,
-            (ReservationStatus.Confirmed, ReservationStatus.Cancelled) => true,
             _ => false
         };
         if (!allowed)

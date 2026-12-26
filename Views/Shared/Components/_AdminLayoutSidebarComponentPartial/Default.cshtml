@@ -1,19 +1,25 @@
 ﻿@{
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+
+    bool IsActive(string controller) =>
+        string.Equals(currentController, controller, StringComparison.OrdinalIgnoreCase);
 }
 <aside class="sidebar" id="sidebar" aria-label="Ana navigasyon">
-    <div class="sidebar-brand">
+    <a asp-controller="Home" asp-action="Index" class="sidebar-brand" title="TOKIYA — Genel Bakış">
         <div class="brand-mark" aria-hidden="true">T</div>
         <div class="brand-text">
             <span class="brand-name">TOKIYA</span>
             <span class="brand-tagline">Stay in Tokyo, Feel at Home.</span>
         </div>
-    </div>
+    </a>
 
     <nav class="sidebar-nav">
         <div class="nav-section">
             <div class="nav-section-title">Genel</div>
-            <a asp-controller="Home" asp-action="Index" class="nav-item @(currentController == "Home" ? "active" : "")">
+            <a asp-controller="Home" asp-action="Index"
+               class="nav-item @(IsActive("Home") ? "active" : "")"
+               aria-current="@(IsActive("Home") ? "page" : null)"
+               title="Genel Bakış">
                 <i data-lucide="layout-dashboard"></i>
                 <span class="nav-label">Genel Bakış</span>
             </a>
@@ -21,19 +27,31 @@
 
         <div class="nav-section">
             <div class="nav-section-title">Konaklama Yönetimi</div>
-            <a asp-controller="Category" asp-action="CategoryList" class="nav-item @(currentController == "Category" ? "active" : "")">
+            <a asp-controller="Category" asp-action="CategoryList"
+               class="nav-item @(IsActive("Category") ? "active" : "")"
+               aria-current="@(IsActive("Category") ? "page" : null)"
+               title="Kategoriler">
                 <i data-lucide="tags"></i>
                 <span class="nav-label">Kategoriler</span>
             </a>
-            <a asp-controller="Amenity" asp-action="AmenityList" class="nav-item @(currentController == "Amenity" ? "active" : "")">
+            <a asp-controller="Amenity" asp-action="AmenityList"
+               class="nav-item @(IsActive("Amenity") ? "active" : "")"
+               aria-current="@(IsActive("Amenity") ? "page" : null)"
+               title="Olanaklar">
                 <i data-lucide="sparkles"></i>
                 <span class="nav-label">Olanaklar</span>
             </a>
-            <a asp-controller="House" asp-action="HouseList" class="nav-item @(currentController == "House" ? "active" : "")">
+            <a asp-controller="House" asp-action="HouseList"
+               class="nav-item @(IsActive("House") ? "active" : "")"
+               aria-current="@(IsActive("House") ? "page" : null)"
+               title="Evler">
                 <i data-lucide="house"></i>
                 <span class="nav-label">Evler</span>
             </a>
-            <a asp-controller="Review" asp-action="ReviewList" class="nav-item @(currentController == "Review" ? "active" : "")">
+            <a asp-controller="Review" asp-action="ReviewList"
+               class="nav-item @(IsActive("Review") ? "active" : "")"
+               aria-current="@(IsActive("Review") ? "page" : null)"
+               title="Değerlendirmeler">
                 <i data-lucide="star"></i>
                 <span class="nav-label">Değerlendirmeler</span>
             </a>
@@ -41,11 +59,17 @@
 
         <div class="nav-section">
             <div class="nav-section-title">Rezervasyon Yönetimi</div>
-            <a asp-controller="Reservation" asp-action="ReservationList" class="nav-item @(currentController == "Reservation" ? "active" : "")">
+            <a asp-controller="Reservation" asp-action="ReservationList"
+               class="nav-item @(IsActive("Reservation") ? "active" : "")"
+               aria-current="@(IsActive("Reservation") ? "page" : null)"
+               title="Rezervasyonlar">
                 <i data-lucide="calendar-check"></i>
                 <span class="nav-label">Rezervasyonlar</span>
             </a>
-            <a href="#" class="nav-item">
+            <a asp-controller="Cancellation" asp-action="CancellationList"
+               class="nav-item @(IsActive("Cancellation") ? "active" : "")"
+               aria-current="@(IsActive("Cancellation") ? "page" : null)"
+               title="İptaller ve İadeler">
                 <i data-lucide="wallet"></i>
                 <span class="nav-label">İptaller ve İadeler</span>
             </a>
@@ -53,14 +77,21 @@
 
         <div class="nav-section">
             <div class="nav-section-title">Sistem</div>
-            <a asp-controller="Customer" asp-action="CustomerList" class="nav-item @(currentController == "Customer" ? "active" : "")">
+            <a asp-controller="Customer" asp-action="CustomerList"
+               class="nav-item @(IsActive("Customer") ? "active" : "")"
+               aria-current="@(IsActive("Customer") ? "page" : null)"
+               title="Müşteriler">
                 <i data-lucide="users"></i>
                 <span class="nav-label">Müşteriler</span>
             </a>
-            <a href="#" class="nav-item">
+            <button type="button" class="nav-item is-placeholder"
+                    data-coming-soon="Ayarlar"
+                    aria-disabled="true"
+                    title="Ayarlar (Yakında)">
                 <i data-lucide="settings"></i>
                 <span class="nav-label">Ayarlar</span>
-            </a>
+                <span class="nav-soon-badge">Yakında</span>
+            </button>
         </div>
     </nav>
 
@@ -72,7 +103,10 @@
                 <span class="sidebar-user-role">Platform Yöneticisi</span>
             </div>
         </div>
-        <button type="button" class="sidebar-collapse-btn" id="sidebarCollapseBtn" aria-label="Menüyü daralt veya genişlet">
+        <button type="button" class="sidebar-collapse-btn" id="sidebarCollapseBtn"
+                aria-expanded="true"
+                aria-label="Menüyü daralt"
+                title="Menüyü Daralt">
             <i data-lucide="panel-left-close"></i>
             <span class="sidebar-collapse-label">Menüyü Daralt</span>
         </button>

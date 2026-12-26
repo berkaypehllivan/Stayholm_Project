@@ -1,5 +1,6 @@
 ﻿using AutoMapper;
 using MYAcademy_StayholmProject.Dtos.AmenityDtos;
+using MYAcademy_StayholmProject.Dtos.CancellationDtos;
 using MYAcademy_StayholmProject.Dtos.CategoryDtos;
 using MYAcademy_StayholmProject.Dtos.CustomerDtos;
 using MYAcademy_StayholmProject.Dtos.HouseDtos;
@@ -55,5 +56,8 @@ public class GeneralMapping : Profile
 
         CreateMap<CreateReservationDto, Reservation>();
         CreateMap<Reservation, ResultReservationDto>();
+
+        CreateMap<CreateCancellationDto, Cancellation>();
+        CreateMap<Cancellation, ResultCancellationDto>();
     }
 }
