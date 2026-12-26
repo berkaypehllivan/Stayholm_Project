@@ -45,7 +45,7 @@
                 <i data-lucide="calendar-check"></i>
                 <span class="nav-label">Rezervasyonlar</span>
             </a>
-            <a href="#" class="nav-item">
+            <a asp-controller="Cancellation" asp-action="CancellationList" class="nav-item @(currentController == "Cancellation" ? "active" : "")">
                 <i data-lucide="wallet"></i>
                 <span class="nav-label">İptaller ve İadeler</span>
             </a>

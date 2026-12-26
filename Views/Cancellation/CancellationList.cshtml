@@ -1,0 +1,1216 @@
+﻿@using System.Globalization
+@using System.Text.Json
+@model List<MYAcademy_StayholmProject.Dtos.CancellationDtos.ResultCancellationDto>
+
+@{
+    ViewData["Title"] = "İptaller ve İadeler";
+    ViewData["Breadcrumb"] = "Genel Bakış / Rezervasyon Yönetimi / İptaller ve İadeler";
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+
+    var trCulture = new CultureInfo("tr-TR");
+    var cancellationList = Model ?? new List<MYAcademy_StayholmProject.Dtos.CancellationDtos.ResultCancellationDto>();
+
+    string ResolveRefundStatusKey(object? rawStatus)
+    {
+        var normalized = (Convert.ToString(rawStatus) ?? "").Trim().ToLower(trCulture);
+        return normalized switch
+        {
+            "pending" or "beklemede" or "iade bekliyor" or "ıade bekliyor" => "pending",
+            "completed" or "tamamlandı" or "tamamlandi" or "iade edildi" or "iade tamamlandı" => "completed",
+            "none" or "norefund" or "no_refund" or "notrequired" or "yok" or "iade yok" or "iadesiz" => "none",
+            "rejected" or "failed" or "cancelled" or "canceled" or "reddedildi" or "başarısız" => "rejected",
+            _ => "unknown"
+        };
+    }
+
+    string ResolveRefundStatusLabel(string key, object? rawStatus) => key switch
+    {
+        "pending" => "İade Bekliyor",
+        "completed" => "İade Tamamlandı",
+        "none" => "İade Yok",
+        "rejected" => "Başarısız / Red",
+        _ => string.IsNullOrWhiteSpace(Convert.ToString(rawStatus)) ? "Belirtilmemiş" : Convert.ToString(rawStatus)!.Trim()
+    };
+
+    static string ResolveShortId(string? id)
+    {
+        if (string.IsNullOrWhiteSpace(id)) return "-";
+        return id.Length > 8 ? id[^8..].ToUpperInvariant() : id.ToUpperInvariant();
+    }
+
+    static string FormatJpy(decimal amount, CultureInfo culture) =>
+        amount % 1 == 0
+            ? "¥" + amount.ToString("N0", culture)
+            : "¥" + amount.ToString("N2", culture);
+
+    var totalCount = cancellationList.Count;
+    var pendingCount = cancellationList.Count(x => ResolveRefundStatusKey(x.RefundStatus) == "pending");
+    var completedCount = cancellationList.Count(x => ResolveRefundStatusKey(x.RefundStatus) == "completed");
+    var noneCount = cancellationList.Count(x => ResolveRefundStatusKey(x.RefundStatus) == "none");
+    var rejectedCount = cancellationList.Count(x => ResolveRefundStatusKey(x.RefundStatus) == "rejected");
+
+    var totalCancelledAmount = cancellationList.Sum(x => x.TotalPrice);
+    var totalRefundAmount = cancellationList.Sum(x => x.RefundAmount);
+    var pendingRefundTotal = cancellationList
+        .Where(x => ResolveRefundStatusKey(x.RefundStatus) == "pending")
+        .Sum(x => x.RefundAmount);
+    var completedRefundTotal = cancellationList
+        .Where(x => ResolveRefundStatusKey(x.RefundStatus) == "completed")
+        .Sum(x => x.RefundAmount);
+    var refundRate = totalCancelledAmount > 0
+        ? Math.Round(totalRefundAmount / totalCancelledAmount * 100m, 1)
+        : 0m;
+}
+
+@section Styles {
+    <style>
+        .page-breadcrumb {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+
+            .page-breadcrumb .current {
+                color: var(--text-primary);
+                font-weight: 600;
+            }
+
+        /* İstatistik Kartları */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 18px 20px;
+            box-shadow: var(--shadow-xs);
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            transition: border-color var(--transition), box-shadow var(--transition);
+        }
+
+            .stat-card:hover {
+                border-color: var(--border-strong);
+                box-shadow: var(--shadow-sm);
+            }
+
+        .stat-label {
+            font-size: 12.5px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+
+        .stat-value {
+            font-size: 26px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            line-height: 1.1;
+            font-variant-numeric: tabular-nums;
+        }
+
+            .stat-value.money {
+                font-size: clamp(20px, 1.75vw, 25px);
+            }
+
+        .stat-desc {
+            font-size: 11.5px;
+            color: var(--text-muted);
+            margin-top: 6px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .stat-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: var(--radius-sm);
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+        }
+
+            .stat-icon.total {
+                background-color: var(--bg-sand-soft);
+                color: var(--color-primary-dark);
+            }
+
+        [data-theme="dark"] .stat-icon.total {
+            color: var(--text-primary);
+        }
+
+        .stat-icon.pending {
+            background-color: var(--status-pending-bg);
+            color: var(--status-pending-text);
+        }
+
+        .stat-icon.live {
+            background-color: var(--status-live-bg);
+            color: var(--status-live-text);
+        }
+
+        .stat-icon.refund {
+            background-color: var(--color-terracotta-soft);
+            color: var(--color-terracotta);
+        }
+
+        /* Filtre Bar */
+        .filter-bar {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .search-box {
+            position: relative;
+            flex: 1;
+            min-width: 240px;
+        }
+
+            .search-box svg.lucide {
+                position: absolute;
+                left: 12px;
+                top: 50%;
+                transform: translateY(-50%);
+                width: 16px;
+                height: 16px;
+                color: var(--text-muted);
+                pointer-events: none;
+            }
+
+            .search-box .form-control {
+                padding-left: 36px;
+                height: 38px;
+            }
+
+        .filter-select {
+            width: auto;
+            min-width: 175px;
+            height: 38px;
+            cursor: pointer;
+        }
+
+        /* Tablo Hücreleri */
+        .data-table {
+            min-width: 1120px;
+        }
+
+        .cn-code {
+            font-weight: 700;
+            color: var(--text-primary);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 12.5px;
+            white-space: nowrap;
+        }
+
+        .cn-sub {
+            font-size: 11.5px;
+            color: var(--text-muted);
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+
+            .cn-sub.mono {
+                font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            }
+
+        .cell-main {
+            font-weight: 600;
+            color: var(--text-primary);
+            max-width: 195px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .reason-cell {
+            max-width: 210px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-size: 12.5px;
+            color: var(--text-secondary);
+        }
+
+        .price-cell {
+            font-weight: 600;
+            color: var(--text-secondary);
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
+        .refund-main {
+            font-weight: 700;
+            color: var(--text-primary);
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
+            .refund-main.positive {
+                color: var(--color-terracotta);
+            }
+
+        .status-badge svg.lucide {
+            width: 13px;
+            height: 13px;
+        }
+
+        .date-cell {
+            color: var(--text-secondary);
+            font-size: 12.5px;
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .detail-cell {
+            text-align: center;
+            width: 64px;
+        }
+
+        .actions-cell {
+            text-align: right;
+            width: 72px;
+            white-space: nowrap;
+        }
+
+        .icon-btn.complete {
+            color: var(--status-live-text);
+        }
+
+            .icon-btn.complete:hover:not(:disabled) {
+                background-color: var(--status-live-bg);
+                border-color: var(--status-live-border);
+            }
+
+        .icon-btn:disabled {
+            opacity: 0.38;
+            cursor: not-allowed;
+        }
+
+        /* Boş Durum */
+        .empty-state {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 56px 24px;
+            text-align: center;
+        }
+
+            .empty-state.active {
+                display: flex;
+            }
+
+        .empty-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background-color: var(--bg-sand-soft);
+            color: var(--text-secondary);
+            display: grid;
+            place-items: center;
+            margin-bottom: 14px;
+        }
+
+            .empty-icon svg.lucide {
+                width: 24px;
+                height: 24px;
+            }
+
+        .empty-title {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .empty-desc {
+            font-size: 13px;
+            color: var(--text-secondary);
+            max-width: 420px;
+            margin-bottom: 16px;
+        }
+
+        /* Sayfalama */
+        .pagination-bar {
+            padding: 14px 20px;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .pagination-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 12.5px;
+            color: var(--text-secondary);
+            flex-wrap: wrap;
+        }
+
+        .page-size-select {
+            height: 32px;
+            padding: 0 8px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-surface-subtle);
+            color: var(--text-primary);
+            font-size: 12.5px;
+            cursor: pointer;
+        }
+
+        .pagination-controls {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .page-btn {
+            min-width: 34px;
+            height: 34px;
+            padding: 0 10px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-surface);
+            color: var(--text-primary);
+            font-size: 12.5px;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+            .page-btn:hover:not(:disabled) {
+                background-color: var(--bg-sand-soft);
+                border-color: var(--border-strong);
+            }
+
+            .page-btn.active {
+                background-color: var(--color-primary-dark);
+                border-color: var(--color-primary-dark);
+                color: #FFFFFF;
+            }
+
+        [data-theme="dark"] .page-btn.active {
+            background-color: var(--color-terracotta);
+            border-color: var(--color-terracotta);
+        }
+
+        .page-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .page-ellipsis {
+            padding: 0 6px;
+            color: var(--text-muted);
+            font-size: 13px;
+            user-select: none;
+        }
+
+        /* Modallar */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(20, 24, 18, 0.55);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 300;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+
+            .modal-backdrop.open {
+                opacity: 1;
+                pointer-events: auto;
+            }
+
+        .modal-dialog {
+            width: 100%;
+            max-width: 490px;
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-md);
+            padding: 24px;
+            transform: translateY(8px);
+            transition: transform 0.2s ease;
+        }
+
+            .modal-dialog.wide {
+                max-width: 580px;
+            }
+
+        .modal-backdrop.open .modal-dialog {
+            transform: translateY(0);
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 14px;
+            margin-bottom: 14px;
+        }
+
+        .modal-header-start {
+            justify-content: flex-start;
+        }
+
+        .modal-icon-success {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background-color: var(--status-live-bg);
+            color: var(--status-live-text);
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+        }
+
+        .modal-title {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .modal-desc {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        .modal-highlight {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .detail-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+            margin: 14px 0;
+        }
+
+        .detail-item {
+            padding: 10px 12px;
+            border-radius: var(--radius-sm);
+            background-color: var(--bg-surface-subtle);
+            border: 1px solid var(--border-color);
+            min-width: 0;
+        }
+
+            .detail-item.full {
+                grid-column: 1 / -1;
+            }
+
+        .detail-item-label {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .detail-item-val {
+            font-size: 13.5px;
+            font-weight: 600;
+            margin-top: 3px;
+            word-break: break-word;
+            font-variant-numeric: tabular-nums;
+        }
+
+            .detail-item-val.reason {
+                font-weight: 500;
+                line-height: 1.5;
+                white-space: pre-wrap;
+            }
+
+        .refund-summary-box {
+            margin-top: 14px;
+            padding: 12px 14px;
+            border-radius: var(--radius-sm);
+            background-color: var(--bg-surface-subtle);
+            border: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+            .refund-summary-box .label {
+                font-size: 12.5px;
+                color: var(--text-secondary);
+            }
+
+            .refund-summary-box .amount {
+                font-size: 17px;
+                font-weight: 700;
+                color: var(--status-live-text);
+                font-variant-numeric: tabular-nums;
+            }
+
+        .btn-confirm-refund {
+            background-color: var(--status-live-text);
+            color: #FFFFFF;
+            border: 1px solid var(--status-live-text);
+        }
+
+            .btn-confirm-refund:hover:not(:disabled) {
+                filter: brightness(0.92);
+            }
+
+            .btn-confirm-refund:disabled {
+                opacity: 0.65;
+                cursor: not-allowed;
+            }
+
+        .modal-footer {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        @@media (max-width: 1199px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @@media (max-width: 680px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .page-actions {
+                width: 100%;
+            }
+
+                .page-actions .btn {
+                    flex: 1;
+                }
+
+            .filter-select {
+                flex: 1;
+                min-width: 140px;
+            }
+
+            .pagination-bar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .pagination-controls {
+                justify-content: center;
+                flex-wrap: wrap;
+            }
+
+            .detail-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+}
+
+<!-- Sayfa Başlığı -->
+<div class="page-header">
+    <div>
+        <nav class="page-breadcrumb" aria-label="Breadcrumb">
+            <a asp-controller="Home" asp-action="Index">Genel Bakış</a>
+            <span>/</span>
+            <span>Rezervasyon Yönetimi</span>
+            <span>/</span>
+            <span class="current">İptaller ve İadeler</span>
+        </nav>
+        <h1 class="page-title">İptaller ve İadeler</h1>
+        <p class="page-subtitle">Rezervasyon iptal kayıtlarını, gerekçelerini ve iade süreçlerini takip edin; bekleyen iadeleri tamamlayın.</p>
+    </div>
+    <div class="page-actions">
+        <a asp-controller="Cancellation" asp-action="CreateCancellation" class="btn btn-primary">
+            <i data-lucide="plus"></i>
+            <span>Yeni İptal Kaydı</span>
+        </a>
+    </div>
+</div>
+
+<!-- İstatistik Kartları -->
+<section class="stats-grid" aria-label="İptal ve iade özet istatistikleri">
+    <article class="stat-card">
+        <div>
+            <div class="stat-label">Toplam İptal</div>
+            <div class="stat-value">@totalCount</div>
+            <div class="stat-desc">İptal hacmi: @FormatJpy(totalCancelledAmount, trCulture)</div>
+        </div>
+        <div class="stat-icon total"><i data-lucide="ban"></i></div>
+    </article>
+
+    <article class="stat-card">
+        <div>
+            <div class="stat-label">İade Bekleyen</div>
+            <div class="stat-value">@pendingCount</div>
+            <div class="stat-desc">Bekleyen: @FormatJpy(pendingRefundTotal, trCulture)</div>
+        </div>
+        <div class="stat-icon pending"><i data-lucide="clock"></i></div>
+    </article>
+
+    <article class="stat-card">
+        <div>
+            <div class="stat-label">Tamamlanan İadeler</div>
+            <div class="stat-value">@completedCount</div>
+            <div class="stat-desc">Ödenen: @FormatJpy(completedRefundTotal, trCulture)</div>
+        </div>
+        <div class="stat-icon live"><i data-lucide="check-circle-2"></i></div>
+    </article>
+
+    <article class="stat-card">
+        <div>
+            <div class="stat-label">Toplam İade Tutarı</div>
+            <div class="stat-value money">@FormatJpy(totalRefundAmount, trCulture)</div>
+            <div class="stat-desc">
+                Oran: %@refundRate.ToString("0.#", trCulture)@(noneCount > 0 ? $" · İadesiz: {noneCount}" : "")
+            </div>
+        </div>
+        <div class="stat-icon refund"><i data-lucide="wallet"></i></div>
+    </article>
+</section>
+
+<!-- Tablo & Filtreleme Kartı -->
+<section class="table-card" aria-label="İptal ve iade listesi">
+    @if (totalCount == 0)
+    {
+        <div class="empty-state active">
+            <div class="empty-icon"><i data-lucide="wallet"></i></div>
+            <h3 class="empty-title">Henüz iptal kaydı bulunmuyor</h3>
+            <p class="empty-desc">Yalnızca iptal işlemi üzerinden oluşturulan kayıtlar burada listelenir. Aktif bir rezervasyonu gerekçe ve iade tutarıyla iptal edebilirsiniz.</p>
+            <a asp-controller="Cancellation" asp-action="CreateCancellation" class="btn btn-primary">
+                <i data-lucide="plus"></i>
+                <span>İlk İptal Kaydını Oluştur</span>
+            </a>
+        </div>
+    }
+    else
+    {
+        <div class="filter-bar">
+            <div class="search-box">
+                <i data-lucide="search"></i>
+                <input type="search" id="searchInput" class="form-control" placeholder="İptal no, rezervasyon no, konaklama, müşteri veya sebep ara..." aria-label="İptal kaydı ara" />
+            </div>
+
+            <select id="statusFilter" class="form-control filter-select" aria-label="İade durumu filtresi">
+                <option value="">Tüm İade Durumları</option>
+                <option value="pending">İade Bekliyor</option>
+                <option value="completed">İade Tamamlandı</option>
+                <option value="none">İade Yok</option>
+                @if (rejectedCount > 0)
+                {
+                    <option value="rejected">Başarısız / Red</option>
+                }
+            </select>
+
+            <select id="sortSelect" class="form-control filter-select" aria-label="Sıralama">
+                <option value="newest">Tarih: En Yeni</option>
+                <option value="oldest">Tarih: En Eski</option>
+                <option value="status-pending">Durum: Bekleyenler Üstte</option>
+                <option value="refund-desc">İade Tutarı: Azalan</option>
+                <option value="refund-asc">İade Tutarı: Artan</option>
+                <option value="total-desc">Rez. Tutarı: Azalan</option>
+            </select>
+
+            <button type="button" class="btn btn-ghost" id="clearFiltersBtn">
+                <i data-lucide="rotate-ccw"></i>
+                <span>Temizle</span>
+            </button>
+        </div>
+
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>İptal / Rez. No</th>
+                        <th>Konaklama</th>
+                        <th>Müşteri</th>
+                        <th>İptal Sebebi</th>
+                        <th>Rez. Tutarı</th>
+                        <th>İade Tutarı</th>
+                        <th>İade Durumu</th>
+                        <th>İptal Tarihi</th>
+                        <th>Detay</th>
+                        <th style="text-align: right;">İşlem</th>
+                    </tr>
+                </thead>
+                <tbody id="cancellationsTableBody">
+                    @foreach (var item in cancellationList)
+                    {
+                        var statusKey = ResolveRefundStatusKey(item.RefundStatus);
+                        var statusText = ResolveRefundStatusLabel(statusKey, item.RefundStatus);
+                        var canCompleteRefund = statusKey == "pending";
+
+                        var badgeClass = statusKey switch
+                        {
+                            "completed" => "status-live",
+                            "pending" => "status-pending",
+                            "rejected" => "status-rejected",
+                            _ => "status-passive"
+                        };
+                        var badgeIcon = statusKey switch
+                        {
+                            "completed" => "check-circle-2",
+                            "pending" => "clock",
+                            "rejected" => "alert-circle",
+                            _ => "ban"
+                        };
+
+                        var shortId = ResolveShortId(item.Id);
+                        var shortReservationId = ResolveShortId(item.ReservationId);
+                        var houseTitle = string.IsNullOrWhiteSpace(item.HouseTitle) ? "—" : item.HouseTitle.Trim();
+                        var customerName = string.IsNullOrWhiteSpace(item.CustomerFullName) ? "—" : item.CustomerFullName.Trim();
+                        var reasonText = string.IsNullOrWhiteSpace(item.Reason) ? "Belirtilmemiş" : item.Reason.Trim();
+
+                        var totalFormatted = FormatJpy(item.TotalPrice, trCulture);
+                        var refundFormatted = FormatJpy(item.RefundAmount, trCulture);
+                        var refundPercentText = item.TotalPrice > 0
+                            ? $"%{(Math.Round(item.RefundAmount / item.TotalPrice * 100m, 1)).ToString("0.#", trCulture)}"
+                            : "—";
+
+                        var hasCreatedAt = item.CreatedAt != default;
+                        var createdDisplay = hasCreatedAt ? item.CreatedAt.ToString("dd.MM.yyyy", trCulture) : "—";
+                        var createdDetailDisplay = hasCreatedAt ? item.CreatedAt.ToString("dd.MM.yyyy HH:mm", trCulture) : "—";
+                        var createdSortVal = hasCreatedAt ? item.CreatedAt.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture) : "";
+
+                        <tr class="cancellation-row"
+                            data-id="@(item.Id ?? "")"
+                            data-short-id="@shortId"
+                            data-reservation-id="@(item.ReservationId ?? "-")"
+                            data-short-reservation-id="@shortReservationId"
+                            data-house="@houseTitle"
+                            data-customer="@customerName"
+                            data-reason="@reasonText"
+                            data-total="@item.TotalPrice.ToString(CultureInfo.InvariantCulture)"
+                            data-total-formatted="@totalFormatted"
+                            data-refund="@item.RefundAmount.ToString(CultureInfo.InvariantCulture)"
+                            data-refund-formatted="@refundFormatted"
+                            data-refund-percent="@refundPercentText"
+                            data-status="@statusKey"
+                            data-status-text="@statusText"
+                            data-can-complete="@(canCompleteRefund ? "true" : "false")"
+                            data-created="@createdSortVal"
+                            data-created-tr="@createdDetailDisplay"
+                            data-search="@($"{item.Id} {shortId} {item.ReservationId} {shortReservationId} {houseTitle} {customerName} {reasonText} {statusText}".ToLower(trCulture))">
+                            <td>
+                                <div class="cn-code" title="@item.Id">#@shortId</div>
+                                <div class="cn-sub mono" title="@item.ReservationId">Rez: #@shortReservationId</div>
+                            </td>
+                            <td>
+                                <div class="cell-main" title="@houseTitle">@houseTitle</div>
+                            </td>
+                            <td>
+                                <div class="cell-main" title="@customerName">@customerName</div>
+                            </td>
+                            <td>
+                                <div class="reason-cell" title="@reasonText">@reasonText</div>
+                            </td>
+                            <td class="price-cell">@totalFormatted</td>
+                            <td>
+                                <div class="refund-main @(item.RefundAmount > 0 ? "positive" : "")">@refundFormatted</div>
+                                <div class="cn-sub">@refundPercentText</div>
+                            </td>
+                            <td>
+                                <span class="status-badge @badgeClass">
+                                    <i data-lucide="@badgeIcon"></i>
+                                    <span>@statusText</span>
+                                </span>
+                            </td>
+                            <td class="date-cell" title="@createdDetailDisplay">@createdDisplay</td>
+                            <td class="detail-cell">
+                                <button type="button" class="icon-btn btn-detail" aria-label="Detayları görüntüle" title="Detayları Görüntüle">
+                                    <i data-lucide="eye"></i>
+                                </button>
+                            </td>
+                            <td class="actions-cell">
+                                <button type="button" class="icon-btn complete btn-complete-refund"
+                                        disabled="@(!canCompleteRefund)"
+                                        aria-label="İadeyi tamamla"
+                                        title="@(canCompleteRefund ? "İadeyi Tamamla" : statusText)">
+                                    <i data-lucide="check-circle-2"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Filtre Sonucu Boş Ekranı -->
+        <div class="empty-state" id="emptyFilterState">
+            <div class="empty-icon"><i data-lucide="search-x"></i></div>
+            <h3 class="empty-title">Eşleşen iptal kaydı bulunamadı</h3>
+            <p class="empty-desc">Arama kriterlerinize veya seçili iade durumu filtresine uygun kayıt mevcut değil.</p>
+            <button type="button" class="btn btn-ghost" id="emptyResetBtn">
+                <i data-lucide="rotate-ccw"></i>
+                <span>Filtreleri Temizle</span>
+            </button>
+        </div>
+
+        <!-- Sayfalama -->
+        <div class="pagination-bar" id="paginationBar">
+            <div class="pagination-info">
+                <span id="paginationSummary"></span>
+                <label style="display:inline-flex; align-items:center; gap:6px;">
+                    <span>Sayfa başına:</span>
+                    <select id="pageSizeSelect" class="page-size-select" aria-label="Sayfa başına kayıt">
+                        <option value="10" selected>10</option>
+                        <option value="20">20</option>
+                        <option value="50">50</option>
+                    </select>
+                </label>
+            </div>
+            <div class="pagination-controls" id="paginationControls"></div>
+        </div>
+    }
+</section>
+
+<!-- Detay Modalı -->
+<div class="modal-backdrop" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
+    <div class="modal-dialog wide">
+        <div class="modal-header" style="margin-bottom: 10px;">
+            <div>
+                <h2 class="modal-title" id="detailModalTitle"></h2>
+                <p class="modal-desc" id="detailModalSubtitle"></p>
+            </div>
+            <button type="button" class="icon-btn" id="closeDetailBtn" aria-label="Kapat">
+                <i data-lucide="x"></i>
+            </button>
+        </div>
+        <div id="detailStatusWrap" style="margin-bottom: 6px;"></div>
+        <div class="detail-grid" id="detailGrid"></div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-confirm-refund" id="detailRefundBtn" style="display:none;">
+                <i data-lucide="check-circle-2"></i>
+                <span>İadeyi Tamamla</span>
+            </button>
+            <button type="button" class="btn btn-ghost" id="detailDoneBtn">Kapat</button>
+        </div>
+    </div>
+</div>
+
+<!-- İade Tamamlama Onay Modalı -->
+<div class="modal-backdrop" id="refundModal" role="dialog" aria-modal="true" aria-labelledby="refundModalTitle">
+    <div class="modal-dialog">
+        <div class="modal-header modal-header-start">
+            <div class="modal-icon-success"><i data-lucide="check-circle-2"></i></div>
+            <div>
+                <h2 class="modal-title" id="refundModalTitle">İadeyi Tamamla</h2>
+                <p class="modal-desc">
+                    <span class="modal-highlight" id="refundTargetCode">#</span> numaralı iptal kaydı için iade ödemesi tamamlandı olarak işaretlenecektir. Devam etmek istiyor musunuz?
+                </p>
+            </div>
+        </div>
+        <div class="refund-summary-box">
+            <div>
+                <div class="label" id="refundTargetCustomer">—</div>
+                <div class="cn-sub" id="refundTargetHouse">—</div>
+            </div>
+            <div class="amount" id="refundTargetAmount">¥0</div>
+        </div>
+        <form asp-controller="Cancellation" asp-action="CompleteRefund" method="post" id="refundModalForm" class="modal-footer">
+            <input type="hidden" name="id" id="refundTargetId" />
+            <button type="button" class="btn btn-ghost" id="dismissRefundBtn">Vazgeç</button>
+            <button type="submit" class="btn btn-confirm-refund" id="confirmRefundBtn">
+                <i data-lucide="check-circle-2"></i>
+                <span id="confirmRefundBtnText">Evet, İadeyi Tamamla</span>
+            </button>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            'use strict';
+
+            const successMsg = @Html.Raw(JsonSerializer.Serialize(TempData["SuccessMessage"]?.ToString()));
+            if (successMsg && window.tokiyaToast) {
+                window.tokiyaToast('İşlem Tamamlandı', successMsg, 'success');
+            }
+
+            const errorMsg = @Html.Raw(JsonSerializer.Serialize(TempData["ErrorMessage"]?.ToString()));
+            if (errorMsg && window.tokiyaToast) {
+                window.tokiyaToast('İşlem Başarısız', errorMsg, 'danger');
+            }
+
+            const tbody = document.getElementById('cancellationsTableBody');
+            const allRows = tbody ? Array.from(tbody.querySelectorAll('tr.cancellation-row')) : [];
+            const detailModal = document.getElementById('detailModal');
+            const refundModal = document.getElementById('refundModal');
+            const detailRefundBtn = document.getElementById('detailRefundBtn');
+            const refundModalForm = document.getElementById('refundModalForm');
+            const confirmRefundBtn = document.getElementById('confirmRefundBtn');
+            const confirmRefundBtnText = document.getElementById('confirmRefundBtnText');
+            let currentDetailRow = null;
+
+            const BADGE_CLASS_MAP = {
+                completed: 'status-live',
+                pending: 'status-pending',
+                rejected: 'status-rejected',
+                none: 'status-passive',
+                unknown: 'status-passive'
+            };
+
+            const BADGE_ICON_MAP = {
+                completed: 'check-circle-2',
+                pending: 'clock',
+                rejected: 'alert-circle',
+                none: 'ban',
+                unknown: 'ban'
+            };
+
+            function closeModals() {
+                detailModal.classList.remove('open');
+                refundModal.classList.remove('open');
+            }
+
+            function openDetailModal(row) {
+                currentDetailRow = row;
+                document.getElementById('detailModalTitle').textContent = `İptal Kaydı #${row.dataset.shortId}`;
+                document.getElementById('detailModalSubtitle').textContent =
+                    `Rezervasyon #${row.dataset.shortReservationId} · ${row.dataset.createdTr}`;
+
+                const statusWrap = document.getElementById('detailStatusWrap');
+                statusWrap.innerHTML = '';
+                const badge = document.createElement('span');
+                badge.className = `status-badge ${BADGE_CLASS_MAP[row.dataset.status] || 'status-passive'}`;
+                const icon = document.createElement('i');
+                icon.setAttribute('data-lucide', BADGE_ICON_MAP[row.dataset.status] || 'ban');
+                const txt = document.createElement('span');
+                txt.textContent = row.dataset.statusText || '—';
+                badge.append(icon, txt);
+                statusWrap.appendChild(badge);
+
+                const grid = document.getElementById('detailGrid');
+                grid.innerHTML = '';
+
+                const pairs = [
+                    { label: 'İptal ID', val: row.dataset.id || '-', full: false },
+                    { label: 'Rezervasyon ID', val: row.dataset.reservationId || '-', full: false },
+                    { label: 'Konaklama', val: row.dataset.house || '—', full: false },
+                    { label: 'Müşteri', val: row.dataset.customer || '—', full: false },
+                    { label: 'Rezervasyon Tutarı', val: row.dataset.totalFormatted || '—', full: false },
+                    { label: 'İade Tutarı', val: `${row.dataset.refundFormatted || '—'} (${row.dataset.refundPercent || '—'})`, full: false },
+                    { label: 'İptal Sebebi', val: row.dataset.reason || 'Belirtilmemiş', full: true, reason: true },
+                    { label: 'İptal Tarihi', val: row.dataset.createdTr || '—', full: true }
+                ];
+
+                pairs.forEach(item => {
+                    const box = document.createElement('div');
+                    box.className = item.full ? 'detail-item full' : 'detail-item';
+                    const lbl = document.createElement('div');
+                    lbl.className = 'detail-item-label';
+                    lbl.textContent = item.label;
+                    const v = document.createElement('div');
+                    v.className = item.reason ? 'detail-item-val reason' : 'detail-item-val';
+                    v.textContent = item.val;
+                    box.append(lbl, v);
+                    grid.appendChild(box);
+                });
+
+                detailRefundBtn.style.display = row.dataset.canComplete === 'true' ? 'inline-flex' : 'none';
+                if (window.tokiyaRefreshIcons) window.tokiyaRefreshIcons();
+                detailModal.classList.add('open');
+            }
+
+            function openRefundModal(row) {
+                document.getElementById('refundTargetCode').textContent = `#${row.dataset.shortId}`;
+                document.getElementById('refundTargetId').value = row.dataset.id || '';
+                document.getElementById('refundTargetCustomer').textContent = row.dataset.customer || '—';
+                document.getElementById('refundTargetHouse').textContent = row.dataset.house || '—';
+                document.getElementById('refundTargetAmount').textContent = row.dataset.refundFormatted || '¥0';
+
+                confirmRefundBtn.disabled = false;
+                confirmRefundBtnText.textContent = 'Evet, İadeyi Tamamla';
+
+                detailModal.classList.remove('open');
+                refundModal.classList.add('open');
+            }
+
+            document.addEventListener('click', (e) => {
+                const detailBtn = e.target.closest('.btn-detail');
+                if (detailBtn) {
+                    const row = detailBtn.closest('tr.cancellation-row');
+                    if (row) openDetailModal(row);
+                    return;
+                }
+
+                const completeBtn = e.target.closest('.btn-complete-refund');
+                if (completeBtn && !completeBtn.disabled) {
+                    const row = completeBtn.closest('tr.cancellation-row');
+                    if (row && row.dataset.canComplete === 'true') openRefundModal(row);
+                }
+            });
+
+            detailRefundBtn.addEventListener('click', () => {
+                if (currentDetailRow && currentDetailRow.dataset.canComplete === 'true') {
+                    openRefundModal(currentDetailRow);
+                }
+            });
+
+            refundModalForm.addEventListener('submit', () => {
+                confirmRefundBtn.disabled = true;
+                confirmRefundBtnText.textContent = 'İşleniyor...';
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') closeModals();
+            });
+
+            document.getElementById('closeDetailBtn').addEventListener('click', closeModals);
+            document.getElementById('detailDoneBtn').addEventListener('click', closeModals);
+            document.getElementById('dismissRefundBtn').addEventListener('click', closeModals);
+            detailModal.addEventListener('click', (e) => { if (e.target === detailModal) closeModals(); });
+            refundModal.addEventListener('click', (e) => { if (e.target === refundModal) closeModals(); });
+
+            if (allRows.length === 0) return;
+
+            const state = { search: '', status: '', sort: 'newest', page: 1, pageSize: 10 };
+            const searchInput = document.getElementById('searchInput');
+            const statusFilter = document.getElementById('statusFilter');
+            const sortSelect = document.getElementById('sortSelect');
+            const pageSizeSelect = document.getElementById('pageSizeSelect');
+            const emptyFilterState = document.getElementById('emptyFilterState');
+            const paginationBar = document.getElementById('paginationBar');
+
+            function buildPageItems(current, total) {
+                if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+                const pages = [1];
+                if (current > 3) pages.push('...');
+                for (let p = Math.max(2, current - 1); p <= Math.min(total - 1, current + 1); p++) pages.push(p);
+                if (current < total - 2) pages.push('...');
+                pages.push(total);
+                return pages;
+            }
+
+            function applyView() {
+                const q = state.search.trim().toLocaleLowerCase('tr-TR');
+                const filtered = allRows.filter(row => {
+                    const matchSearch = !q || row.dataset.search.includes(q);
+                    const matchStatus = !state.status || row.dataset.status === state.status;
+                    return matchSearch && matchStatus;
+                });
+
+                filtered.sort((a, b) => {
+                    switch (state.sort) {
+                        case 'oldest':
+                            if (!a.dataset.created && !b.dataset.created) return 0;
+                            if (!a.dataset.created) return 1;
+                            if (!b.dataset.created) return -1;
+                            return a.dataset.created.localeCompare(b.dataset.created);
+                        case 'status-pending':
+                            const ap = a.dataset.status === 'pending' ? 0 : 1;
+                            const bp = b.dataset.status === 'pending' ? 0 : 1;
+                            if (ap !== bp) return ap - bp;
+                            return b.dataset.created.localeCompare(a.dataset.created);
+                        case 'refund-desc':
+                            return Number(b.dataset.refund) - Number(a.dataset.refund);
+                        case 'refund-asc':
+                            return Number(a.dataset.refund) - Number(b.dataset.refund);
+                        case 'total-desc':
+                            return Number(b.dataset.total) - Number(a.dataset.total);
+                        case 'newest':
+                        default:
+                            if (!a.dataset.created && !b.dataset.created) return 0;
+                            if (!a.dataset.created) return 1;
+                            if (!b.dataset.created) return -1;
+                            return b.dataset.created.localeCompare(a.dataset.created);
+                    }
+                });
+
+                allRows.forEach(r => r.style.display = 'none');
+
+                const total = filtered.length;
+                if (total === 0) {
+                    emptyFilterState.classList.add('active');
+                    paginationBar.style.display = 'none';
+                    return;
+                }
+
+                emptyFilterState.classList.remove('active');
+                paginationBar.style.display = 'flex';
+
+                const totalPages = Math.max(1, Math.ceil(total / state.pageSize));
+                if (state.page > totalPages) state.page = totalPages;
+
+                const startIdx = (state.page - 1) * state.pageSize;
+                const visibleSlice = filtered.slice(startIdx, startIdx + state.pageSize);
+                filtered.forEach(r => tbody.appendChild(r));
+                visibleSlice.forEach(r => r.style.display = '');
+
+                document.getElementById('paginationSummary').textContent =
+                    `Toplam ${total} iptal kaydından ${startIdx + 1}–${startIdx + visibleSlice.length} arası gösteriliyor`;
+
+                const controls = document.getElementById('paginationControls');
+                controls.innerHTML = '';
+
+                const addBtn = (label, targetPage, disabled, active) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = `page-btn${active ? ' active' : ''}`;
+                    btn.disabled = disabled;
+                    btn.textContent = label;
+                    btn.addEventListener('click', () => {
+                        if (!disabled && targetPage !== state.page) {
+                            state.page = targetPage;
+                            applyView();
+                        }
+                    });
+                    controls.appendChild(btn);
+                };
+
+                addBtn('Önceki', state.page - 1, state.page === 1, false);
+                buildPageItems(state.page, totalPages).forEach(p => {
+                    if (p === '...') {
+                        const span = document.createElement('span');
+                        span.className = 'page-ellipsis';
+                        span.textContent = '…';
+                        controls.appendChild(span);
+                    } else {
+                        addBtn(String(p), p, false, p === state.page);
+                    }
+                });
+                addBtn('Sonraki', state.page + 1, state.page === totalPages, false);
+            }
+
+            function resetFilters() {
+                state.search = ''; state.status = ''; state.sort = 'newest'; state.page = 1;
+                searchInput.value = ''; statusFilter.value = ''; sortSelect.value = 'newest';
+                applyView();
+            }
+
+            searchInput.addEventListener('input', (e) => { state.search = e.target.value; state.page = 1; applyView(); });
+            statusFilter.addEventListener('change', (e) => { state.status = e.target.value; state.page = 1; applyView(); });
+            sortSelect.addEventListener('change', (e) => { state.sort = e.target.value; state.page = 1; applyView(); });
+            pageSizeSelect.addEventListener('change', (e) => { state.pageSize = Number(e.target.value); state.page = 1; applyView(); });
+            document.getElementById('clearFiltersBtn').addEventListener('click', resetFilters);
+            document.getElementById('emptyResetBtn').addEventListener('click', resetFilters);
+
+            applyView();
+        })();
+    </script>
+}
