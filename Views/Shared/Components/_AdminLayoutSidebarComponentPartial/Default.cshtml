@@ -84,25 +84,34 @@
                 <i data-lucide="users"></i>
                 <span class="nav-label">Müşteriler</span>
             </a>
-            <button type="button" class="nav-item is-placeholder"
-                    data-coming-soon="Ayarlar"
-                    aria-disabled="true"
-                    title="Ayarlar (Yakında)">
-                <i data-lucide="settings"></i>
-                <span class="nav-label">Ayarlar</span>
-                <span class="nav-soon-badge">Yakında</span>
-            </button>
+            <a asp-controller="AppUser" asp-action="AppUserList"
+               class="nav-item @(IsActive("AppUser") ? "active" : "")"
+               aria-current="@(IsActive("AppUser") ? "page" : null)"
+               title="Kullanıcılar">
+                <i data-lucide="user-cog"></i>
+                <span class="nav-label">Kullanıcılar</span>
+            </a>
+            <a asp-controller="Profile" asp-action="Index"
+               class="nav-item @(IsActive("Profile") ? "active" : "")"
+               aria-current="@(IsActive("Profile") ? "page" : null)"
+               title="Profilim">
+                <i data-lucide="user-round"></i>
+                <span class="nav-label">Profilim</span>
+            </a>
         </div>
     </nav>
 
     <div class="sidebar-footer">
-        <div class="sidebar-user">
-            <div class="avatar-circle" aria-hidden="true">AK</div>
+        <a asp-controller="Profile" asp-action="Index"
+           class="sidebar-user @(IsActive("Profile") ? "active" : "")"
+           aria-current="@(IsActive("Profile") ? "page" : null)"
+           title="Profilim">
+            <div class="avatar-circle" aria-hidden="true">@Model.Initials</div>
             <div class="sidebar-user-info">
-                <span class="sidebar-user-name">Aylin Karahan</span>
-                <span class="sidebar-user-role">Platform Yöneticisi</span>
+                <span class="sidebar-user-name">@Model.FullName</span>
+                <span class="sidebar-user-role">@Model.Title</span>
             </div>
-        </div>
+        </a>
         <button type="button" class="sidebar-collapse-btn" id="sidebarCollapseBtn"
                 aria-expanded="true"
                 aria-label="Menüyü daralt"

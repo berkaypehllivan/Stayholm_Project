@@ -1,5 +1,6 @@
 ﻿using AutoMapper;
 using MYAcademy_StayholmProject.Dtos.AmenityDtos;
+using MYAcademy_StayholmProject.Dtos.AppUserDtos;
 using MYAcademy_StayholmProject.Dtos.CancellationDtos;
 using MYAcademy_StayholmProject.Dtos.CategoryDtos;
 using MYAcademy_StayholmProject.Dtos.CustomerDtos;
@@ -14,6 +15,13 @@ public class GeneralMapping : Profile
 {
     public GeneralMapping()
     {
+        CreateMap<CreateAppUserDto, AppUser>();
+        CreateMap<UpdateAppUserDto, AppUser>();
+        CreateMap<AppUser, ResultAppUserDto>();
+        CreateMap<AppUser, GetByIdAppUserDto>();
+        CreateMap<GetByIdAppUserDto, CreateAppUserDto>();
+        CreateMap<CreateAppUserDto, UpdateAppUserDto>();
+
         CreateMap<CreateAmenityDto, Amenity>();
         CreateMap<UpdateAmenityDto, Amenity>();
         CreateMap<Amenity, ResultAmenityDto>();

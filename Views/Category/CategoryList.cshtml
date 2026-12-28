@@ -4,7 +4,10 @@
 
 @{
     ViewData["Title"] = "Kategoriler";
-    ViewData["Breadcrumb"] = "Genel Bakış / Konaklama Yönetimi / Kategoriler";
+    ViewData["Breadcrumbs"] = new List<BreadcrumbItem>
+{
+    new("Kategoriler")
+};
     Layout = "~/Views/AdminLayout/Index.cshtml";
 
     var trCulture = new CultureInfo("tr-TR");
@@ -579,13 +582,6 @@
 <!-- Sayfa Başlığı -->
 <div class="page-header">
     <div>
-        <nav class="page-breadcrumb" aria-label="Breadcrumb">
-            <a asp-controller="Home" asp-action="Index">Genel Bakış</a>
-            <span>/</span>
-            <span>Konaklama Yönetimi</span>
-            <span>/</span>
-            <span class="current">Kategoriler</span>
-        </nav>
         <h1 class="page-title">Kategoriler</h1>
         <p class="page-subtitle">Konaklama ilanlarında kullanılan kategorileri görüntüleyin, arayın ve yeni kategoriler ekleyin.</p>
     </div>

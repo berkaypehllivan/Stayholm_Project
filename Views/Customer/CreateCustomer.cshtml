@@ -15,7 +15,11 @@
     var breadcrumbCurrent = isEdit ? "Müşteri Güncelle" : "Yeni Müşteri";
 
     ViewData["Title"] = pageTitle;
-    ViewData["Breadcrumb"] = $"Genel Bakış / Sistem / Müşteriler / {(isEdit ? "Güncelle" : "Yeni Ekle")}";
+ViewData["Breadcrumbs"] = new List<BreadcrumbItem>
+{
+    new("Müşteriler", "Customer", "CustomerList"),
+    new(isEdit ? "Güncelle" : "Yeni Ekle")
+};
     Layout = "~/Views/AdminLayout/Index.cshtml";
 }
 
@@ -316,13 +320,6 @@
 <form asp-controller="Customer" asp-action="CreateCustomer" asp-route-id="@customerId" method="post" id="customerForm" novalidate>
     <div class="page-header">
         <div>
-            <nav class="page-breadcrumb" aria-label="Breadcrumb">
-                <a asp-controller="Home" asp-action="Index">Genel Bakış</a>
-                <span>/</span>
-                <a asp-controller="Customer" asp-action="CustomerList">Müşteriler</a>
-                <span>/</span>
-                <span class="current">@breadcrumbCurrent</span>
-            </nav>
             <h1 class="page-title">@pageTitle</h1>
             <p class="page-subtitle">@pageSubtitle</p>
         </div>
@@ -356,7 +353,7 @@
                         </div>
                         <div class="input-icon-wrap">
                             <i data-lucide="user"></i>
-                            <input asp-for="FirstName" class="form-control" id="firstNameInput" maxlength="50" autocomplete="given-name" placeholder="Örn: Aylin" />
+                            <input asp-for="FirstName" class="form-control" id="firstNameInput" maxlength="50" autocomplete="given-name" placeholder="Müşteri adı girin." />
                         </div>
                         <span asp-validation-for="FirstName" class="field-error" id="firstNameError"></span>
                     </div>
@@ -368,7 +365,7 @@
                         </div>
                         <div class="input-icon-wrap">
                             <i data-lucide="user"></i>
-                            <input asp-for="LastName" class="form-control" id="lastNameInput" maxlength="50" autocomplete="family-name" placeholder="Örn: Karahan" />
+                            <input asp-for="LastName" class="form-control" id="lastNameInput" maxlength="50" autocomplete="family-name" placeholder="Müşteri soyadı girin." />
                         </div>
                         <span asp-validation-for="LastName" class="field-error" id="lastNameError"></span>
                     </div>
@@ -379,13 +376,13 @@
                         <label asp-for="Email" class="form-label">E-posta *</label>
                         <div class="input-icon-wrap">
                             <i data-lucide="mail"></i>
-                            <input asp-for="Email" type="email" class="form-control" id="emailInput" autocomplete="email" placeholder="Örn: aylin.karahan@ornek.com" />
+                            <input asp-for="Email" type="email" class="form-control" id="emailInput" autocomplete="email" placeholder="E-posta adresi girin." />
                         </div>
                         <span asp-validation-for="Email" class="field-error" id="emailError"></span>
                     </div>
 
                     <div class="form-group">
-                        <label asp-for="Phone" class="form-label">Telefon *</label>
+                        <label asp-for="Phone" class="form-label">Telefon Numarası</label>
                         <div class="input-icon-wrap">
                             <i data-lucide="phone"></i>
                             <input asp-for="Phone"
@@ -394,7 +391,7 @@
                                    class="form-control"
                                    id="phoneInput"
                                    autocomplete="tel"
-                                   placeholder="Örn: +90 (532) 123 45 67" />
+                                   placeholder="Telefon numarası girin." />
                         </div>
                         <span class="form-hint">Yalnızca rakam (ve en başta +) girilebilir; format otomatik uygulanır.</span>
                         <span asp-validation-for="Phone" class="field-error" id="phoneError"></span>

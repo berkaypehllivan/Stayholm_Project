@@ -4,7 +4,11 @@
 
 @{
     ViewData["Title"] = "Rezervasyon İptali Oluştur";
-    ViewData["Breadcrumb"] = "Genel Bakış / Rezervasyon Yönetimi / İptaller ve İadeler / Yeni İptal";
+    ViewData["Breadcrumbs"] = new List<BreadcrumbItem>
+{
+    new("İptaller ve İadeler", "Cancellation", "CancellationList"),
+    new("Yeni Ekle")
+};
     Layout = "~/Views/AdminLayout/Index.cshtml";
 
     var trCulture = new CultureInfo("tr-TR");
@@ -433,13 +437,6 @@
     <!-- Üst Başlık & Aksiyonlar -->
     <div class="page-header">
         <div>
-            <nav class="page-breadcrumb" aria-label="Breadcrumb">
-                <a asp-controller="Home" asp-action="Index">Genel Bakış</a>
-                <span>/</span>
-                <a asp-controller="Cancellation" asp-action="CancellationList">İptaller ve İadeler</a>
-                <span>/</span>
-                <span class="current">Yeni İptal</span>
-            </nav>
             <h1 class="page-title">Rezervasyon İptali Oluştur</h1>
             <p class="page-subtitle">Aktif bir rezervasyon seçerek iptal gerekçesi ve iade tutarı belirleyin.</p>
         </div>
@@ -552,7 +549,7 @@
                             <label asp-for="Reason" class="form-label">İptal Sebebi *</label>
                             <span class="char-counter" id="reasonCounter">0 karakter</span>
                         </div>
-                        <textarea asp-for="Reason" rows="4" class="form-control" id="reasonInput" placeholder="İptal gerekçesini detaylı şekilde yazın..." required></textarea>
+                        <textarea asp-for="Reason" rows="4" class="form-control" id="reasonInput" placeholder="İptal sebebini girin..." required></textarea>
                         <div class="chip-row" role="group" aria-label="Hızlı iptal sebebi seçimi">
                             @foreach (var reason in presetReasons)
                             {

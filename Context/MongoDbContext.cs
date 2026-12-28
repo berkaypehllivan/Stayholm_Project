@@ -17,6 +17,7 @@ public class MongoDbContext
         _database = mongoClient.GetDatabase(databaseSettings.Value.DatabaseName);
     }
 
+    public IMongoCollection<AppUser> AppUsers => _database.GetCollection<AppUser>(_settings.AppUserCollectionName);
     public IMongoCollection<Category> Categories => _database.GetCollection<Category>(_settings.CategoryCollectionName);
     public IMongoCollection<Amenity> Amenities => _database.GetCollection<Amenity>(_settings.AmenityCollectionName);
     public IMongoCollection<Review> Reviews => _database.GetCollection<Review>(_settings.ReviewCollectionName);

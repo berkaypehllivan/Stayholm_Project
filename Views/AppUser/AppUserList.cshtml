@@ -1,0 +1,833 @@
+﻿@using System.Globalization
+@model List<MYAcademy_StayholmProject.Dtos.AppUserDtos.ResultAppUserDto>
+
+@{
+    ViewData["Title"] = "Kullanıcılar";
+    ViewData["Breadcrumbs"] = new List<BreadcrumbItem>
+{
+    new("Kullanıcılar")
+};
+    Layout = "~/Views/AdminLayout/Index.cshtml";
+
+    var trCulture = new CultureInfo("tr-TR");
+    var users = (Model ?? new()).Where(x => x != null).ToList();
+
+    var totalCount = users.Count;
+    var activeCount = users.Count(x => x.IsActive);
+    var confirmedCount = users.Count(x => x.IsEmailConfirmed);
+    var unconfirmedCount = users.Count(x => !x.IsEmailConfirmed);
+
+    var successMessage = TempData["SuccessMessage"]?.ToString();
+    var errorMessage = TempData["ErrorMessage"]?.ToString();
+
+    static string ResolveShortId(string? id)
+    {
+        if (string.IsNullOrWhiteSpace(id)) return "-";
+        return id.Length > 8 ? id[^8..].ToUpperInvariant() : id.ToUpperInvariant();
+    }
+
+    static string GetInitials(string? name, string? surname, CultureInfo culture)
+    {
+        var n = name?.Trim() ?? "";
+        var s = surname?.Trim() ?? "";
+        if (n.Length == 0 && s.Length == 0) return "?";
+        if (n.Length > 0 && s.Length > 0) return $"{char.ToUpper(n[0], culture)}{char.ToUpper(s[0], culture)}";
+        var single = n.Length > 0 ? n : s;
+        return single.Length >= 2 ? single[..2].ToUpper(culture) : char.ToUpper(single[0], culture).ToString();
+    }
+
+    static string? ResolveSafeImageUrl(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return null;
+        var trimmed = raw.Trim();
+        if (trimmed.StartsWith('/') && !trimmed.StartsWith("//")) return trimmed;
+        if (Uri.TryCreate(trimmed, UriKind.Absolute, out var uri) &&
+            (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
+            return uri.AbsoluteUri;
+        return null;
+    }
+}
+
+@section Styles {
+    <style>
+        .page-breadcrumb {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+
+            .page-breadcrumb a:hover {
+                color: var(--color-terracotta);
+            }
+
+            .page-breadcrumb .current {
+                color: var(--text-primary);
+                font-weight: 600;
+            }
+
+        /* TempData Uyarı Bannerları */
+        .alert-banner {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 13px 16px;
+            border-radius: var(--radius-md);
+            border: 1px solid transparent;
+            margin-bottom: 16px;
+            font-size: 13.5px;
+            font-weight: 500;
+        }
+
+            .alert-banner.success {
+                background-color: var(--status-live-bg);
+                color: var(--status-live-text);
+                border-color: var(--status-live-border);
+            }
+
+            .alert-banner.danger {
+                background-color: var(--status-rejected-bg);
+                color: var(--status-rejected-text);
+                border-color: var(--status-rejected-border);
+            }
+
+            .alert-banner > svg.lucide {
+                margin-top: 1px;
+            }
+
+        .alert-banner-text {
+            flex: 1;
+            min-width: 0;
+            word-break: break-word;
+        }
+
+        .alert-close {
+            width: 26px;
+            height: 26px;
+            border-radius: var(--radius-sm);
+            display: grid;
+            place-items: center;
+            color: inherit;
+            opacity: 0.75;
+            margin: -3px -4px -3px 0;
+        }
+
+            .alert-close:hover {
+                opacity: 1;
+                background-color: rgba(0, 0, 0, 0.06);
+            }
+
+            .alert-close svg.lucide {
+                width: 15px;
+                height: 15px;
+            }
+
+        /* Özet Kartlar */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 18px 20px;
+            box-shadow: var(--shadow-xs);
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .stat-label {
+            font-size: 12.5px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+        }
+
+        .stat-value {
+            font-size: 26px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            line-height: 1.1;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .stat-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: var(--radius-sm);
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+        }
+
+            .stat-icon.total {
+                background-color: var(--bg-sand-soft);
+                color: var(--color-primary-dark);
+            }
+
+        [data-theme="dark"] .stat-icon.total {
+            color: var(--text-primary);
+        }
+
+        .stat-icon.live {
+            background-color: var(--status-live-bg);
+            color: var(--status-live-text);
+        }
+
+        .stat-icon.pending {
+            background-color: var(--status-pending-bg);
+            color: var(--status-pending-text);
+        }
+
+        /* Arama Araç Çubuğu */
+        .toolbar {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .search-wrap {
+            position: relative;
+            flex: 1;
+            min-width: 240px;
+            max-width: 420px;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            pointer-events: none;
+            display: inline-flex;
+        }
+
+            .search-icon svg.lucide {
+                width: 16px;
+                height: 16px;
+            }
+
+        .search-input {
+            padding-left: 38px;
+            padding-right: 36px;
+        }
+
+        .search-clear {
+            position: absolute;
+            right: 4px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 30px;
+            height: 30px;
+            display: none;
+        }
+
+            .search-clear.visible {
+                display: inline-flex;
+            }
+
+            .search-clear svg.lucide {
+                width: 15px;
+                height: 15px;
+            }
+
+        .toolbar-meta {
+            font-size: 12.5px;
+            color: var(--text-secondary);
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
+        /* Tablo Hücreleri */
+        .users-table {
+            min-width: 880px;
+        }
+
+        .user-cell {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .user-avatar {
+            position: relative;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background-color: var(--color-sage-soft);
+            border: 1px solid var(--border-color);
+            color: var(--color-primary-dark);
+            font-size: 12.5px;
+            font-weight: 700;
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+            overflow: hidden;
+        }
+
+        [data-theme="dark"] .user-avatar {
+            color: var(--text-primary);
+        }
+
+        .user-avatar img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .cell-main {
+            font-weight: 600;
+            color: var(--text-primary);
+            max-width: 220px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .cell-sub {
+            font-size: 11.5px;
+            color: var(--text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 220px;
+        }
+
+            .cell-sub.mono {
+                font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            }
+
+        .date-cell {
+            color: var(--text-secondary);
+            font-size: 12.5px;
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .status-badge svg.lucide {
+            width: 13px;
+            height: 13px;
+        }
+
+        .row-actions {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .icon-btn.danger:hover {
+            background-color: var(--danger-soft);
+            color: var(--danger);
+            border-color: var(--status-rejected-border);
+        }
+
+        /* Boş Durum */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 44px 20px;
+            text-align: center;
+        }
+
+        .empty-icon {
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            background-color: var(--bg-sand-soft);
+            color: var(--text-secondary);
+            display: grid;
+            place-items: center;
+            margin-bottom: 14px;
+        }
+
+            .empty-icon svg.lucide {
+                width: 22px;
+                height: 22px;
+            }
+
+        .empty-title {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .empty-desc {
+            font-size: 13px;
+            color: var(--text-secondary);
+            max-width: 380px;
+            margin-bottom: 16px;
+        }
+
+        /* Silme Onay Modalı */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(20, 24, 18, 0.55);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 300;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+
+            .modal-backdrop.open {
+                opacity: 1;
+                pointer-events: auto;
+            }
+
+        .modal-dialog {
+            width: 100%;
+            max-width: 440px;
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-md);
+            padding: 24px;
+            transform: translateY(8px);
+            transition: transform 0.2s ease;
+        }
+
+        .modal-backdrop.open .modal-dialog {
+            transform: translateY(0);
+        }
+
+        .modal-header-start {
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+        }
+
+        .modal-icon-danger {
+            width: 42px;
+            height: 42px;
+            border-radius: var(--radius-sm);
+            background-color: var(--status-rejected-bg);
+            color: var(--status-rejected-text);
+            border: 1px solid var(--status-rejected-border);
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+        }
+
+        .modal-title {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .modal-desc {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        .modal-highlight {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .modal-footer {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 22px;
+            flex-wrap: wrap;
+        }
+
+        @@media (max-width: 1199px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @@media (max-width: 680px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .search-wrap {
+                max-width: none;
+            }
+
+            .page-actions {
+                width: 100%;
+            }
+
+                .page-actions .btn {
+                    flex: 1;
+                }
+        }
+    </style>
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Kullanıcılar</h1>
+        <p class="page-subtitle">Panel kullanıcılarını görüntüleyin, arayın, düzenleyin veya silin.</p>
+    </div>
+    <div class="page-actions">
+        <a asp-controller="AppUser" asp-action="CreateAppUser" class="btn btn-primary">
+            <i data-lucide="user-plus"></i>
+            <span>Yeni Kullanıcı</span>
+        </a>
+    </div>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(successMessage))
+{
+    <div class="alert-banner success" role="status">
+        <i data-lucide="check-circle-2"></i>
+        <div class="alert-banner-text">@successMessage</div>
+        <button type="button" class="alert-close" aria-label="Bildirimi kapat">
+            <i data-lucide="x"></i>
+        </button>
+    </div>
+}
+
+@if (!string.IsNullOrWhiteSpace(errorMessage))
+{
+    <div class="alert-banner danger" role="alert">
+        <i data-lucide="alert-circle"></i>
+        <div class="alert-banner-text">@errorMessage</div>
+        <button type="button" class="alert-close" aria-label="Bildirimi kapat">
+            <i data-lucide="x"></i>
+        </button>
+    </div>
+}
+
+<section class="stats-grid" aria-label="Kullanıcı özeti">
+    <article class="stat-card">
+        <div>
+            <div class="stat-label">Toplam Kullanıcı</div>
+            <div class="stat-value">@totalCount</div>
+        </div>
+        <div class="stat-icon total"><i data-lucide="users"></i></div>
+    </article>
+
+    <article class="stat-card">
+        <div>
+            <div class="stat-label">Aktif Hesap</div>
+            <div class="stat-value">@activeCount</div>
+        </div>
+        <div class="stat-icon live"><i data-lucide="user-check"></i></div>
+    </article>
+
+    <article class="stat-card">
+        <div>
+            <div class="stat-label">E-posta Onaylı</div>
+            <div class="stat-value">@confirmedCount</div>
+        </div>
+        <div class="stat-icon live"><i data-lucide="mail-check"></i></div>
+    </article>
+
+    <article class="stat-card">
+        <div>
+            <div class="stat-label">Onay Bekleyen</div>
+            <div class="stat-value">@unconfirmedCount</div>
+        </div>
+        <div class="stat-icon pending"><i data-lucide="mail-warning"></i></div>
+    </article>
+</section>
+
+<section class="table-card" aria-label="Kullanıcı listesi">
+    @if (users.Count == 0)
+    {
+        <div class="empty-state">
+            <div class="empty-icon"><i data-lucide="users"></i></div>
+            <h2 class="empty-title">Henüz kullanıcı kaydı bulunmuyor</h2>
+            <p class="empty-desc">Sisteme ilk kullanıcıyı ekleyerek bu listeyi oluşturabilirsiniz.</p>
+            <a asp-controller="AppUser" asp-action="CreateAppUser" class="btn btn-primary">
+                <i data-lucide="user-plus"></i>
+                <span>Yeni Kullanıcı Ekle</span>
+            </a>
+        </div>
+    }
+    else
+    {
+        <div class="toolbar">
+            <div class="search-wrap">
+                <span class="search-icon" aria-hidden="true"><i data-lucide="search"></i></span>
+                <input type="search" id="userSearchInput" class="form-control search-input"
+                       placeholder="Ad, e-posta, telefon veya konum ara..."
+                       aria-label="Kullanıcılarda ara" />
+                <button type="button" class="icon-btn search-clear" id="clearUserSearchBtn" aria-label="Aramayı temizle">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            <div class="toolbar-meta">
+                Gösterilen: <strong id="visibleUserCount">@totalCount</strong> / @totalCount
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="data-table users-table" id="usersTable">
+                <thead>
+                    <tr>
+                        <th>Kullanıcı</th>
+                        <th>İletişim</th>
+                        <th>Konum</th>
+                        <th>E-posta Onayı</th>
+                        <th>Durum</th>
+                        <th>Kayıt Tarihi</th>
+                        <th style="text-align:right;">İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in users)
+                    {
+                        var fullName = $"{item.Name?.Trim()} {item.Surname?.Trim()}".Trim();
+                        var displayName = string.IsNullOrEmpty(fullName) ? "—" : fullName;
+                        var email = string.IsNullOrWhiteSpace(item.Email) ? "—" : item.Email.Trim();
+                        var phone = string.IsNullOrWhiteSpace(item.PhoneNumber) ? "—" : item.PhoneNumber.Trim();
+                        var location = string.Join(", ", new[] { item.City?.Trim(), item.Country?.Trim() }
+                            .Where(s => !string.IsNullOrWhiteSpace(s)));
+                        var displayLocation = string.IsNullOrEmpty(location) ? "—" : location;
+                        var shortId = ResolveShortId(item.Id);
+                        var initials = GetInitials(item.Name, item.Surname, trCulture);
+                        var safeImg = ResolveSafeImageUrl(item.ProfileImageUrl);
+                        var createdDisplay = item.CreatedAt == default ? "—" : item.CreatedAt.ToString("dd.MM.yyyy", trCulture);
+                        var createdDetail = item.CreatedAt == default ? "—" : item.CreatedAt.ToString("dd.MM.yyyy HH:mm", trCulture);
+                        var searchBlob = $"{item.Name} {item.Surname} {item.Email} {item.PhoneNumber} {item.City} {item.Country} {item.Id}".ToLower(trCulture);
+
+                        <tr class="user-row" data-search="@searchBlob">
+                            <td>
+                                <div class="user-cell">
+                                    <div class="user-avatar" aria-hidden="true">
+                                        <span>@initials</span>
+                                        @if (safeImg != null)
+                                        {
+                                            <img src="@safeImg" alt="" loading="lazy" class="user-avatar-img" />
+                                        }
+                                    </div>
+                                    <div style="min-width:0;">
+                                        <div class="cell-main" title="@displayName">@displayName</div>
+                                        <div class="cell-sub mono" title="@item.Id">#@shortId</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="cell-main" style="font-weight:500;" title="@email">@email</div>
+                                <div class="cell-sub">@phone</div>
+                            </td>
+                            <td>
+                                <div class="cell-main" style="font-weight:500;" title="@displayLocation">@displayLocation</div>
+                            </td>
+                            <td>
+                                @if (item.IsEmailConfirmed)
+                                {
+                                    <span class="status-badge status-live">
+                                        <i data-lucide="mail-check"></i>
+                                        <span>Onaylandı</span>
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="status-badge status-pending">
+                                        <i data-lucide="mail-warning"></i>
+                                        <span>Beklemede</span>
+                                    </span>
+                                }
+                            </td>
+                            <td>
+                                @if (item.IsActive)
+                                {
+                                    <span class="status-badge status-live">
+                                        <i data-lucide="check-circle-2"></i>
+                                        <span>Aktif</span>
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="status-badge status-passive">
+                                        <i data-lucide="user-x"></i>
+                                        <span>Pasif</span>
+                                    </span>
+                                }
+                            </td>
+                            <td class="date-cell" title="@createdDetail">@createdDisplay</td>
+                            <td style="text-align:right;">
+                                <div class="row-actions">
+                                    <a asp-controller="AppUser" asp-action="CreateAppUser" asp-route-id="@item.Id"
+                                       class="icon-btn" title="Düzenle" aria-label="@($"{displayName} kullanıcısını düzenle")">
+                                        <i data-lucide="pencil"></i>
+                                    </a>
+                                    <button type="button" class="icon-btn danger btn-delete-user"
+                                            data-id="@item.Id" data-name="@displayName"
+                                            title="Sil" aria-label="@($"{displayName} kullanıcısını sil")">
+                                        <i data-lucide="trash-2"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="empty-state" id="noUserSearchResults" style="display:none;">
+            <div class="empty-icon"><i data-lucide="search-x"></i></div>
+            <h2 class="empty-title">Sonuç bulunamadı</h2>
+            <p class="empty-desc">Arama kriterlerinize uyan herhangi bir kullanıcı kaydı yok.</p>
+            <button type="button" class="btn btn-ghost" id="resetUserSearchBtn">Aramayı Temizle</button>
+        </div>
+    }
+</section>
+
+<!-- Silme Onay Modalı -->
+<div class="modal-backdrop" id="deleteUserModal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-header-start">
+            <div class="modal-icon-danger"><i data-lucide="trash-2"></i></div>
+            <div>
+                <h2 class="modal-title" id="deleteModalTitle">Kullanıcıyı Sil</h2>
+                <p class="modal-desc">
+                    <span class="modal-highlight" id="deleteUserName">—</span> adlı kullanıcıyı silmek istediğinize emin misiniz? Bu işlem geri alınamaz.
+                </p>
+            </div>
+        </div>
+        <form asp-controller="AppUser" asp-action="DeleteAppUser" method="post" id="deleteUserForm">
+            <input type="hidden" name="id" id="deleteUserId" />
+            <div class="modal-footer">
+                <button type="button" class="btn btn-ghost" id="cancelDeleteUserBtn">Vazgeç</button>
+                <button type="submit" class="btn btn-danger" id="confirmDeleteUserBtn">
+                    <i data-lucide="trash-2"></i>
+                    <span>Evet, Sil</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            'use strict';
+
+            // Alert kapatma
+            document.querySelectorAll('.alert-close').forEach((btn) => {
+                btn.addEventListener('click', () => btn.closest('.alert-banner')?.remove());
+            });
+
+            // Görsel yüklenemezse baş harflere geri dön
+            document.querySelectorAll('.user-avatar-img').forEach((img) => {
+                img.addEventListener('error', () => { img.remove(); });
+            });
+
+            // Arama filtresi
+            const searchInput = document.getElementById('userSearchInput');
+            const clearBtn = document.getElementById('clearUserSearchBtn');
+            const resetBtn = document.getElementById('resetUserSearchBtn');
+            const rows = Array.from(document.querySelectorAll('tr.user-row'));
+            const visibleCountEl = document.getElementById('visibleUserCount');
+            const noResultsEl = document.getElementById('noUserSearchResults');
+            const tableWrap = document.querySelector('#usersTable')?.closest('.table-responsive');
+
+            function filterUsers() {
+                if (!searchInput) return;
+                const q = searchInput.value.trim().toLocaleLowerCase('tr-TR');
+                if (clearBtn) clearBtn.classList.toggle('visible', q.length > 0);
+
+                let visible = 0;
+                rows.forEach((row) => {
+                    const hay = row.dataset.search || '';
+                    const match = !q || hay.includes(q);
+                    row.style.display = match ? '' : 'none';
+                    if (match) visible++;
+                });
+
+                if (visibleCountEl) visibleCountEl.textContent = String(visible);
+                const empty = rows.length > 0 && visible === 0;
+                if (noResultsEl) noResultsEl.style.display = empty ? 'flex' : 'none';
+                if (tableWrap) tableWrap.style.display = empty ? 'none' : '';
+            }
+
+            if (searchInput) searchInput.addEventListener('input', filterUsers);
+            if (clearBtn) {
+                clearBtn.addEventListener('click', () => {
+                    searchInput.value = '';
+                    filterUsers();
+                    searchInput.focus();
+                });
+            }
+            if (resetBtn) {
+                resetBtn.addEventListener('click', () => {
+                    searchInput.value = '';
+                    filterUsers();
+                    searchInput.focus();
+                });
+            }
+
+            // Silme onay modalı
+            const modal = document.getElementById('deleteUserModal');
+            const deleteIdInput = document.getElementById('deleteUserId');
+            const deleteNameEl = document.getElementById('deleteUserName');
+            const cancelBtn = document.getElementById('cancelDeleteUserBtn');
+            const confirmBtn = document.getElementById('confirmDeleteUserBtn');
+            const deleteForm = document.getElementById('deleteUserForm');
+            let lastTrigger = null;
+
+            function openDeleteModal(trigger) {
+                if (!modal || !deleteIdInput || !deleteNameEl) return;
+                lastTrigger = trigger;
+                deleteIdInput.value = trigger.dataset.id || '';
+                deleteNameEl.textContent = trigger.dataset.name || '—';
+                if (confirmBtn) confirmBtn.disabled = false;
+                modal.classList.add('open');
+                modal.setAttribute('aria-hidden', 'false');
+                if (cancelBtn) cancelBtn.focus();
+            }
+
+            function closeDeleteModal() {
+                if (!modal || !modal.classList.contains('open')) return;
+                modal.classList.remove('open');
+                modal.setAttribute('aria-hidden', 'true');
+                if (lastTrigger) {
+                    lastTrigger.focus();
+                    lastTrigger = null;
+                }
+            }
+
+            document.addEventListener('click', (e) => {
+                const delBtn = e.target.closest('.btn-delete-user');
+                if (delBtn) openDeleteModal(delBtn);
+            });
+
+            if (cancelBtn) cancelBtn.addEventListener('click', closeDeleteModal);
+            if (modal) {
+                modal.addEventListener('click', (e) => {
+                    if (e.target === modal) closeDeleteModal();
+                });
+            }
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') closeDeleteModal();
+            });
+            if (deleteForm && confirmBtn) {
+                deleteForm.addEventListener('submit', () => {
+                    confirmBtn.disabled = true;
+                });
+            }
+        })();
+    </script>
+}

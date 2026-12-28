@@ -1,0 +1,279 @@
+﻿@{
+    Layout = null;
+    var isConfirmed = ViewData["IsConfirmed"] is true;
+}
+<!DOCTYPE html>
+<html lang="tr" data-theme="light">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Stayholm — E-posta Doğrulama</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+    <script>
+        (function () {
+            try {
+                const saved = window.localStorage.getItem('tokiya-theme');
+                const theme = (saved === 'dark' || saved === 'system' || saved === 'light') ? saved : 'light';
+                const resolved = theme === 'system'
+                    ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+                    : theme;
+                document.documentElement.setAttribute('data-theme', resolved);
+            } catch (e) { }
+        })();
+    </script>
+
+    <style>
+        :root {
+            color-scheme: light;
+            --color-terracotta: #C76B4A;
+            --color-terracotta-hover: #B45D3E;
+            --color-terracotta-soft: rgba(199, 107, 74, 0.12);
+            --bg-main: #F5F1E8;
+            --bg-surface: #FFFFFF;
+            --bg-sand-soft: #EFE9DF;
+            --text-primary: #272B24;
+            --text-secondary: #77776F;
+            --text-muted: #98988F;
+            --border-color: #E7E0D5;
+            --status-live-bg: #EAF0E6;
+            --status-live-text: #3B5432;
+            --status-live-border: #CBD8C4;
+            --status-rejected-bg: #F9E9E7;
+            --status-rejected-text: #9E342A;
+            --status-rejected-border: #ECCAC6;
+            --radius-sm: 6px;
+            --radius-lg: 14px;
+            --shadow-md: 0 8px 24px rgba(39, 43, 36, 0.10);
+            --transition: 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+            --font-sans: 'Plus Jakarta Sans', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        }
+
+        [data-theme="dark"] {
+            color-scheme: dark;
+            --color-terracotta: #D17A5B;
+            --color-terracotta-hover: #DC896C;
+            --color-terracotta-soft: rgba(209, 122, 91, 0.18);
+            --bg-main: #151814;
+            --bg-surface: #1E221D;
+            --bg-sand-soft: #272C25;
+            --text-primary: #ECE9E2;
+            --text-secondary: #A7A79E;
+            --text-muted: #7F827A;
+            --border-color: #2E342C;
+            --status-live-bg: rgba(114, 156, 98, 0.18);
+            --status-live-text: #A9CF99;
+            --status-live-border: rgba(114, 156, 98, 0.34);
+            --status-rejected-bg: rgba(209, 98, 86, 0.16);
+            --status-rejected-text: #EC988E;
+            --status-rejected-border: rgba(209, 98, 86, 0.34);
+            --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.42);
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            min-height: 100vh;
+            font-family: var(--font-sans);
+            font-size: 14px;
+            line-height: 1.5;
+            color: var(--text-primary);
+            background: radial-gradient(circle at 15% 15%, var(--color-terracotta-soft), transparent 36%), radial-gradient(circle at 85% 85%, var(--bg-sand-soft), transparent 40%), var(--bg-main);
+            display: grid;
+            place-items: center;
+            padding: 24px 16px;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        a {
+            text-decoration: none;
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--color-terracotta);
+            outline-offset: 2px;
+        }
+
+        svg.lucide {
+            width: 18px;
+            height: 18px;
+            stroke-width: 1.8;
+            flex-shrink: 0;
+        }
+
+        .status-wrapper {
+            width: 100%;
+            max-width: 460px;
+        }
+
+        .card {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-md);
+            padding: 36px 28px;
+            text-align: center;
+        }
+
+        .brand-row {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 24px;
+        }
+
+        .brand-mark {
+            width: 28px;
+            height: 28px;
+            border-radius: 7px;
+            background-color: var(--color-terracotta);
+            color: #FFFFFF;
+            display: grid;
+            place-items: center;
+            font-weight: 700;
+            font-size: 13px;
+        }
+
+        .brand-name {
+            font-size: 13.5px;
+            font-weight: 700;
+            letter-spacing: 0.14em;
+            color: var(--text-secondary);
+        }
+
+        .state-icon {
+            width: 68px;
+            height: 68px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            margin: 0 auto 20px;
+            border: 1px solid transparent;
+        }
+
+            .state-icon.success {
+                background-color: var(--status-live-bg);
+                color: var(--status-live-text);
+                border-color: var(--status-live-border);
+            }
+
+            .state-icon.error {
+                background-color: var(--status-rejected-bg);
+                color: var(--status-rejected-text);
+                border-color: var(--status-rejected-border);
+            }
+
+            .state-icon svg.lucide {
+                width: 30px;
+                height: 30px;
+            }
+
+        .state-title {
+            font-size: 21px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            margin-bottom: 8px;
+        }
+
+        .state-desc {
+            font-size: 13.5px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            max-width: 360px;
+            margin: 0 auto 26px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            height: 42px;
+            padding: 0 22px;
+            border-radius: var(--radius-sm);
+            font-size: 13.5px;
+            font-weight: 600;
+            transition: background-color var(--transition);
+        }
+
+            .btn svg.lucide {
+                width: 16px;
+                height: 16px;
+            }
+
+        .btn-primary {
+            background-color: var(--color-terracotta);
+            color: #FFFFFF;
+            border: 1px solid var(--color-terracotta);
+        }
+
+            .btn-primary:hover {
+                background-color: var(--color-terracotta-hover);
+                border-color: var(--color-terracotta-hover);
+            }
+
+        @@media (max-width: 480px) {
+            .card {
+                padding: 28px 20px;
+            }
+
+            .btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="status-wrapper">
+        <div class="card" role="@(isConfirmed ? "status" : "alert")">
+            <div class="brand-row">
+                <div class="brand-mark" aria-hidden="true">S</div>
+                <span class="brand-name">STAYHOLM</span>
+            </div>
+
+            @if (isConfirmed)
+            {
+                <div class="state-icon success" aria-hidden="true">
+                    <i data-lucide="check-circle-2"></i>
+                </div>
+                <h1 class="state-title">E-posta Adresiniz Doğrulandı</h1>
+                <p class="state-desc">
+                    Hesabınız başarıyla onaylandı. Artık giriş yaparak Stayholm yönetim paneline erişebilirsiniz.
+                </p>
+                <a asp-controller="Account" asp-action="Login" class="btn btn-primary">
+                    <i data-lucide="log-in"></i>
+                    <span>Giriş Yap</span>
+                </a>
+            }
+            else
+            {
+                <div class="state-icon error" aria-hidden="true">
+                    <i data-lucide="link-2-off"></i>
+                </div>
+                <h1 class="state-title">Doğrulama Başarısız</h1>
+                <p class="state-desc">
+                    Doğrulama bağlantısı geçersiz veya süresi dolmuş. Lütfen yeni bir bağlantı talep edin ya da giriş ekranına dönün.
+                </p>
+                <a asp-controller="Account" asp-action="Login" class="btn btn-primary">
+                    <i data-lucide="arrow-left"></i>
+                    <span>Giriş Sayfasına Dön</span>
+                </a>
+            }
+        </div>
+    </main>
+
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+    <script>
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+            window.lucide.createIcons();
+        }
+    </script>
+</body>
+</html>

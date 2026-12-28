@@ -8,7 +8,7 @@ namespace MYAcademy_StayholmProject.Entities;
 public class Review : AuditableEntity
 {
     public string HouseId { get; set; }
-    public string AppUserId { get; set; }
+    public string CustomerId { get; set; }
     public string ReservationId { get; set; }
     public string Comment { get; set; }
     public int Rating { get; set; }

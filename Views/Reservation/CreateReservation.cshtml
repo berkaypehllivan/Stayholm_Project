@@ -5,7 +5,11 @@
 
 @{
     ViewData["Title"] = "Yeni Rezervasyon Ekle";
-    ViewData["Breadcrumb"] = "Genel Bakış / Rezervasyon Yönetimi / Rezervasyonlar / Yeni Ekle";
+    ViewData["Breadcrumbs"] = new List<BreadcrumbItem>
+{
+    new("Rezervasyonlar", "Reservation", "ReservationList"),
+    new("Yeni Ekle")
+};
     Layout = "~/Views/AdminLayout/Index.cshtml";
 
     var customerOptions = ViewData["CustomerOptions"] as List<ResultCustomerDto> ?? new List<ResultCustomerDto>();
@@ -381,13 +385,6 @@
     <!-- Üst Başlık & Aksiyonlar -->
     <div class="page-header">
         <div>
-            <nav class="page-breadcrumb" aria-label="Breadcrumb">
-                <a asp-controller="Home" asp-action="Index">Genel Bakış</a>
-                <span>/</span>
-                <a asp-controller="Reservation" asp-action="ReservationList">Rezervasyonlar</a>
-                <span>/</span>
-                <span class="current">Yeni Rezervasyon</span>
-            </nav>
             <h1 class="page-title">Yeni Rezervasyon Ekle</h1>
             <p class="page-subtitle">Aktif müşteri ve konaklama seçerek tarih ile misafir bilgilerini belirleyin; toplam tutar kayıt sırasında hesaplanır.</p>
         </div>
