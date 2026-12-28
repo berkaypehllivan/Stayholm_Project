@@ -7,7 +7,7 @@ public class ResultReviewDto
     public string Id { get; set; }
     public string HouseId { get; set; }
     public string HouseTitle { get; set; }
-    public string AppUserId { get; set; }
+    public string CustomerId { get; set; }
     public string ReservationId { get; set; }
     public string Comment { get; set; }
     public int Rating { get; set; }

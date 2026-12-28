@@ -5,7 +5,10 @@
 
 @{
     ViewData["Title"] = "Rezervasyonlar";
-    ViewData["Breadcrumb"] = "Genel Bakış / Rezervasyon Yönetimi / Rezervasyonlar";
+    ViewData["Breadcrumbs"] = new List<BreadcrumbItem>
+{
+    new("Rezervasyonlar")
+};
     Layout = "~/Views/AdminLayout/Index.cshtml";
 
     var trCulture = new CultureInfo("tr-TR");
@@ -655,13 +658,6 @@
 <!-- Sayfa Başlığı -->
 <div class="page-header">
     <div>
-        <nav class="page-breadcrumb" aria-label="Breadcrumb">
-            <a asp-controller="Home" asp-action="Index">Genel Bakış</a>
-            <span>/</span>
-            <span>Rezervasyon Yönetimi</span>
-            <span>/</span>
-            <span class="current">Rezervasyonlar</span>
-        </nav>
         <h1 class="page-title">Rezervasyonlar</h1>
         <p class="page-subtitle">Gelen rezervasyonları takip edin, durumlarını güncelleyin veya iptal edin.</p>
     </div>

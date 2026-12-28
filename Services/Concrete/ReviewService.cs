@@ -40,7 +40,7 @@ public class ReviewService : IReviewService
         var value = _mapper.Map<Review>(updateReviewDto);
         value.Id = existing.Id;
         value.HouseId = existing.HouseId;
-        value.AppUserId = existing.AppUserId;
+        value.CustomerId = existing.CustomerId;
         value.ReservationId = existing.ReservationId;
         value.CreatedAt = existing.CreatedAt;
         value.CreatedBy = existing.CreatedBy;

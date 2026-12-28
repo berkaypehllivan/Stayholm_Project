@@ -7,10 +7,12 @@
     var houseId = ViewData["HouseId"]?.ToString();
     var isEdit = !string.IsNullOrEmpty(houseId);
 
-    ViewData["Title"] = isEdit ? "Konaklamayı Güncelle" : "Yeni Konaklama Ekle";
-    ViewData["Breadcrumb"] = isEdit
-        ? "Genel Bakış / Konaklama Yönetimi / Evler / Güncelle"
-        : "Genel Bakış / Konaklama Yönetimi / Evler / Yeni Ekle";
+ViewData["Title"] = isEdit ? "Konaklamayı Güncelle" : "Yeni Konaklama Ekle";
+ViewData["Breadcrumbs"] = new List<BreadcrumbItem>
+{
+    new("Evler", "House", "HouseList"),
+    new(isEdit ? "Güncelle" : "Yeni Ekle")
+};
     Layout = "~/Views/AdminLayout/Index.cshtml";
 
     // Controller'daki Category ve Amenity DTO tipleri paylaşılmadığı için Id ve Name alanları üzerinden okunur.
@@ -456,13 +458,6 @@
     <!-- Üst Başlık & Aksiyonlar -->
     <div class="page-header">
         <div>
-            <nav class="page-breadcrumb" aria-label="Breadcrumb">
-                <a asp-controller="Home" asp-action="Index">Genel Bakış</a>
-                <span>/</span>
-                <a asp-controller="House" asp-action="HouseList">Evler</a>
-                <span>/</span>
-                <span class="current">@(isEdit ? "Güncelle" : "Yeni Konaklama")</span>
-            </nav>
             <h1 class="page-title">@(isEdit ? "Konaklamayı Güncelle" : "Yeni Konaklama Ekle")</h1>
             <p class="page-subtitle">@(isEdit ? "Mevcut konaklama bilgilerini güncelleyip değişiklikleri kaydedin." : "Konaklama bilgilerini eksiksiz doldurarak platforma kaydedin.")</p>
         </div>
@@ -497,25 +492,25 @@
                 <div class="card-body">
                     <div class="form-group">
                         <label asp-for="Title" class="form-label">Konaklama Adı *</label>
-                        <input asp-for="Title" class="form-control" id="titleInput" minlength="5" maxlength="150" placeholder="Örn: Shibuya Urban Residence" required />
+                        <input asp-for="Title" class="form-control" id="titleInput" minlength="5" maxlength="150" placeholder="Konaklama adı girin." required />
                         <span asp-validation-for="Title" class="validation-msg"></span>
                     </div>
 
                     <div class="form-group">
                         <label asp-for="Description" class="form-label">Açıklama *</label>
-                        <textarea asp-for="Description" class="form-control" rows="4" minlength="20" maxlength="2000" placeholder="Konaklamanın konumu, özellikleri ve misafirlere sunduğu deneyim..." required></textarea>
+                        <textarea asp-for="Description" class="form-control" rows="4" minlength="20" maxlength="2000" placeholder="Açıklama girin..." required></textarea>
                         <span asp-validation-for="Description" class="validation-msg"></span>
                     </div>
 
                     <div class="form-grid-2">
                         <div class="form-group" style="margin-bottom:0;">
                             <label asp-for="City" class="form-label">Şehir *</label>
-                            <input asp-for="City" class="form-control" id="cityInput" maxlength="100" placeholder="Örn: Tokyo" required />
+                            <input asp-for="City" class="form-control" id="cityInput" maxlength="100" placeholder="Şehir girin." required />
                             <span asp-validation-for="City" class="validation-msg"></span>
                         </div>
                         <div class="form-group" style="margin-bottom:0;">
                             <label asp-for="District" class="form-label">Semt / İlçe *</label>
-                            <input asp-for="District" class="form-control" id="districtInput" maxlength="100" placeholder="Örn: Shibuya" required />
+                            <input asp-for="District" class="form-control" id="districtInput" maxlength="100" placeholder="Semt/İlçe girin." required />
                             <span asp-validation-for="District" class="validation-msg"></span>
                         </div>
                     </div>
@@ -605,7 +600,7 @@
                 </div>
                 <div class="card-body">
                     <div class="inline-add">
-                        <input type="text" id="imageUrlInput" class="form-control" placeholder="https://... veya /images/... görsel yolu yapıştırın" />
+                        <input type="text" id="imageUrlInput" class="form-control" placeholder="" />
                         <button type="button" class="btn btn-secondary" id="addImageBtn">
                             <i data-lucide="plus"></i>
                             <span>Görsel Ekle</span>

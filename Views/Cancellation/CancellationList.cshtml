@@ -4,7 +4,10 @@
 
 @{
     ViewData["Title"] = "İptaller ve İadeler";
-    ViewData["Breadcrumb"] = "Genel Bakış / Rezervasyon Yönetimi / İptaller ve İadeler";
+    ViewData["Breadcrumbs"] = new List<BreadcrumbItem>
+{
+    new("İptaller ve İadeler")
+};
     Layout = "~/Views/AdminLayout/Index.cshtml";
 
     var trCulture = new CultureInfo("tr-TR");
@@ -634,13 +637,6 @@
 <!-- Sayfa Başlığı -->
 <div class="page-header">
     <div>
-        <nav class="page-breadcrumb" aria-label="Breadcrumb">
-            <a asp-controller="Home" asp-action="Index">Genel Bakış</a>
-            <span>/</span>
-            <span>Rezervasyon Yönetimi</span>
-            <span>/</span>
-            <span class="current">İptaller ve İadeler</span>
-        </nav>
         <h1 class="page-title">İptaller ve İadeler</h1>
         <p class="page-subtitle">Rezervasyon iptal kayıtlarını, gerekçelerini ve iade süreçlerini takip edin; bekleyen iadeleri tamamlayın.</p>
     </div>

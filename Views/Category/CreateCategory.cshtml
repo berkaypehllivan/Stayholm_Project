@@ -10,10 +10,14 @@
         : "Konaklama ilanlarını gruplamak için yeni bir kategori oluşturun.";
     var submitText = isEdit ? "Kategoriyi Güncelle" : "Kategoriyi Kaydet";
     var breadcrumbCurrent = isEdit ? "Kategori Güncelle" : "Yeni Kategori";
-
-    ViewData["Title"] = pageTitle;
-    ViewData["Breadcrumb"] = $"Genel Bakış / Konaklama Yönetimi / Kategoriler / {(isEdit ? "Güncelle" : "Yeni Ekle")}";
     Layout = "~/Views/AdminLayout/Index.cshtml";
+    ViewData["Title"] = pageTitle;
+ViewData["Breadcrumbs"] = new List<BreadcrumbItem>
+{
+    new("Kategori Yönetimi"),
+    new("Kategoriler", "Category", "CategoryList"),
+    new(isEdit ? "Güncelle" : "Yeni Ekle")
+};
 
     var presetIcons = new (string Name, string Label)[]
     {
@@ -245,13 +249,6 @@
     <form asp-controller="Category" asp-action="CreateCategory" asp-route-id="@categoryId" method="post">
         <div class="page-header">
             <div>
-                <nav class="page-breadcrumb" aria-label="Breadcrumb">
-                    <a asp-controller="Home" asp-action="Index">Genel Bakış</a>
-                    <span>/</span>
-                    <a asp-controller="Category" asp-action="CategoryList">Kategoriler</a>
-                    <span>/</span>
-                    <span class="current">@breadcrumbCurrent</span>
-                </nav>
                 <h1 class="page-title">@pageTitle</h1>
                 <p class="page-subtitle">@pageSubtitle</p>
             </div>
@@ -276,23 +273,24 @@
             <div class="card-body">
                 <div class="form-group">
                     <label asp-for="CategoryName" class="form-label">Kategori Adı *</label>
-                    <input asp-for="CategoryName" class="form-control" id="nameInput" placeholder="Örn: Modern Daire, Ryokan, Şehir Evi" required />
+                    <input asp-for="CategoryName" class="form-control" id="nameInput" placeholder="Kategori adı girin." required />
                 </div>
 
                 <div class="form-group">
-                    <label asp-for="CategoryIcon" class="form-label">Kategori İkonu *</label>
-                    <input asp-for="CategoryIcon" class="form-control" id="iconInput" placeholder="Örn: building-2, https://... veya emoji" required />
-                    <span class="form-hint">Aşağıdan bir Lucide ikonu seçebilir veya kendi görsel URL / ikon adınızı yazabilirsiniz.</span>
+                    <span class="form-label" id="categoryIconLabel">Kategori İkonu *</span>
+                    <input type="hidden" asp-for="CategoryIcon" id="iconInput" />
+                    <span class="form-hint">Aşağıdan bir ikon seçin.</span>
 
-                    <div class="icon-picker-grid" role="group" aria-label="Hızlı ikon seçimi">
+                    <div class="icon-picker-grid" role="group" aria-labelledby="categoryIconLabel">
                         @foreach (var icon in presetIcons)
-                            {
-                                <button type="button" class="icon-preset-btn" data-icon-value="@icon.Name" title="@icon.Name">
-                                    <i data-lucide="@icon.Name"></i>
-                                    <span>@icon.Label</span>
-                                </button>
-                            }
+                        {
+                            <button type="button" class="icon-preset-btn" data-icon-value="@icon.Name" title="@icon.Name">
+                                <i data-lucide="@icon.Name"></i>
+                                <span>@icon.Label</span>
+                            </button>
+                        }
                     </div>
+                    <span asp-validation-for="CategoryIcon"></span>
                 </div>
 
                 <div class="form-group" style="margin-bottom: 0;">

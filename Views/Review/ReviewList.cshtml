@@ -4,7 +4,11 @@
 
 @{
     ViewData["Title"] = "Değerlendirmeler";
-    ViewData["Breadcrumb"] = "Genel Bakış / Topluluk / Değerlendirmeler";
+    ViewData["Breadcrumbs"] = new List<BreadcrumbItem>
+{
+
+    new("Değerlendirmeler")
+};
     Layout = "~/Views/AdminLayout/Index.cshtml";
 
     var trCulture = new CultureInfo("tr-TR");
@@ -714,13 +718,6 @@
 <!-- Sayfa Başlığı -->
 <div class="page-header">
     <div>
-        <nav class="page-breadcrumb" aria-label="Breadcrumb">
-            <a asp-controller="Home" asp-action="Index">Genel Bakış</a>
-            <span>/</span>
-            <span>Topluluk</span>
-            <span>/</span>
-            <span class="current">Değerlendirmeler</span>
-        </nav>
         <h1 class="page-title">Değerlendirmeler</h1>
         <p class="page-subtitle">Misafir yorumlarını ve puanlarını inceleyin, düzenleyin veya yayın dışı bırakın.</p>
     </div>
@@ -896,7 +893,7 @@
                         var clampedRating = Math.Clamp(item.Rating, 0, 5);
                         var shortId = ResolveShortId(item.Id);
                         var shortHouseId = ResolveShortId(item.HouseId);
-                        var shortUserId = ResolveShortId(item.AppUserId);
+                        var shortUserId = ResolveShortId(item.CustomerId);
                         var shortReservationId = ResolveShortId(item.ReservationId);
 
                         var hasCreatedAt = item.CreatedAt != default;
@@ -916,7 +913,7 @@
                             data-id="@(item.Id ?? "")"
                             data-short-id="@shortId"
                             data-house-id="@(item.HouseId ?? "-")"
-                            data-user-id="@(item.AppUserId ?? "-")"
+                            data-user-id="@(item.CustomerId ?? "-")"
                             data-reservation-id="@(item.ReservationId ?? "-")"
                             data-comment="@(item.Comment ?? "")"
                             data-rating="@clampedRating"
@@ -929,7 +926,7 @@
                             data-updated="@updatedSortVal"
                             data-updated-display="@updatedDetailDisplay"
                             data-updated-by="@updatedByDisplay"
-                            data-search="@($"{item.Id} {shortId} {item.HouseId} {item.AppUserId} {item.ReservationId} {item.Comment} {statusText} {item.CreatedBy} {item.UpdatedBy}".ToLower(trCulture))">
+                            data-search="@($"{item.Id} {shortId} {item.HouseId} {item.CustomerId} {item.ReservationId} {item.Comment} {statusText} {item.CreatedBy} {item.UpdatedBy}".ToLower(trCulture))">
                             <td class="review-cell">
                                 <div class="review-id" title="@item.Id">#@shortId</div>
                                 <div class="review-snippet" title="@item.Comment">@(string.IsNullOrWhiteSpace(item.Comment) ? "—" : item.Comment)</div>
@@ -946,7 +943,7 @@
                                 </span>
                             </td>
                             <td><span class="mono-chip" title="@item.HouseId">@shortHouseId</span></td>
-                            <td><span class="mono-chip" title="@item.AppUserId">@shortUserId</span></td>
+                            <td><span class="mono-chip" title="@item.CustomerId">@shortUserId</span></td>
                             <td><span class="mono-chip" title="@item.ReservationId">@shortReservationId</span></td>
                             <td>
                                 <span class="status-badge @badgeClass">
