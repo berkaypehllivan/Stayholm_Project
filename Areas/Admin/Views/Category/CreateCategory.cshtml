@@ -1,0 +1,417 @@
+﻿@model MYAcademy_StayholmProject.Dtos.CategoryDtos.CreateCategoryDto
+
+@{
+    var categoryId = ViewData["CategoryId"]?.ToString();
+    var isEdit = !string.IsNullOrWhiteSpace(categoryId);
+
+    var pageTitle = isEdit ? "Kategori Güncelle" : "Yeni Kategori Ekle";
+    var pageSubtitle = isEdit
+        ? "Mevcut kategori adını, ikonunu veya yayın durumunu güncelleyin."
+        : "Konaklama ilanlarını gruplamak için yeni bir kategori oluşturun.";
+    var submitText = isEdit ? "Kategoriyi Güncelle" : "Kategoriyi Kaydet";
+    var breadcrumbCurrent = isEdit ? "Kategori Güncelle" : "Yeni Kategori";
+
+    ViewData["Title"] = pageTitle;
+ViewData["Breadcrumbs"] = new List<BreadcrumbItem>
+{
+    new("Kategori Yönetimi"),
+    new("Kategoriler", "Category", "CategoryList"),
+    new(isEdit ? "Güncelle" : "Yeni Ekle")
+};
+
+    var presetIcons = new (string Name, string Label)[]
+    {
+        ("house", "Ev"),
+        ("building-2", "Apart"),
+        ("bed-double", "Oda"),
+        ("trees", "Doğa"),
+        ("waves", "Sahil"),
+        ("mountain", "Dağ"),
+        ("landmark", "Tarihi"),
+        ("sparkles", "Lüks"),
+        ("utensils", "Mutfak"),
+        ("coffee", "Butik"),
+        ("tent", "Kamp"),
+        ("sofa", "Loft")
+    };
+}
+
+@section Styles {
+<style>
+    .page-breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+    }
+
+    .page-breadcrumb .current {
+    color: var(--text-primary);
+    font-weight: 600;
+    }
+
+    .form-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr);
+    gap: 20px;
+    align-items: start;
+    }
+
+    .card-header {
+    padding: 16px 22px;
+    border-bottom: 1px solid var(--border-color);
+    }
+
+    .card-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-primary);
+    }
+
+    .card-subtitle {
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    margin-top: 2px;
+    }
+
+    .form-hint {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    }
+
+    /* Hızlı İkon Seçici */
+    .icon-picker-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+    }
+
+    .icon-preset-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 10px 6px;
+    border-radius: var(--radius-sm);
+    background-color: var(--bg-surface-subtle);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    font-size: 11.5px;
+    font-weight: 500;
+    transition: border-color var(--transition), background-color var(--transition), color var(--transition);
+    }
+
+    .icon-preset-btn:hover {
+    background-color: var(--bg-sand-soft);
+    color: var(--text-primary);
+    border-color: var(--border-strong);
+    }
+
+    .icon-preset-btn.active {
+    background-color: var(--color-terracotta-soft);
+    color: var(--color-terracotta);
+    border-color: var(--color-terracotta);
+    font-weight: 600;
+    }
+
+    .icon-preset-btn svg.lucide {
+    width: 18px;
+    height: 18px;
+    }
+
+    /* Switch Toggle */
+    .switch-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: var(--radius-sm);
+    background-color: var(--bg-surface-subtle);
+    border: 1px solid var(--border-color);
+    cursor: pointer;
+    }
+
+    .switch-title {
+    font-size: 13px;
+    font-weight: 600;
+    }
+
+    .switch-desc {
+    font-size: 11.5px;
+    color: var(--text-secondary);
+    }
+
+    .switch-input {
+    appearance: none;
+    width: 42px;
+    height: 24px;
+    border-radius: 99px;
+    background-color: var(--border-strong);
+    position: relative;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 0.18s ease;
+    }
+
+    .switch-input::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    transition: transform 0.18s ease;
+    }
+
+    .switch-input:checked {
+    background-color: var(--color-terracotta);
+    }
+
+    .switch-input:checked::after {
+    transform: translateX(18px);
+    }
+
+    /* Canlı Önizleme Kartı */
+    .preview-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px;
+    border-radius: var(--radius-md);
+    background-color: var(--bg-surface-subtle);
+    border: 1px solid var(--border-color);
+    }
+
+    .preview-icon-box {
+    width: 48px;
+    height: 48px;
+    border-radius: 10px;
+    background-color: var(--color-terracotta-soft);
+    color: var(--color-terracotta);
+    border: 1px solid rgba(199, 107, 74, 0.24);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    overflow: hidden;
+    font-size: 20px;
+    }
+
+    .preview-icon-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    }
+
+    .preview-icon-box svg.lucide {
+    width: 22px;
+    height: 22px;
+    }
+
+    .preview-name {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-primary);
+    }
+
+    .preview-meta {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    margin-top: 2px;
+    word-break: break-all;
+    }
+
+    @@media (max-width: 960px) {
+    .form-layout {
+    grid-template-columns: 1fr;
+    }
+    }
+
+    @@media (max-width: 640px) {
+    .page-actions {
+    width: 100%;
+    }
+
+    .page-actions .btn {
+    flex: 1;
+    }
+    }
+</style>
+}
+
+    <form asp-controller="Category" asp-action="CreateCategory" asp-route-id="@categoryId" method="post">
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">@pageTitle</h1>
+                <p class="page-subtitle">@pageSubtitle</p>
+            </div>
+            <div class="page-actions">
+                <a asp-controller="Category" asp-action="CategoryList" class="btn btn-ghost">
+                    <i data-lucide="arrow-left"></i>
+                    <span>Listeye Dön</span>
+                </a>
+                <button type="submit" class="btn btn-primary">
+                    <i data-lucide="save"></i>
+                    <span>@submitText</span>
+                </button>
+            </div>
+        </div>
+    <div class="form-layout">
+        <!-- SOL KOLON -->
+        <section class="card">
+            <div class="card-header">
+                <h2 class="card-title">Kategori Bilgileri</h2>
+                <p class="card-subtitle">Kategori adı, ikon ve yayın durumu.</p>
+            </div>
+            <div class="card-body">
+                <div class="form-group">
+                    <label asp-for="CategoryName" class="form-label">Kategori Adı *</label>
+                    <input asp-for="CategoryName" class="form-control" id="nameInput" placeholder="Kategori adı girin." required />
+                </div>
+
+                <div class="form-group">
+                    <span class="form-label" id="categoryIconLabel">Kategori İkonu *</span>
+                    <input type="hidden" asp-for="CategoryIcon" id="iconInput" />
+                    <span class="form-hint">Aşağıdan bir ikon seçin.</span>
+
+                    <div class="icon-picker-grid" role="group" aria-labelledby="categoryIconLabel">
+                        @foreach (var icon in presetIcons)
+                        {
+                            <button type="button" class="icon-preset-btn" data-icon-value="@icon.Name" title="@icon.Name">
+                                <i data-lucide="@icon.Name"></i>
+                                <span>@icon.Label</span>
+                            </button>
+                        }
+                    </div>
+                    <span asp-validation-for="CategoryIcon"></span>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="switch-row">
+                        <div>
+                            <div class="switch-title">Kategori Aktif</div>
+                            <div class="switch-desc">Kapalıysa konaklama seçimlerinde pasif olarak işaretlenir.</div>
+                        </div>
+                        <input type="checkbox" id="IsActive" name="IsActive" value="true" class="switch-input" @(Model == null || Model.IsActive ? "checked" : "") />
+                        <input type="hidden" name="IsActive" value="false" />
+                    </label>
+                </div>
+            </div>
+        </section>
+
+        <!-- SAĞ KOLON: CANLI ÖNİZLEME -->
+        <section class="card">
+            <div class="card-header">
+                <h2 class="card-title">Özet Önizleme</h2>
+                <p class="card-subtitle">Kategorinin listede nasıl görüneceği.</p>
+            </div>
+            <div class="card-body">
+                <div class="preview-row">
+                    <div class="preview-icon-box" id="previewIconBox">
+                        <i data-lucide="tag"></i>
+                    </div>
+                    <div style="min-width: 0; flex: 1;">
+                        <div class="preview-name" id="previewName">Kategori Adı</div>
+                        <div class="preview-meta" id="previewIconMeta">İkon seçilmedi</div>
+                    </div>
+                </div>
+
+                <div style="margin-top: 14px; display: flex; align-items: center; justify-content: space-between;">
+                    <span style="font-size: 12.5px; color: var(--text-secondary);">Durum</span>
+                    <span class="status-badge status-live" id="previewStatus">
+                        <i data-lucide="check-circle-2"></i>
+                        <span>Aktif</span>
+                    </span>
+                </div>
+            </div>
+        </section>
+    </div>
+</form>
+
+@section Scripts {
+    <script>
+        (function () {
+            'use strict';
+
+            const nameInput = document.getElementById('nameInput');
+            const iconInput = document.getElementById('iconInput');
+            const statusInput = document.getElementById('IsActive');
+            const previewIconBox = document.getElementById('previewIconBox');
+            const previewName = document.getElementById('previewName');
+            const previewIconMeta = document.getElementById('previewIconMeta');
+            const previewStatus = document.getElementById('previewStatus');
+            const presetButtons = Array.from(document.querySelectorAll('.icon-preset-btn'));
+
+            function isSafeUrl(url) {
+                return /^https?:\/\//i.test(url) || (url.startsWith('/') && !url.startsWith('//'));
+            }
+
+            function isLucideName(val) {
+                return /^[a-z0-9-]+$/.test(val);
+            }
+
+            function updatePreview() {
+                previewName.textContent = nameInput.value.trim() || 'Kategori Adı';
+
+                const iconVal = iconInput.value.trim();
+                previewIconMeta.textContent = iconVal || 'İkon seçilmedi';
+                previewIconBox.innerHTML = '';
+
+                if (isSafeUrl(iconVal)) {
+                    const img = document.createElement('img');
+                    img.src = iconVal;
+                    img.alt = 'Önizleme ikonu';
+                    img.onerror = () => {
+                        previewIconBox.innerHTML = '<i data-lucide="tag"></i>';
+                        if (window.tokiyaRefreshIcons) window.tokiyaRefreshIcons();
+                    };
+                    previewIconBox.appendChild(img);
+                } else if (isLucideName(iconVal)) {
+                    const i = document.createElement('i');
+                    i.setAttribute('data-lucide', iconVal);
+                    previewIconBox.appendChild(i);
+                } else if (iconVal.length > 0 && iconVal.length <= 4) {
+                    const span = document.createElement('span');
+                    span.textContent = iconVal;
+                    previewIconBox.appendChild(span);
+                } else {
+                    previewIconBox.innerHTML = '<i data-lucide="tag"></i>';
+                }
+
+                presetButtons.forEach(btn => {
+                    btn.classList.toggle('active', btn.dataset.iconValue === iconVal);
+                });
+
+                if (statusInput.checked) {
+                    previewStatus.className = 'status-badge status-live';
+                    previewStatus.innerHTML = '<i data-lucide="check-circle-2"></i><span>Aktif</span>';
+                } else {
+                    previewStatus.className = 'status-badge status-passive';
+                    previewStatus.innerHTML = '<i data-lucide="pause-circle"></i><span>Pasif</span>';
+                }
+
+                if (window.tokiyaRefreshIcons) window.tokiyaRefreshIcons();
+            }
+
+            presetButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    iconInput.value = btn.dataset.iconValue;
+                    updatePreview();
+                });
+            });
+
+            nameInput.addEventListener('input', updatePreview);
+            iconInput.addEventListener('input', updatePreview);
+            statusInput.addEventListener('change', updatePreview);
+
+            updatePreview();
+        })();
+    </script>
+}
