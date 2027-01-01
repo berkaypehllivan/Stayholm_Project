@@ -1,0 +1,499 @@
+﻿@model MYAcademy_StayholmProject.Dtos.AuthDtos.LoginDto
+
+@{
+    Layout = null;
+    var rawReturnUrl = ViewData["ReturnUrl"] as string;
+    var returnUrl = string.IsNullOrWhiteSpace(rawReturnUrl) ? null : rawReturnUrl;
+}
+<!DOCTYPE html>
+<html lang="tr" data-theme="light">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TOKIYA — Giriş Yap</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+    <script>
+        (function () {
+            try {
+                const saved = window.localStorage.getItem('tokiya-theme');
+                const theme = (saved === 'dark' || saved === 'system' || saved === 'light') ? saved : 'light';
+                const resolved = theme === 'system'
+                    ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+                    : theme;
+                document.documentElement.setAttribute('data-theme', resolved);
+            } catch (e) { }
+        })();
+    </script>
+
+    <style>
+        :root {
+            color-scheme: light;
+            --color-primary-dark: #343B30;
+            --color-terracotta: #C76B4A;
+            --color-terracotta-hover: #B45D3E;
+            --color-terracotta-soft: rgba(199, 107, 74, 0.12);
+            --bg-main: #F5F1E8;
+            --bg-surface: #FFFFFF;
+            --bg-surface-subtle: #FAF8F4;
+            --bg-sand-soft: #EFE9DF;
+            --text-primary: #272B24;
+            --text-secondary: #77776F;
+            --text-muted: #98988F;
+            --border-color: #E7E0D5;
+            --border-strong: #D6CCBC;
+            --status-rejected-bg: #F9E9E7;
+            --status-rejected-text: #9E342A;
+            --status-rejected-border: #ECCAC6;
+            --danger: #B64236;
+            --danger-soft: rgba(182, 66, 54, 0.12);
+            --radius-sm: 6px;
+            --radius-md: 10px;
+            --radius-lg: 14px;
+            --shadow-md: 0 8px 24px rgba(39, 43, 36, 0.10);
+            --transition: 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+            --font-sans: 'Plus Jakarta Sans', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        }
+
+        [data-theme="dark"] {
+            color-scheme: dark;
+            --color-primary-dark: #1E231C;
+            --color-terracotta: #D17A5B;
+            --color-terracotta-hover: #DC896C;
+            --color-terracotta-soft: rgba(209, 122, 91, 0.18);
+            --bg-main: #151814;
+            --bg-surface: #1E221D;
+            --bg-surface-subtle: #252A23;
+            --bg-sand-soft: #272C25;
+            --text-primary: #ECE9E2;
+            --text-secondary: #A7A79E;
+            --text-muted: #7F827A;
+            --border-color: #2E342C;
+            --border-strong: #3C443A;
+            --status-rejected-bg: rgba(209, 98, 86, 0.16);
+            --status-rejected-text: #EC988E;
+            --status-rejected-border: rgba(209, 98, 86, 0.34);
+            --danger: #D86A5D;
+            --danger-soft: rgba(216, 106, 93, 0.16);
+            --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.42);
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            min-height: 100vh;
+            font-family: var(--font-sans);
+            font-size: 14px;
+            line-height: 1.5;
+            color: var(--text-primary);
+            background:
+                radial-gradient(circle at 12% 14%, var(--color-terracotta-soft), transparent 36%),
+                radial-gradient(circle at 88% 86%, var(--bg-sand-soft), transparent 40%),
+                var(--bg-main);
+            display: grid;
+            place-items: center;
+            padding: 24px 16px;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        button, input {
+            font-family: inherit;
+            font-size: inherit;
+            color: inherit;
+        }
+
+        button {
+            cursor: pointer;
+            background: transparent;
+            border: none;
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--color-terracotta);
+            outline-offset: 2px;
+        }
+
+        svg.lucide {
+            width: 18px;
+            height: 18px;
+            stroke-width: 1.8;
+            flex-shrink: 0;
+        }
+
+        .auth-wrapper {
+            width: 100%;
+            max-width: 440px;
+        }
+
+        .card {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-md);
+            overflow: hidden;
+        }
+
+        .card-body {
+            padding: 32px 28px;
+        }
+
+        .auth-brand {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .brand-mark {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background-color: var(--color-terracotta);
+            color: #FFFFFF;
+            display: grid;
+            place-items: center;
+            font-weight: 700;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+
+        .brand-name {
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: 0.14em;
+            color: var(--text-primary);
+            line-height: 1.1;
+        }
+
+        .brand-tagline {
+            font-size: 11px;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
+        .auth-header {
+            text-align: center;
+            margin-bottom: 22px;
+        }
+
+        .auth-title {
+            font-size: 21px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            margin-bottom: 4px;
+        }
+
+        .auth-subtitle {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .validation-summary {
+            padding: 11px 14px;
+            border-radius: var(--radius-sm);
+            background-color: var(--status-rejected-bg);
+            border: 1px solid var(--status-rejected-border);
+            color: var(--status-rejected-text);
+            font-size: 12.5px;
+            font-weight: 500;
+            margin-bottom: 18px;
+        }
+
+            .validation-summary.validation-summary-valid {
+                display: none;
+            }
+
+            .validation-summary ul {
+                list-style: none;
+                display: flex;
+                flex-direction: column;
+                gap: 4px;
+            }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-bottom: 16px;
+        }
+
+        .form-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .input-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-icon {
+            position: absolute;
+            left: 12px;
+            color: var(--text-muted);
+            pointer-events: none;
+            display: inline-flex;
+        }
+
+            .input-icon svg.lucide {
+                width: 16px;
+                height: 16px;
+            }
+
+        .form-control {
+            height: 42px;
+            width: 100%;
+            padding: 0 12px 0 38px;
+            background-color: var(--bg-surface-subtle);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            color: var(--text-primary);
+            outline: none;
+            transition: background-color var(--transition), border-color var(--transition), box-shadow var(--transition);
+        }
+
+            .form-control.has-toggle {
+                padding-right: 44px;
+            }
+
+            .form-control:focus {
+                background-color: var(--bg-surface);
+                border-color: var(--color-terracotta);
+                box-shadow: 0 0 0 3px var(--color-terracotta-soft);
+            }
+
+            .form-control.input-validation-error {
+                border-color: var(--danger);
+                background-color: var(--status-rejected-bg);
+            }
+
+                .form-control.input-validation-error:focus {
+                    box-shadow: 0 0 0 3px var(--danger-soft);
+                }
+
+        .icon-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: var(--radius-sm);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-secondary);
+            transition: background-color var(--transition), color var(--transition);
+        }
+
+            .icon-btn:hover {
+                background-color: var(--bg-sand-soft);
+                color: var(--text-primary);
+            }
+
+        .pw-toggle {
+            position: absolute;
+            right: 4px;
+        }
+
+            .pw-toggle svg.lucide {
+                width: 16px;
+                height: 16px;
+            }
+
+        .field-validation-valid {
+            display: none;
+        }
+
+        .field-validation-error {
+            display: block;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--danger);
+        }
+
+        .remember-row {
+            display: flex;
+            align-items: center;
+            margin: 4px 0 22px;
+        }
+
+        .checkbox-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            font-size: 13px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            user-select: none;
+        }
+
+            .checkbox-label input[type="checkbox"] {
+                width: 16px;
+                height: 16px;
+                accent-color: var(--color-terracotta);
+                cursor: pointer;
+            }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            height: 44px;
+            padding: 0 16px;
+            border-radius: var(--radius-sm);
+            font-size: 13.5px;
+            font-weight: 600;
+            white-space: nowrap;
+            transition: background-color var(--transition), opacity var(--transition);
+        }
+
+            .btn:disabled {
+                opacity: 0.65;
+                cursor: not-allowed;
+            }
+
+            .btn svg.lucide {
+                width: 17px;
+                height: 17px;
+            }
+
+        .btn-primary {
+            background-color: var(--color-terracotta);
+            color: #FFFFFF;
+            border: 1px solid var(--color-terracotta);
+        }
+
+            .btn-primary:hover:not(:disabled) {
+                background-color: var(--color-terracotta-hover);
+                border-color: var(--color-terracotta-hover);
+            }
+
+        .auth-footer-note {
+            text-align: center;
+            margin-top: 18px;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        @@media (max-width: 480px) {
+            .card-body {
+                padding: 26px 20px;
+            }
+        }
+
+        @@media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                transition-duration: 0.01ms !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="auth-wrapper">
+        <div class="card">
+            <div class="card-body">
+                <div class="auth-brand">
+                    <div class="brand-mark" aria-hidden="true">T</div>
+                    <div> 
+                        <div class="brand-name">TOKIYA</div>
+                        <div class="brand-tagline">Yönetim Paneli</div>
+                    </div>
+                </div>
+
+                <div class="auth-header">
+                    <h1 class="auth-title">Panele Giriş Yap</h1>
+                    <p class="auth-subtitle">Devam etmek için yönetici bilgilerinizi girin.</p>
+                </div>
+
+                <form asp-controller="Account" asp-action="Login" asp-route-returnUrl="@returnUrl" method="post" id="loginForm" novalidate>
+                    <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+
+                    <div class="form-group">
+                        <label asp-for="Email" class="form-label">E-posta Adresi</label>
+                        <div class="input-wrap">
+                            <span class="input-icon" aria-hidden="true"><i data-lucide="mail"></i></span>
+                            <input asp-for="Email" type="email" class="form-control" autocomplete="username" placeholder="ornek@stayholm.com" autofocus />
+                        </div>
+                        <span asp-validation-for="Email"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label asp-for="Password" class="form-label">Parola</label>
+                        <div class="input-wrap">
+                            <span class="input-icon" aria-hidden="true"><i data-lucide="lock"></i></span>
+                            <input asp-for="Password" type="password" class="form-control has-toggle" autocomplete="current-password" placeholder="••••••••" />
+                            <button type="button" class="icon-btn pw-toggle" id="togglePasswordBtn"
+                                    aria-label="Parolayı göster" aria-pressed="false" title="Parolayı Göster">
+                                <i data-lucide="eye"></i>
+                            </button>
+                        </div>
+                        <span asp-validation-for="Password"></span>
+                    </div>
+
+                    <div class="remember-row">
+                        <label asp-for="RememberMe" class="checkbox-label">
+                            <input asp-for="RememberMe" type="checkbox" />
+                            <span>Beni hatırla</span>
+                        </label>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" id="loginSubmitBtn">
+                        <i data-lucide="log-in"></i>
+                        <span>Giriş Yap</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+        <p class="auth-footer-note">TOKIYA · Rezervasyon Yönetim Sistemi</p>
+    </main>
+
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+    <script>
+        (function () {
+            'use strict';
+
+            const refreshIcons = () => {
+                if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                    window.lucide.createIcons();
+                }
+            };
+
+            const pwInput = document.getElementById('Password');
+            const toggleBtn = document.getElementById('togglePasswordBtn');
+            if (pwInput && toggleBtn) {
+                toggleBtn.addEventListener('click', () => {
+                    const show = pwInput.type === 'password';
+                    pwInput.type = show ? 'text' : 'password';
+                    toggleBtn.setAttribute('aria-pressed', String(show));
+                    toggleBtn.setAttribute('aria-label', show ? 'Parolayı gizle' : 'Parolayı göster');
+                    toggleBtn.setAttribute('title', show ? 'Parolayı Gizle' : 'Parolayı Göster');
+                    toggleBtn.textContent = '';
+                    const icon = document.createElement('i');
+                    icon.setAttribute('data-lucide', show ? 'eye-off' : 'eye');
+                    toggleBtn.appendChild(icon);
+                    refreshIcons();
+                });
+            }
+
+            const form = document.getElementById('loginForm');
+            const submitBtn = document.getElementById('loginSubmitBtn');
+            if (form && submitBtn) {
+                form.addEventListener('submit', () => {
+                    submitBtn.disabled = true;
+                });
+            }
+
+            refreshIcons();
+        })();
+    </script>
+</body>
+</html>

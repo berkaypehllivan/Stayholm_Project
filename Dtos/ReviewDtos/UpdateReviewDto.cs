@@ -5,8 +5,14 @@ namespace MYAcademy_StayholmProject.Dtos.ReviewDtos;
 
 public class UpdateReviewDto
 {
+
     [Required(ErrorMessage = "Review Id zorunludur.")]
     public string Id { get; set; }
+    public string HouseId { get; set; }
+
+    public string CustomerId { get; set; }
+
+    public string ReservationId { get; set; }
 
     [Required(ErrorMessage = "Yorum metni zorunludur.")]
     [StringLength(1000, MinimumLength = 10, ErrorMessage = "Yorum 10-1000 karakter arasında olmalıdır.")]

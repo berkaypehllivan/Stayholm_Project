@@ -8,8 +8,8 @@ public class CreateReviewDto
     [Required(ErrorMessage = "Ev bilgisi zorunludur.")]
     public string HouseId { get; set; }
 
-    [Required(ErrorMessage = "Kullanıcı bilgisi zorunludur.")]
-    public string AppUserId { get; set; }
+    [Required(ErrorMessage = "Müşteri bilgisi zorunludur.")]
+    public string CustomerId { get; set; }
 
     [Required(ErrorMessage = "Rezervasyon bilgisi zorunludur.")]
     public string ReservationId { get; set; }
