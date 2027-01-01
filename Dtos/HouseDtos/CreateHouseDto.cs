@@ -11,15 +11,8 @@ public class CreateHouseDto
     [Required(ErrorMessage = "Açıklama zorunludur.")]
     [StringLength(2000, MinimumLength = 20, ErrorMessage = "Açıklama 20-2000 karakter arasında olmalıdır.")]
     public string Description { get; set; }
-
-    [Required(ErrorMessage = "Şehir zorunludur.")]
-    [StringLength(100)]
-    public string City { get; set; }
-
-    [Required(ErrorMessage = "İlçe zorunludur.")]
-    [StringLength(100)]
-    public string District { get; set; }
-
+    [Required(ErrorMessage = "Semt seçimi zorunludur.")]
+    public string WardId { get; set; }
     [Required(ErrorMessage = "Kategori seçimi zorunludur.")]
     public string CategoryId { get; set; }
 

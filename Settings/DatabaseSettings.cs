@@ -12,4 +12,5 @@ public class DatabaseSettings
     public string AmenityCollectionName { get; set; }
     public string CustomerCollectionName { get; set; }
     public string CancellationCollectionName { get; set; }
+    public string WardCollectionName { get; set; }
 }

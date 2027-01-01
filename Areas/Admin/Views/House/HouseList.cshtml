@@ -5,9 +5,9 @@
 @{
     ViewData["Title"] = "Konaklamalar";
     ViewData["Breadcrumbs"] = new List<BreadcrumbItem>
-{
-    new("Evler")
-};
+    {
+        new("Evler")
+    };
     var trCulture = new CultureInfo("tr-TR");
     var houseList = Model ?? new List<MYAcademy_StayholmProject.Dtos.HouseDtos.ResultHouseDto>();
 
@@ -22,7 +22,20 @@
         .Select(g => new
         {
             Id = g.Key,
-            Name = g.Select(x => x.CategoryName).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n)) ?? "Diğer"
+            Name = g.Select(x => x.CategoryName)
+                    .FirstOrDefault(n => !string.IsNullOrWhiteSpace(n) && n != "—") ?? "Diğer"
+        })
+        .OrderBy(x => x.Name, StringComparer.Create(trCulture, true))
+        .ToList();
+
+    var usedWards = houseList
+        .Where(x => !string.IsNullOrWhiteSpace(x.WardId))
+        .GroupBy(x => x.WardId)
+        .Select(g => new
+        {
+            Id = g.Key,
+            Name = g.Select(x => x.WardName)
+                    .FirstOrDefault(n => !string.IsNullOrWhiteSpace(n) && n != "—") ?? "Belirtilmemiş"
         })
         .OrderBy(x => x.Name, StringComparer.Create(trCulture, true))
         .ToList();
@@ -734,7 +747,7 @@
         <div class="filter-bar">
             <div class="search-box">
                 <i data-lucide="search"></i>
-                <input type="search" id="searchInput" class="form-control" placeholder="Konaklama adı, kategori, şehir, semt veya ID ara..." aria-label="Konaklama ara" />
+                <input type="search" id="searchInput" class="form-control" placeholder="Konaklama adı, kategori, semt veya ID ara..." aria-label="Konaklama ara" />
             </div>
 
             <select id="categoryFilter" class="form-control filter-select" aria-label="Kategori filtresi">
@@ -742,6 +755,14 @@
                 @foreach (var cat in usedCategories)
                 {
                     <option value="@cat.Id">@cat.Name</option>
+                }
+            </select>
+
+            <select id="wardFilter" class="form-control filter-select" aria-label="Semt filtresi">
+                <option value="">Tüm Semtler</option>
+                @foreach (var ward in usedWards)
+                {
+                    <option value="@ward.Id">@ward.Name</option>
                 }
             </select>
 
@@ -773,7 +794,7 @@
                     <tr>
                         <th>Konaklama</th>
                         <th>Kategori</th>
-                        <th>Konum</th>
+                        <th>Semt</th>
                         <th>Gecelik Ücret</th>
                         <th>Kapasite</th>
                         <th>Puan</th>
@@ -786,14 +807,16 @@
                 <tbody id="housesTableBody">
                     @foreach (var item in houseList)
                     {
-                        var categoryName = string.IsNullOrWhiteSpace(item.CategoryName) ? "Belirtilmemiş" : item.CategoryName;
+                        var categoryName = string.IsNullOrWhiteSpace(item.CategoryName) || item.CategoryName == "—"
+                            ? "Belirtilmemiş"
+                            : item.CategoryName;
+                        var wardName = string.IsNullOrWhiteSpace(item.WardName) || item.WardName == "—"
+                            ? "Belirtilmemiş"
+                            : item.WardName;
                         var coverImage = item.ImageUrls?.FirstOrDefault(IsSafeUrl);
                         var shortId = !string.IsNullOrEmpty(item.Id) && item.Id.Length > 8
                             ? item.Id[^8..].ToUpperInvariant()
                             : (item.Id ?? "-");
-                        var locationText = string.IsNullOrWhiteSpace(item.District)
-                            ? (item.City ?? "-")
-                            : $"{item.District}, {item.City}";
                         var formattedPrice = FormatPrice(item.PricePerNight);
                         var amenityNamesJson = JsonSerializer.Serialize(item.AmenityNames ?? new List<string>());
 
@@ -801,7 +824,8 @@
                             data-id="@item.Id"
                             data-title="@(item.Title ?? "")"
                             data-desc="@(item.Description ?? "")"
-                            data-location="@locationText"
+                            data-ward="@(item.WardId ?? "")"
+                            data-ward-name="@wardName"
                             data-category="@(item.CategoryId ?? "")"
                             data-category-name="@categoryName"
                             data-price="@item.PricePerNight.ToString(CultureInfo.InvariantCulture)"
@@ -821,7 +845,7 @@
                             data-updated-by="@(item.UpdatedBy ?? "")"
                             data-cover="@(coverImage ?? "")"
                             data-amenities="@amenityNamesJson"
-                            data-search="@($"{item.Title} {categoryName} {item.City} {item.District} {item.Id}".ToLower(trCulture))">
+                            data-search="@($"{item.Title} {categoryName} {wardName} {item.Id}".ToLower(trCulture))">
                             <td>
                                 <div class="property-cell">
                                     @if (!string.IsNullOrWhiteSpace(coverImage))
@@ -855,7 +879,7 @@
                             <td>
                                 <span class="location-cell">
                                     <i data-lucide="map-pin"></i>
-                                    <span>@locationText</span>
+                                    <span>@wardName</span>
                                 </span>
                             </td>
                             <td class="price-cell">@formattedPrice</td>
@@ -1026,7 +1050,7 @@
 
             function openDetailModal(row) {
                 document.getElementById('detailModalTitle').textContent = row.dataset.title;
-                document.getElementById('detailModalSubtitle').textContent = `${row.dataset.location} · ${row.dataset.categoryName}`;
+                document.getElementById('detailModalSubtitle').textContent = `${row.dataset.wardName} · ${row.dataset.categoryName}`;
                 document.getElementById('detailDescription').textContent = row.dataset.desc || 'Açıklama eklenmemiş.';
 
                 const cover = document.getElementById('detailCover');
@@ -1127,9 +1151,10 @@
 
             if (allRows.length === 0) return;
 
-            const state = { search: '', category: '', status: '', sort: 'newest', page: 1, pageSize: 10 };
+            const state = { search: '', category: '', ward: '', status: '', sort: 'newest', page: 1, pageSize: 10 };
             const searchInput = document.getElementById('searchInput');
             const categoryFilter = document.getElementById('categoryFilter');
+            const wardFilter = document.getElementById('wardFilter');
             const statusFilter = document.getElementById('statusFilter');
             const sortSelect = document.getElementById('sortSelect');
             const pageSizeSelect = document.getElementById('pageSizeSelect');
@@ -1141,11 +1166,12 @@
                 const filtered = allRows.filter(row => {
                     const matchSearch = !q || row.dataset.search.includes(q);
                     const matchCat = !state.category || row.dataset.category === state.category;
+                    const matchWard = !state.ward || row.dataset.ward === state.ward;
                     const matchStatus = !state.status ||
                         (state.status === 'active' && row.dataset.active === 'true') ||
                         (state.status === 'passive' && row.dataset.active === 'false') ||
                         (state.status === 'featured' && row.dataset.featured === 'true');
-                    return matchSearch && matchCat && matchStatus;
+                    return matchSearch && matchCat && matchWard && matchStatus;
                 });
 
                 filtered.sort((a, b) => {
@@ -1208,13 +1234,14 @@
             }
 
             function resetFilters() {
-                state.search = ''; state.category = ''; state.status = ''; state.sort = 'newest'; state.page = 1;
-                searchInput.value = ''; categoryFilter.value = ''; statusFilter.value = ''; sortSelect.value = 'newest';
+                state.search = ''; state.category = ''; state.ward = ''; state.status = ''; state.sort = 'newest'; state.page = 1;
+                searchInput.value = ''; categoryFilter.value = ''; wardFilter.value = ''; statusFilter.value = ''; sortSelect.value = 'newest';
                 applyView();
             }
 
             searchInput.addEventListener('input', (e) => { state.search = e.target.value; state.page = 1; applyView(); });
             categoryFilter.addEventListener('change', (e) => { state.category = e.target.value; state.page = 1; applyView(); });
+            wardFilter.addEventListener('change', (e) => { state.ward = e.target.value; state.page = 1; applyView(); });
             statusFilter.addEventListener('change', (e) => { state.status = e.target.value; state.page = 1; applyView(); });
             sortSelect.addEventListener('change', (e) => { state.sort = e.target.value; state.page = 1; applyView(); });
             pageSizeSelect.addEventListener('change', (e) => { state.pageSize = Number(e.target.value); state.page = 1; applyView(); });

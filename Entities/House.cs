@@ -6,8 +6,7 @@ public class House : AuditableEntity
 {
     public string Title { get; set; }
     public string Description { get; set; }
-    public string City { get; set; }
-    public string District { get; set; }
+    public string WardId { get; set; }
     public string CategoryId { get; set; }
     public decimal PricePerNight { get; set; }
     public int GuestCapacity { get; set; }

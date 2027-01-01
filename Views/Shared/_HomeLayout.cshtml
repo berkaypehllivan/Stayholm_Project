@@ -1,0 +1,26 @@
+﻿@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="tr" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TOKIYA — Tokyo’da Yaşar Gibi Konaklayın</title>
+    @await Component.InvokeAsync("_HomeLayoutStyleComponentPartial")
+
+</head>
+
+<body class="min-h-[1024px] bg-light-surface text-light-on-surface dark:bg-dark-surface dark:text-dark-on-surface font-body antialiased selection:bg-light-terracotta/20" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    @await Component.InvokeAsync("_HomeLayoutNavbarComponentPartial")
+
+    <main>
+@RenderBody()
+    </main>
+
+    @await Component.InvokeAsync("_HomeLayoutFooterComponentPartial")
+
+    @await Component.InvokeAsync("_HomeLayoutScriptComponentPartial")
+
+</body></html>

@@ -1,0 +1,907 @@
+﻿<!-- 2. EDITORIAL MASTHEAD HERO + DOCKED BOOKING RAIL -->
+<section class="pt-12 pb-16 lg:pt-16 lg:pb-20">
+    <div class="max-w-[1440px] mx-auto px-6 lg:px-page-margin">
+        <!-- Masthead 12-column grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-gutter-xl items-end mb-12">
+            <!-- Left 7 cols -->
+            <div class="lg:col-span-7 flex flex-col gap-5">
+                <p class="flex flex-wrap items-center gap-2 text-light-terracotta-ink dark:text-dark-terracotta-ink tabular-nums">
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase">35°40′ K · 139°46′ D  —  Tokyo, JST 22:06</span>
+                    <span class="text-light-divider dark:text-dark-divider" aria-hidden="true">·</span>
+                    <span data-design-text-token="kanji-micro" class="font-kanji text-kanji-micro">東京の滞在</span>
+                </p>
+                <h1 data-design-text-token="display-lg" class="font-display text-display-lg-mobile lg:text-display-lg text-light-on-surface dark:text-dark-on-surface text-balance">
+                    Tokyo’da bir ziyaretçi gibi değil, o mahallede yaşıyormuş gibi konaklayın.
+                </h1>
+            </div>
+
+            <!-- Right 5 cols, bottom-aligned -->
+            <div class="lg:col-span-5 flex flex-col gap-6 lg:pb-1">
+                <p data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface-muted dark:text-dark-on-surface-muted text-pretty">
+                    Tarihi ahşap sokaklardan sakin nehir kenarı dairelerine; mimarisi, gün ışığı ve mahalle dokusuyla yerinde seçilmiş Tokyo konaklamaları.
+                </p>
+                <div class="flex flex-wrap items-center gap-3">
+                    <a href="#konaklamalar" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center gap-gutter-sm px-6 py-3 rounded-sm bg-light-terracotta hover:bg-light-terracotta-hover dark:bg-dark-terracotta dark:hover:bg-dark-terracotta-hover text-dark-surface font-label text-label-lg transition-colors duration-state-change">
+                        <span data-design-text-token="label-lg">Konaklamaları İncele</span>
+                    </a>
+                    <a href="#semtler" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center gap-gutter-sm px-6 py-3 rounded-sm bg-transparent border border-light-divider hover:border-light-on-surface dark:border-dark-divider dark:hover:border-dark-on-surface text-light-on-surface dark:text-dark-on-surface font-label text-label-lg transition-colors duration-state-change">
+                        <span data-design-text-token="label-lg">Semtleri Keşfet</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Panoramic Hero Photo + Flush Docked Booking Rail -->
+        <div class="w-full">
+            <div class="relative w-full aspect-[16/7] overflow-hidden rounded-t-lg bg-light-surface-sand dark:bg-dark-surface-sand border-t border-x border-light-hairline dark:border-dark-hairline">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrD4M96bPGg68n83ZIMs2jZRg6IkSYRXjhV75CJvOwGoL2ZU2ByE_LPdqgg4yWMo041dO4mVMdrSuJeUd5w02sde-kuGw7m-ckz8FL2gRFFQAw6vMySLD0U9UvLL36vBYp12ki-_eT11Fyt3hHW80N1qoxnOytvK11bRcUxidoaIWwWoGVPmV3nm4PgzTSRrsWm5ZKiagFq9F9ive-9rbLOywkI_T5yaVSzzg6tNUDTbA_F_R-eE-6p4Lqs2sVhc" alt="Yanaka, Taito&#39;da gün ışığı alan sakin Tokyo konut sokağı" class="w-full h-full object-cover">
+                <div class="hero-caption-scrim absolute inset-x-0 bottom-0 h-28 pointer-events-none"></div>
+                <div class="absolute bottom-5 left-6 flex items-center gap-2.5 text-light-on-anchor">
+                    <span class="w-1.5 h-1.5 rounded-full bg-light-terracotta" aria-hidden="true"></span>
+                    <span data-design-text-token="body-md" class="font-body text-body-md">Öne çıkan semt — Yanaka, Taito</span>
+                </div>
+            </div>
+
+            <!-- Docked 5-Column Hairline-Divided Search Rail -->
+            <form id="booking-rail-form" class="grid grid-cols-1 md:grid-cols-12 bg-light-surface-elevated dark:bg-dark-surface-elevated border border-light-hairline dark:border-dark-hairline rounded-b-lg divide-y md:divide-y-0 md:divide-x divide-light-hairline dark:divide-dark-hairline">
+                <!-- Col 1: SEMT -->
+                <div class="md:col-span-3 px-6 py-4 flex flex-col justify-center gap-1">
+                    <label for="rail-ward" data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                        SEMT
+                    </label>
+                    <select id="rail-ward" class="rail-input font-title text-title-md text-light-on-surface dark:text-dark-on-surface cursor-pointer">
+                        <option value="all" class="bg-light-surface-elevated dark:bg-dark-surface-elevated">Tüm Tokyo Semtleri</option>
+                        <option value="yanaka" class="bg-light-surface-elevated dark:bg-dark-surface-elevated">Yanaka (谷中)</option>
+                        <option value="daikanyama" class="bg-light-surface-elevated dark:bg-dark-surface-elevated">Daikanyama (代官山)</option>
+                        <option value="nakameguro" class="bg-light-surface-elevated dark:bg-dark-surface-elevated">Nakameguro (中目黒)</option>
+                        <option value="aoyama" class="bg-light-surface-elevated dark:bg-dark-surface-elevated">Aoyama (青山)</option>
+                        <option value="shimokitazawa" class="bg-light-surface-elevated dark:bg-dark-surface-elevated">Shimokitazawa (下北沢)</option>
+                        <option value="kiyosumi" class="bg-light-surface-elevated dark:bg-dark-surface-elevated">Kiyosumi-Shirakawa (清澄白河)</option>
+                        <option value="asakusa" class="bg-light-surface-elevated dark:bg-dark-surface-elevated">Asakusa (浅草)</option>
+                    </select>
+                </div>
+
+                <!-- Col 2: GİRİŞ TARİHİ -->
+                <div class="md:col-span-2 px-6 py-4 flex flex-col justify-center gap-1">
+                    <label for="rail-checkin" data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                        GİRİŞ TARİHİ
+                    </label>
+                    <input id="rail-checkin" type="text" placeholder="Tarih seçin" onfocus="(this.type=&#39;date&#39;)" onblur="if(!this.value)this.type=&#39;text&#39;" class="rail-input font-title text-title-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-muted dark:placeholder:text-dark-on-surface-muted tabular-nums">
+                </div>
+
+                <!-- Col 3: ÇIKIŞ TARİHİ -->
+                <div class="md:col-span-2 px-6 py-4 flex flex-col justify-center gap-1">
+                    <label for="rail-checkout" data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                        ÇIKIŞ TARİHİ
+                    </label>
+                    <input id="rail-checkout" type="text" placeholder="Tarih seçin" onfocus="(this.type=&#39;date&#39;)" onblur="if(!this.value)this.type=&#39;text&#39;" class="rail-input font-title text-title-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-muted dark:placeholder:text-dark-on-surface-muted tabular-nums">
+                </div>
+
+                <!-- Col 4: MİSAFİR Stepper -->
+                <div class="md:col-span-3 px-6 py-4 flex items-center justify-between gap-4">
+                    <div class="flex flex-col gap-1">
+                        <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                            MİSAFİR
+                        </span>
+                        <span id="guest-count-label" data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface tabular-nums">
+                            2 misafir
+                        </span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" id="guest-dec" aria-label="Misafir sayısını azalt" class="w-7 h-7 rounded-sm border border-light-divider dark:border-dark-divider flex items-center justify-center text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-subtle dark:hover:bg-dark-surface-subtle transition-colors duration-state-change">
+                            −
+                        </button>
+                        <button type="button" id="guest-inc" aria-label="Misafir sayısını artır" class="w-7 h-7 rounded-sm border border-light-divider dark:border-dark-divider flex items-center justify-center text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-subtle dark:hover:bg-dark-surface-subtle transition-colors duration-state-change">
+                            +
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Col 5: Primary Terracotta Submit -->
+                <div class="md:col-span-2 p-3 flex items-center">
+                    <button type="submit" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="w-full h-full min-h-[48px] inline-flex items-center justify-center gap-gutter-sm px-6 py-3 rounded-sm bg-light-terracotta hover:bg-light-terracotta-hover dark:bg-dark-terracotta dark:hover:bg-dark-terracotta-hover text-dark-surface font-label text-label-lg transition-colors duration-state-change">
+                        <i data-lucide="search" class="w-4 h-4" stroke-width="1.75" aria-hidden="true"></i>
+                        <span data-design-text-token="label-lg">Ara</span>
+                    </button>
+                </div>
+            </form>
+
+            <!-- Quiet Muted Helper Line -->
+            <p data-design-text-token="body-md" class="mt-3 font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                Gizli hizmet bedeli yok · Fiyatlara temizlik ve vergi dahildir · Ücretsiz iptal seçenekleri
+            </p>
+        </div>
+    </div>
+</section>
+
+<!-- 3. INTERACTIVE NEIGHBORHOOD INDEX -->
+<section id="semtler" class="py-section border-t border-light-hairline dark:border-dark-hairline">
+    <div class="max-w-[1440px] mx-auto px-6 lg:px-page-margin">
+        <div class="mb-12">
+            <p data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-light-terracotta-ink dark:text-dark-terracotta-ink mb-3">
+                SEMT REHBERİ
+            </p>
+            <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface dark:text-dark-on-surface">
+                Tokyo’yu semt semt tanıyın
+            </h2>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+            <!-- Left 5 cols: Minimal Vertical Index List -->
+            <div class="lg:col-span-5 border-t border-light-divider dark:border-dark-divider" id="ward-index-list">
+                <!-- Ward 01 -->
+                <button type="button" data-ward="yanaka" class="ward-row w-full text-left py-5 px-4 border-b border-light-divider dark:border-dark-divider bg-light-surface-sand dark:bg-dark-surface-sand border-l-[3px] border-l-light-terracotta dark:border-l-dark-terracotta flex items-center justify-between gap-4 transition-colors duration-state-change">
+                    <div class="flex items-start gap-4">
+                        <span class="font-label text-label-sm text-light-terracotta-ink dark:text-dark-terracotta-ink tabular-nums pt-1">01</span>
+                        <div>
+                            <div class="flex items-baseline gap-2.5">
+                                <span data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">Yanaka</span>
+                                <span data-design-text-token="kanji-micro" class="font-kanji text-kanji-micro text-light-on-surface-muted dark:text-dark-on-surface-muted">谷中</span>
+                            </div>
+                            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted mt-0.5">Ahşap evler, tapınak sokakları ve sakin tempo</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3 shrink-0">
+                        <span class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums">18 ev</span>
+                        <i data-lucide="arrow-right" class="ward-arrow w-4 h-4 text-light-terracotta-ink dark:text-dark-terracotta-ink" stroke-width="1.75" aria-hidden="true"></i>
+                    </div>
+                </button>
+
+                <!-- Ward 02 -->
+                <button type="button" data-ward="daikanyama" class="ward-row w-full text-left py-5 px-4 border-b border-light-divider dark:border-dark-divider border-l-[3px] border-l-transparent hover:bg-light-surface-sand/60 dark:hover:bg-dark-surface-sand/60 flex items-center justify-between gap-4 transition-colors duration-state-change">
+                    <div class="flex items-start gap-4">
+                        <span class="font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums pt-1">02</span>
+                        <div>
+                            <div class="flex items-baseline gap-2.5">
+                                <span data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">Daikanyama</span>
+                                <span data-design-text-token="kanji-micro" class="font-kanji text-kanji-micro text-light-on-surface-muted dark:text-dark-on-surface-muted">代官山</span>
+                            </div>
+                            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted mt-0.5">Kitapçılar, tasarım stüdyoları ve ağaçlı caddeler</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3 shrink-0">
+                        <span class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums">24 ev</span>
+                        <i data-lucide="arrow-right" class="ward-arrow w-4 h-4 text-light-terracotta-ink dark:text-dark-terracotta-ink opacity-0" stroke-width="1.75" aria-hidden="true"></i>
+                    </div>
+                </button>
+
+                <!-- Ward 03 -->
+                <button type="button" data-ward="nakameguro" class="ward-row w-full text-left py-5 px-4 border-b border-light-divider dark:border-dark-divider border-l-[3px] border-l-transparent hover:bg-light-surface-sand/60 dark:hover:bg-dark-surface-sand/60 flex items-center justify-between gap-4 transition-colors duration-state-change">
+                    <div class="flex items-start gap-4">
+                        <span class="font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums pt-1">03</span>
+                        <div>
+                            <div class="flex items-baseline gap-2.5">
+                                <span data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">Nakameguro</span>
+                                <span data-design-text-token="kanji-micro" class="font-kanji text-kanji-micro text-light-on-surface-muted dark:text-dark-on-surface-muted">中目黒</span>
+                            </div>
+                            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted mt-0.5">Kanal boyu yürüyüş ve bağımsız kahveciler</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3 shrink-0">
+                        <span class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums">31 ev</span>
+                        <i data-lucide="arrow-right" class="ward-arrow w-4 h-4 text-light-terracotta-ink dark:text-dark-terracotta-ink opacity-0" stroke-width="1.75" aria-hidden="true"></i>
+                    </div>
+                </button>
+
+                <!-- Ward 04 -->
+                <button type="button" data-ward="aoyama" class="ward-row w-full text-left py-5 px-4 border-b border-light-divider dark:border-dark-divider border-l-[3px] border-l-transparent hover:bg-light-surface-sand/60 dark:hover:bg-dark-surface-sand/60 flex items-center justify-between gap-4 transition-colors duration-state-change">
+                    <div class="flex items-start gap-4">
+                        <span class="font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums pt-1">04</span>
+                        <div>
+                            <div class="flex items-baseline gap-2.5">
+                                <span data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">Aoyama</span>
+                                <span data-design-text-token="kanji-micro" class="font-kanji text-kanji-micro text-light-on-surface-muted dark:text-dark-on-surface-muted">青山</span>
+                            </div>
+                            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted mt-0.5">Minimalist mimari, galeriler ve sessiz ara sokaklar</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3 shrink-0">
+                        <span class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums">16 ev</span>
+                        <i data-lucide="arrow-right" class="ward-arrow w-4 h-4 text-light-terracotta-ink dark:text-dark-terracotta-ink opacity-0" stroke-width="1.75" aria-hidden="true"></i>
+                    </div>
+                </button>
+
+                <!-- Ward 05 -->
+                <button type="button" data-ward="shimokitazawa" class="ward-row w-full text-left py-5 px-4 border-b border-light-divider dark:border-dark-divider border-l-[3px] border-l-transparent hover:bg-light-surface-sand/60 dark:hover:bg-dark-surface-sand/60 flex items-center justify-between gap-4 transition-colors duration-state-change">
+                    <div class="flex items-start gap-4">
+                        <span class="font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums pt-1">05</span>
+                        <div>
+                            <div class="flex items-baseline gap-2.5">
+                                <span data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">Shimokitazawa</span>
+                                <span data-design-text-token="kanji-micro" class="font-kanji text-kanji-micro text-light-on-surface-muted dark:text-dark-on-surface-muted">下北沢</span>
+                            </div>
+                            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted mt-0.5">Plak dükkânları, ikinci el butikler ve tiyatro</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3 shrink-0">
+                        <span class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums">22 ev</span>
+                        <i data-lucide="arrow-right" class="ward-arrow w-4 h-4 text-light-terracotta-ink dark:text-dark-terracotta-ink opacity-0" stroke-width="1.75" aria-hidden="true"></i>
+                    </div>
+                </button>
+
+                <!-- Ward 06 -->
+                <button type="button" data-ward="kiyosumi" class="ward-row w-full text-left py-5 px-4 border-b border-light-divider dark:border-dark-divider border-l-[3px] border-l-transparent hover:bg-light-surface-sand/60 dark:hover:bg-dark-surface-sand/60 flex items-center justify-between gap-4 transition-colors duration-state-change">
+                    <div class="flex items-start gap-4">
+                        <span class="font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums pt-1">06</span>
+                        <div>
+                            <div class="flex items-baseline gap-2.5">
+                                <span data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">Kiyosumi-Shirakawa</span>
+                                <span data-design-text-token="kanji-micro" class="font-kanji text-kanji-micro text-light-on-surface-muted dark:text-dark-on-surface-muted">清澄白河</span>
+                            </div>
+                            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted mt-0.5">Kavurmahaneler, bahçeler ve çağdaş sanat</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3 shrink-0">
+                        <span class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums">14 ev</span>
+                        <i data-lucide="arrow-right" class="ward-arrow w-4 h-4 text-light-terracotta-ink dark:text-dark-terracotta-ink opacity-0" stroke-width="1.75" aria-hidden="true"></i>
+                    </div>
+                </button>
+
+                <!-- Ward 07 -->
+                <button type="button" data-ward="asakusa" class="ward-row w-full text-left py-5 px-4 border-b border-light-divider dark:border-dark-divider border-l-[3px] border-l-transparent hover:bg-light-surface-sand/60 dark:hover:bg-dark-surface-sand/60 flex items-center justify-between gap-4 transition-colors duration-state-change">
+                    <div class="flex items-start gap-4">
+                        <span class="font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums pt-1">07</span>
+                        <div>
+                            <div class="flex items-baseline gap-2.5">
+                                <span data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">Asakusa</span>
+                                <span data-design-text-token="kanji-micro" class="font-kanji text-kanji-micro text-light-on-surface-muted dark:text-dark-on-surface-muted">浅草</span>
+                            </div>
+                            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted mt-0.5">Geleneksel zanaat, nehir hattı ve erken sabahlar</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3 shrink-0">
+                        <span class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums">27 ev</span>
+                        <i data-lucide="arrow-right" class="ward-arrow w-4 h-4 text-light-terracotta-ink dark:text-dark-terracotta-ink opacity-0" stroke-width="1.75" aria-hidden="true"></i>
+                    </div>
+                </button>
+            </div>
+
+            <!-- Right 7 cols: Live Editorial Ward Preview -->
+            <div class="lg:col-span-7 flex flex-col gap-6">
+                <div class="w-full aspect-[4/3] lg:aspect-[16/11] overflow-hidden rounded-lg bg-light-surface-sand dark:bg-dark-surface-sand border border-light-hairline dark:border-dark-hairline">
+                    <img id="ward-preview-img" src="https://lh3.googleusercontent.com/aida/ALJJyrA4wIq8THFI5QucmCg3npjLJEek_5i_QacinN58l5Lq66nvmvfamUGOMijpKGSQApCg4mmojXYJXTqgaUISVOx74g13kgHo25Y-FT9c61mM8MlvR4heZmK2q5twNQdlly3o_3aZh0QDJrf0uGNlRIo_ZZJH5u0AOIEsQaG-IJfOrhEBipULG4FKhtoL1mBBEwSFvDp0r73WVHefSEuBudHfdIsfBVgG8Q3vLbAHRetmaJk-wyc9" alt="Yanaka semti görünümü" class="w-full h-full object-cover transition-opacity duration-surface-enter">
+                </div>
+
+                <!-- Minimal Ruled Metadata Bar -->
+                <div class="pt-5 border-t border-light-divider dark:border-dark-divider flex flex-col md:flex-row md:items-end justify-between gap-6">
+                    <div class="flex flex-col gap-2 max-w-xl">
+                        <div class="flex items-baseline gap-3">
+                            <h3 id="ward-preview-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+                                Yanaka
+                            </h3>
+                            <span id="ward-preview-kanji" data-design-text-token="kanji-micro" class="font-kanji text-kanji-micro text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                                谷中
+                            </span>
+                        </div>
+                        <p id="ward-preview-desc" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted text-pretty">
+                            İkinci Dünya Savaşı’ndan sağlam kalan nadir ahşap machiya evleri, sessiz tapınak avluları ve mahalle fırınlarıyla eski Tokyo’nun en dingin yüzü.
+                        </p>
+                        <div class="flex items-center gap-2 pt-1 text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                            <i data-lucide="train-front" class="w-4 h-4 text-light-terracotta-ink dark:text-dark-terracotta-ink" stroke-width="1.75" aria-hidden="true"></i>
+                            <span id="ward-preview-station" data-design-text-token="body-md" class="font-body text-body-md tabular-nums">Nippori İstasyonu · 6 dk</span>
+                        </div>
+                    </div>
+
+                    <a id="ward-preview-cta" href="#konaklamalar" data-ward-filter="yanaka" data-design-text-token="label-lg" class="shrink-0 font-label text-label-lg text-light-terracotta-ink hover:text-light-terracotta-hover dark:text-dark-terracotta-ink dark:hover:text-dark-terracotta-hover pb-1 border-b border-light-terracotta dark:border-dark-terracotta transition-colors duration-state-change">
+                        Yanaka’daki 18 evi göster →
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 4. CURATED STAYS -->
+<section id="konaklamalar" class="py-section bg-light-surface-elevated dark:bg-dark-surface-elevated border-t border-b border-light-hairline dark:border-dark-hairline">
+    <div class="max-w-[1440px] mx-auto px-6 lg:px-page-margin">
+        <!-- Section Header -->
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+            <div>
+                <p data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-light-terracotta-ink dark:text-dark-terracotta-ink mb-3">
+                    SEÇKİ
+                </p>
+                <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface dark:text-dark-on-surface">
+                    Öne çıkan konaklamalar
+                </h2>
+            </div>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted max-w-md text-pretty">
+                Doğal ışık, akustik konfor ve yürüyüşle ulaşılabilen mahalle yaşamına göre bizzat seçilmiş altı adres.
+            </p>
+        </div>
+
+        <!-- Filter Toolbar (Underlined Tabs + Counter + Sort) -->
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6 border-b border-light-hairline dark:border-dark-hairline mb-12">
+            <div role="tablist" aria-label="Konaklama semt filtreleri" class="flex flex-wrap items-center gap-7">
+                <button role="tab" type="button" data-filter="all" aria-selected="true" class="stay-tab pb-3.5 -mb-px border-b-2 border-light-terracotta dark:border-dark-terracotta text-light-on-surface dark:text-dark-on-surface font-label text-label-lg">
+                    Tümü
+                </button>
+                <button role="tab" type="button" data-filter="yanaka" aria-selected="false" class="stay-tab pb-3.5 -mb-px border-b-2 border-transparent text-light-on-surface-muted hover:text-light-on-surface dark:text-dark-on-surface-muted dark:hover:text-dark-on-surface font-body text-body-md transition-colors duration-state-change">
+                    Yanaka
+                </button>
+                <button role="tab" type="button" data-filter="daikanyama" aria-selected="false" class="stay-tab pb-3.5 -mb-px border-b-2 border-transparent text-light-on-surface-muted hover:text-light-on-surface dark:text-dark-on-surface-muted dark:hover:text-dark-on-surface font-body text-body-md transition-colors duration-state-change">
+                    Daikanyama
+                </button>
+                <button role="tab" type="button" data-filter="nakameguro" aria-selected="false" class="stay-tab pb-3.5 -mb-px border-b-2 border-transparent text-light-on-surface-muted hover:text-light-on-surface dark:text-dark-on-surface-muted dark:hover:text-dark-on-surface font-body text-body-md transition-colors duration-state-change">
+                    Nakameguro
+                </button>
+                <button role="tab" type="button" data-filter="aoyama" aria-selected="false" class="stay-tab pb-3.5 -mb-px border-b-2 border-transparent text-light-on-surface-muted hover:text-light-on-surface dark:text-dark-on-surface-muted dark:hover:text-dark-on-surface font-body text-body-md transition-colors duration-state-change">
+                    Aoyama
+                </button>
+                <button role="tab" type="button" data-filter="shimokitazawa" aria-selected="false" class="stay-tab pb-3.5 -mb-px border-b-2 border-transparent text-light-on-surface-muted hover:text-light-on-surface dark:text-dark-on-surface-muted dark:hover:text-dark-on-surface font-body text-body-md transition-colors duration-state-change">
+                    Shimokitazawa
+                </button>
+                <button role="tab" type="button" data-filter="favorites" aria-selected="false" id="tab-favorites" class="stay-tab pb-3.5 -mb-px border-b-2 border-transparent text-light-on-surface-muted hover:text-light-on-surface dark:text-dark-on-surface-muted dark:hover:text-dark-on-surface font-body text-body-md transition-colors duration-state-change">
+                    Favorilerim (<span id="tab-fav-count" class="tabular-nums">2</span>)
+                </button>
+            </div>
+
+            <div class="flex items-center gap-4 pb-3 lg:pb-2.5">
+                <span id="stays-result-count" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums">
+                    12 konaklama
+                </span>
+                <select id="stays-sort" aria-label="Sıralama" class="px-3 py-1.5 rounded-sm border border-light-divider dark:border-dark-divider bg-light-surface-subtle dark:bg-dark-surface-subtle text-light-on-surface dark:text-dark-on-surface font-body text-body-md focus:outline-none focus:border-light-terracotta focus-visible:ring-2 focus-visible:ring-light-terracotta">
+                    <option value="recommended">Önerilen</option>
+                    <option value="price-asc">Fiyat: Artan</option>
+                    <option value="price-desc">Fiyat: Azalan</option>
+                    <option value="rating-desc">En Yüksek Puan</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- 3-Column Architectural Listing Grid -->
+        <div id="stays-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-11 items-stretch">
+            <!-- Card 1 -->
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" data-ward="yanaka" data-price="28500" data-rating="4.94" data-fav="true" class="stay-card flex flex-col h-full">
+                <div class="relative aspect-[4/3] w-full overflow-hidden rounded-md bg-light-surface-sand dark:bg-dark-surface-sand">
+                    <img src="https://lh3.googleusercontent.com/aida/ALJJyrCQIXaOC4L7jHSKCYf8uflW5VfNgZCpbn_msWwlW1vo5mH3CfZa9jJPO5pzh6oGLdEpYRtB_78dQgqxmeJLrVhvqgbB_Ej-yzDk5s5H3D6bVZR-c8oF3eFrxtXK7lBgMMWPxdJqyfemnjWPIKNJRfoP5XZdibMA8Lcdw2qe2YVHBCFRahCIGGqe4gpm6Q9EFRiikJVcg6hE1PhQLY4lqrF7wrSnN6PaRmNgdU51K2G341fs4aagTRL2hCra3w" alt="Yanaka Hinoki Townhouse" class="w-full h-full object-cover">
+                    <span data-design-text-token="label-sm" class="absolute top-3 left-3 px-2.5 py-1 rounded-sm border bg-light-badge-live-bg text-light-badge-live-text border-light-badge-live-border dark:bg-dark-badge-live-bg dark:text-dark-badge-live-text dark:border-dark-badge-live-border font-label text-label-sm">
+                        Editörün Seçimi
+                    </span>
+                    <button type="button" aria-label="Favorilere ekle" class="fav-btn absolute top-3 right-3 w-8 h-8 rounded-full bg-light-surface-elevated/90 dark:bg-dark-surface-elevated/90 flex items-center justify-center text-light-terracotta dark:text-dark-terracotta transition-colors duration-state-change">
+                        <i data-lucide="heart" class="w-4 h-4 fill-current" stroke-width="1.75" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <div class="pt-4 flex flex-col flex-1 gap-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span data-design-text-token="label-sm" class="uppercase font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">YANAKA · 5 dk metro</span>
+                        <span data-design-text-token="body-md" class="inline-flex items-center gap-1 font-body text-body-md text-light-on-surface dark:text-dark-on-surface tabular-nums">
+                            <i data-lucide="star" class="w-3.5 h-3.5 text-light-terracotta dark:text-dark-terracotta fill-current" stroke-width="1.75" aria-hidden="true"></i>
+                            4,94 (86)
+                        </span>
+                    </div>
+                    <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
+                        Yanaka Hinoki Townhouse
+                    </h3>
+                    <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                        Geleneksel sedir doğramalı, sakin avlulu iki katlı ahşap ev.
+                    </p>
+                    <div class="mt-auto pt-3 border-t border-light-hairline dark:border-dark-hairline flex flex-col gap-3">
+                        <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                            4 misafir · 2 oda · 1 banyo
+                        </span>
+                        <div class="flex items-center justify-between">
+                            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface tabular-nums">
+                                ¥28.500 / gece
+                            </span>
+                            <a href="#destek" data-design-text-token="label-lg" class="font-label text-label-lg text-light-terracotta-ink hover:text-light-terracotta-hover dark:text-dark-terracotta-ink dark:hover:text-dark-terracotta-hover">
+                                İncele →
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </article>
+
+            <!-- Card 2 -->
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" data-ward="nakameguro" data-price="24000" data-rating="4.88" data-fav="false" class="stay-card flex flex-col h-full">
+                <div class="relative aspect-[4/3] w-full overflow-hidden rounded-md bg-light-surface-sand dark:bg-dark-surface-sand">
+                    <img src="https://lh3.googleusercontent.com/aida/ALJJyrA433rv3hK4S4f9ac7oum8EAfkoGr2g_a7pt4T_oMt8_4iKBaQL5P4xr5Yo-wuVhSyDpfQfP9V1cg0QUq0IAOZb0OC14xv4wTQQCXB0Bkib7_sCJ1e65dDsVyGMCaIzaw4_JifLq2oOaS1vyk3GziAitamroYTRsKvO-AJqzs62g_TEnxIj-IUNlukRMvlqfLeCkhh4qsUs72oJnO2GueMHLLhF6ncLuJT0G8Ldvmn2fgBYmyX2lsz9ttnm0xb1yg" alt="Nakameguro Canal Loft" class="w-full h-full object-cover">
+                    <span data-design-text-token="label-sm" class="absolute top-3 left-3 px-2.5 py-1 rounded-sm border bg-light-badge-new-bg text-light-badge-new-text border-light-badge-new-border dark:bg-dark-badge-new-bg dark:text-dark-badge-new-text dark:border-dark-badge-new-border font-label text-label-sm">
+                        Yeni
+                    </span>
+                    <button type="button" aria-label="Favorilere ekle" class="fav-btn absolute top-3 right-3 w-8 h-8 rounded-full bg-light-surface-elevated/90 dark:bg-dark-surface-elevated/90 flex items-center justify-center text-light-on-surface dark:text-dark-on-surface transition-colors duration-state-change">
+                        <i data-lucide="heart" class="w-4 h-4" stroke-width="1.75" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <div class="pt-4 flex flex-col flex-1 gap-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span data-design-text-token="label-sm" class="uppercase font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">NAKAMEGURO · 4 dk metro</span>
+                        <span data-design-text-token="body-md" class="inline-flex items-center gap-1 font-body text-body-md text-light-on-surface dark:text-dark-on-surface tabular-nums">
+                            <i data-lucide="star" class="w-3.5 h-3.5 text-light-terracotta dark:text-dark-terracotta fill-current" stroke-width="1.75" aria-hidden="true"></i>
+                            4,88 (112)
+                        </span>
+                    </div>
+                    <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
+                        Nakameguro Canal Loft
+                    </h3>
+                    <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                        Meguro Kanalı’na bakan geniş pencereli, meşe zeminli yüksek tavanlı loft.
+                    </p>
+                    <div class="mt-auto pt-3 border-t border-light-hairline dark:border-dark-hairline flex flex-col gap-3">
+                        <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                            2 misafir · 1 oda · 1 banyo
+                        </span>
+                        <div class="flex items-center justify-between">
+                            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface tabular-nums">
+                                ¥24.000 / gece
+                            </span>
+                            <a href="#destek" data-design-text-token="label-lg" class="font-label text-label-lg text-light-terracotta-ink hover:text-light-terracotta-hover dark:text-dark-terracotta-ink dark:hover:text-dark-terracotta-hover">
+                                İncele →
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </article>
+
+            <!-- Card 3 -->
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" data-ward="daikanyama" data-price="41500" data-rating="4.97" data-fav="true" class="stay-card flex flex-col h-full">
+                <div class="relative aspect-[4/3] w-full overflow-hidden rounded-md bg-light-surface-sand dark:bg-dark-surface-sand">
+                    <img src="https://lh3.googleusercontent.com/aida/ALJJyrAZKaIJHzCLzF65by9EAZhr_6Gc_ksZy2AWZ4tLzTPfoxqU99UV2ZcRHNWULUiUaph-vlzvNvererCBzzM_nmmMRCIwoBecnXfi80NNqJ2ONvnWn5MBmsxIY2YLX5YOJPZOZX1X_SGwg72cwXG6VJTvLx9LeJDOabvnzGL3QS2EdjnmzNMhaZ0wVDurq4fsjrnQSIbuyR4nbW6x7whSaVC_Kapmd5MlDDV2bOyV3uzVWDmCZtVL6N19qvTrV1hNjmI" alt="Daikanyama Cedar Residence" class="w-full h-full object-cover">
+                    <span data-design-text-token="label-sm" class="absolute top-3 left-3 px-2.5 py-1 rounded-sm border bg-light-badge-live-bg text-light-badge-live-text border-light-badge-live-border dark:bg-dark-badge-live-bg dark:text-dark-badge-live-text dark:border-dark-badge-live-border font-label text-label-sm">
+                        Editörün Seçimi
+                    </span>
+                    <button type="button" aria-label="Favorilere ekle" class="fav-btn absolute top-3 right-3 w-8 h-8 rounded-full bg-light-surface-elevated/90 dark:bg-dark-surface-elevated/90 flex items-center justify-center text-light-terracotta dark:text-dark-terracotta transition-colors duration-state-change">
+                        <i data-lucide="heart" class="w-4 h-4 fill-current" stroke-width="1.75" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <div class="pt-4 flex flex-col flex-1 gap-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span data-design-text-token="label-sm" class="uppercase font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">DAIKANYAMA · 6 dk metro</span>
+                        <span data-design-text-token="body-md" class="inline-flex items-center gap-1 font-body text-body-md text-light-on-surface dark:text-dark-on-surface tabular-nums">
+                            <i data-lucide="star" class="w-3.5 h-3.5 text-light-terracotta dark:text-dark-terracotta fill-current" stroke-width="1.75" aria-hidden="true"></i>
+                            4,97 (54)
+                        </span>
+                    </div>
+                    <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
+                        Daikanyama Cedar Residence
+                    </h3>
+                    <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                        Sedir tavan kirişli, el yapımı seramik detaylı geniş köşe rezidans.
+                    </p>
+                    <div class="mt-auto pt-3 border-t border-light-hairline dark:border-dark-hairline flex flex-col gap-3">
+                        <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                            6 misafir · 3 oda · 2 banyo
+                        </span>
+                        <div class="flex items-center justify-between">
+                            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface tabular-nums">
+                                ¥41.500 / gece
+                            </span>
+                            <a href="#destek" data-design-text-token="label-lg" class="font-label text-label-lg text-light-terracotta-ink hover:text-light-terracotta-hover dark:text-dark-terracotta-ink dark:hover:text-dark-terracotta-hover">
+                                İncele →
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </article>
+
+            <!-- Card 4 -->
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" data-ward="kiyosumi" data-price="17800" data-rating="4.81" data-fav="false" class="stay-card flex flex-col h-full">
+                <div class="relative aspect-[4/3] w-full overflow-hidden rounded-md bg-light-surface-sand dark:bg-dark-surface-sand">
+                    <img src="https://lh3.googleusercontent.com/aida/ALJJyrA7ShYA2k6LkVbhtGwISmdi3WYPUWWzL1xkHoU-aI3ouZXrJtc984xaBNccJbHq9TFpdUBlsFz7D6LF8-47Hgjgl_-9oSnvGlXcOzMU7Aauode3016x7eY0e3XeCQy-0nnNZWHwNi0-dPrw-ibfER2ZrGOJ6loRULVPopuIk-7FnKBs3jO6Zxt3HlMh-J8WplTG-FHc2SQn2pjgUO590P4ZPl_PzhOhQ4eRGuSU5Pk9Hd1uFLiLpOCkI9rlvo4qDw" alt="Kiyosumi Light Studio" class="w-full h-full object-cover">
+                    <button type="button" aria-label="Favorilere ekle" class="fav-btn absolute top-3 right-3 w-8 h-8 rounded-full bg-light-surface-elevated/90 dark:bg-dark-surface-elevated/90 flex items-center justify-center text-light-on-surface dark:text-dark-on-surface transition-colors duration-state-change">
+                        <i data-lucide="heart" class="w-4 h-4" stroke-width="1.75" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <div class="pt-4 flex flex-col flex-1 gap-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span data-design-text-token="label-sm" class="uppercase font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">KIYOSUMI · 3 dk metro</span>
+                        <span data-design-text-token="body-md" class="inline-flex items-center gap-1 font-body text-body-md text-light-on-surface dark:text-dark-on-surface tabular-nums">
+                            <i data-lucide="star" class="w-3.5 h-3.5 text-light-terracotta dark:text-dark-terracotta fill-current" stroke-width="1.75" aria-hidden="true"></i>
+                            4,81 (143)
+                        </span>
+                    </div>
+                    <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
+                        Kiyosumi Light Studio
+                    </h3>
+                    <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                        Sabah güneşiyle aydınlanan açık ahşap zeminli, kahve köşeli stüdyo.
+                    </p>
+                    <div class="mt-auto pt-3 border-t border-light-hairline dark:border-dark-hairline flex flex-col gap-3">
+                        <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                            2 misafir · 1 oda · 1 banyo
+                        </span>
+                        <div class="flex items-center justify-between">
+                            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface tabular-nums">
+                                ¥17.800 / gece
+                            </span>
+                            <a href="#destek" data-design-text-token="label-lg" class="font-label text-label-lg text-light-terracotta-ink hover:text-light-terracotta-hover dark:text-dark-terracotta-ink dark:hover:text-dark-terracotta-hover">
+                                İncele →
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </article>
+
+            <!-- Card 5 -->
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" data-ward="aoyama" data-price="38000" data-rating="4.92" data-fav="false" class="stay-card flex flex-col h-full">
+                <div class="relative aspect-[4/3] w-full overflow-hidden rounded-md bg-light-surface-sand dark:bg-dark-surface-sand">
+                    <img src="https://lh3.googleusercontent.com/aida/ALJJyrCGDiUCy6nYT3_1Co830EYPPWcxr2VBW7EFgkzrUTDCcZUaLKQWGKvwGPvJ6k1zmPRweAmTLDOVN9bGIwnwLw32ipjFkH85wuvTIvjSFCz-tzzmLC-kzMa4RntQUkVJ5eX1s065e2uFFIZjrKBJWm975nMPmtqdDOLf2W1ZNkkHeCz8gsxPXDm6fI_sbxZsKvZDTOh2UlnawHMCdB7s4QGOrpCulk5N-jwoxg-e_6vnmxOkICaod5UqRMHuxg" alt="Aoyama Minimalist Suite" class="w-full h-full object-cover">
+                    <span data-design-text-token="label-sm" class="absolute top-3 left-3 px-2.5 py-1 rounded-sm border bg-light-badge-new-bg text-light-badge-new-text border-light-badge-new-border dark:bg-dark-badge-new-bg dark:text-dark-badge-new-text dark:border-dark-badge-new-border font-label text-label-sm">
+                        Yeni
+                    </span>
+                    <button type="button" aria-label="Favorilere ekle" class="fav-btn absolute top-3 right-3 w-8 h-8 rounded-full bg-light-surface-elevated/90 dark:bg-dark-surface-elevated/90 flex items-center justify-center text-light-on-surface dark:text-dark-on-surface transition-colors duration-state-change">
+                        <i data-lucide="heart" class="w-4 h-4" stroke-width="1.75" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <div class="pt-4 flex flex-col flex-1 gap-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span data-design-text-token="label-sm" class="uppercase font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">AOYAMA · 4 dk metro</span>
+                        <span data-design-text-token="body-md" class="inline-flex items-center gap-1 font-body text-body-md text-light-on-surface dark:text-dark-on-surface tabular-nums">
+                            <i data-lucide="star" class="w-3.5 h-3.5 text-light-terracotta dark:text-dark-terracotta fill-current" stroke-width="1.75" aria-hidden="true"></i>
+                            4,92 (68)
+                        </span>
+                    </div>
+                    <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
+                        Aoyama Minimalist Suite
+                    </h3>
+                    <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                        Sessiz ara sokakta ham sıva duvarlı, alçak ahşap yataklı mimari süit.
+                    </p>
+                    <div class="mt-auto pt-3 border-t border-light-hairline dark:border-dark-hairline flex flex-col gap-3">
+                        <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                            4 misafir · 2 oda · 1 banyo
+                        </span>
+                        <div class="flex items-center justify-between">
+                            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface tabular-nums">
+                                ¥38.000 / gece
+                            </span>
+                            <a href="#destek" data-design-text-token="label-lg" class="font-label text-label-lg text-light-terracotta-ink hover:text-light-terracotta-hover dark:text-dark-terracotta-ink dark:hover:text-dark-terracotta-hover">
+                                İncele →
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </article>
+
+            <!-- Card 6 -->
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" data-ward="asakusa" data-price="31200" data-rating="4.90" data-fav="false" class="stay-card flex flex-col h-full">
+                <div class="relative aspect-[4/3] w-full overflow-hidden rounded-md bg-light-surface-sand dark:bg-dark-surface-sand">
+                    <img src="https://lh3.googleusercontent.com/aida/ALJJyrDvHHScNuZTXmoYMWgcnoyVQOodhqLgDkjeeKJgj7tcHNp6f0CpET0G7B4kEoBqu-b72ryWFictJ3zyCdfAFOsMZoxvliTLwQgafG4Fq49VPS1UYPkbRbDUxXEVioUGt8AS9ztU5s3FXDJdG_6kpzd3saGozfv-1NrGPvMfBCYGH86BpkzgkeMgyO_14lR6OX-F1vbY-mvd-nWv69BVSsUmEJmiloTRWLMAogZx5x1V2xUOaOYTWK3FRdprAJmYqQ" alt="Asakusa Courtyard Machiya" class="w-full h-full object-cover">
+                    <button type="button" aria-label="Favorilere ekle" class="fav-btn absolute top-3 right-3 w-8 h-8 rounded-full bg-light-surface-elevated/90 dark:bg-dark-surface-elevated/90 flex items-center justify-center text-light-on-surface dark:text-dark-on-surface transition-colors duration-state-change">
+                        <i data-lucide="heart" class="w-4 h-4" stroke-width="1.75" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <div class="pt-4 flex flex-col flex-1 gap-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span data-design-text-token="label-sm" class="uppercase font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted">ASAKUSA · 7 dk metro</span>
+                        <span data-design-text-token="body-md" class="inline-flex items-center gap-1 font-body text-body-md text-light-on-surface dark:text-dark-on-surface tabular-nums">
+                            <i data-lucide="star" class="w-3.5 h-3.5 text-light-terracotta dark:text-dark-terracotta fill-current" stroke-width="1.75" aria-hidden="true"></i>
+                            4,90 (95)
+                        </span>
+                    </div>
+                    <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
+                        Asakusa Courtyard Machiya
+                    </h3>
+                    <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                        İç yosun bahçesine açılan sürgülü kapılı, yenilenmiş zanaatkâr evi.
+                    </p>
+                    <div class="mt-auto pt-3 border-t border-light-hairline dark:border-dark-hairline flex flex-col gap-3">
+                        <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                            5 misafir · 2 oda · 1 banyo
+                        </span>
+                        <div class="flex items-center justify-between">
+                            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface tabular-nums">
+                                ¥31.200 / gece
+                            </span>
+                            <a href="#destek" data-design-text-token="label-lg" class="font-label text-label-lg text-light-terracotta-ink hover:text-light-terracotta-hover dark:text-dark-terracotta-ink dark:hover:text-dark-terracotta-hover">
+                                İncele →
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </article>
+        </div>
+
+        <!-- Empty Filter Message (Hidden by default) -->
+        <div id="stays-empty" class="hidden py-16 text-center border-t border-light-hairline dark:border-dark-hairline mt-4">
+            <p data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface-muted dark:text-dark-on-surface-muted mb-4">
+                Bu filtre için şu an öne çıkan seçki bulunmuyor.
+            </p>
+            <button type="button" id="reset-stays-filter" class="font-label text-label-lg text-light-terracotta-ink dark:text-dark-terracotta-ink border-b border-light-terracotta dark:border-dark-terracotta pb-0.5">
+                Tüm konaklamaları göster
+            </button>
+        </div>
+    </div>
+</section>
+
+<!-- 5. EDITORIAL PHILOSOPHY BAND (Soft Sand) -->
+<section id="yasam-tarzi" class="py-section bg-light-surface-sand dark:bg-dark-surface-sand">
+    <div class="max-w-[1440px] mx-auto px-6 lg:px-page-margin">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
+            <!-- Left 6 cols: Single Crisp Portrait Photograph -->
+            <div class="lg:col-span-6">
+                <div class="w-full aspect-[4/5] overflow-hidden rounded-lg bg-light-sand-accent dark:bg-dark-sand-accent">
+                    <img src="https://lh3.googleusercontent.com/aida/ALJJyrBcV-eeqhWa1iDLPhMWjcabbMWgB3y9X_476zA4m5goOaxZFO_YyIF9h90_U7gHH5aAN0rYNYpqgO_kYSuhlZVfldL8ozgtKBitKSHfHkmNcqHwlHtlMIybwPNi-V7M4htSVvveeCAiBi5geuZUt8lqeKOip6RkXi4cJqyM4H11ohsjYD-XYsctQy5AiPSy-ibq88wYpZlmHKZOXleBttwIy5N42ApH8D4E_t-SAnECPFyEdVvJi6-MOkwsAGg" alt="Gün ışığı alan doğal ahşap zeminli sakin Japon yaşam alanı" class="w-full h-full object-cover">
+                </div>
+            </div>
+
+            <!-- Right 6 cols -->
+            <div class="lg:col-span-6 flex flex-col gap-6 lg:pl-6">
+                <p data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-light-terracotta-ink dark:text-dark-terracotta-ink">
+                    YAŞAM TARZIMIZ
+                </p>
+                <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface dark:text-dark-on-surface text-balance">
+                    Sadece bir oda değil, Tokyo’nun gündelik ritmi.
+                </h2>
+                <p data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface-muted dark:text-dark-on-surface-muted text-pretty">
+                    Sabah perdelerinden süzülen yumuşak gün ışığı, köşedeki mahalle fırınının kokusu ve akşamüstü sessiz bir yürüyüşün ardından eve dönme hissi. TOKIYA, gösterişli otel lobileri yerine işlevsel, nefes alan ve semtin dokusuyla bütünleşen gerçek yaşam alanları sunar.
+                </p>
+
+                <!-- Hairline-Ruled 3-Item Horizontal Ledger -->
+                <div class="grid grid-cols-3 gap-6 py-6 my-2 border-t border-b border-light-divider dark:border-dark-divider">
+                    <div class="flex flex-col gap-1">
+                        <span data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface tabular-nums">23</span>
+                        <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">özel bölge kapsama</span>
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <span data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface tabular-nums">%100</span>
+                        <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">yerinde fotoğraflanan ev</span>
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <span data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface tabular-nums">24 sa</span>
+                        <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">yerel destek hattı</span>
+                    </div>
+                </div>
+
+                <div>
+                    <a href="#neden-tokiya" class="inline-flex items-center justify-center px-6 py-3 rounded-sm bg-light-anchor hover:bg-light-anchor-hover text-light-on-anchor dark:bg-dark-terracotta dark:hover:bg-dark-terracotta-hover dark:text-dark-surface font-label text-label-lg transition-colors duration-state-change">
+                        <span data-design-text-token="label-lg">Hikâyemizi Oku →</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 6. STANDARDS LEDGER — "Neden TOKIYA?" (Anchor Dark Olive Band) -->
+<section id="neden-tokiya" class="py-section bg-light-anchor dark:bg-dark-anchor text-light-on-anchor dark:text-dark-on-anchor border-t border-b border-light-anchor dark:border-dark-hairline">
+    <div class="max-w-[1440px] mx-auto px-6 lg:px-page-margin">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-14">
+            <div>
+                <p data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-light-terracotta-on-dark dark:text-dark-terracotta-on-dark mb-3">
+                    GÜVENCE
+                </p>
+                <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-anchor dark:text-dark-on-anchor">
+                    Neden TOKIYA?
+                </h2>
+            </div>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-anchor-muted dark:text-dark-on-anchor-muted max-w-md text-pretty">
+                Her konaklama, mimari standartlarımız ve şeffaf konaklama ilkelerimiz doğrultusunda yerinde doğrulanır.
+            </p>
+        </div>
+
+        <!-- 2x2 Hairline-Divided Architectural Ledger -->
+        <div class="grid grid-cols-1 md:grid-cols-2 border-t border-b border-white/15">
+            <!-- 01 -->
+            <div class="py-10 md:pr-12 border-b border-white/15 md:border-r">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-terracotta-on-dark dark:text-dark-terracotta-on-dark tabular-nums block mb-4">01</span>
+                <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-anchor dark:text-dark-on-anchor mb-2.5">
+                    Yerinde Doğrulama
+                </h3>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-anchor-muted dark:text-dark-on-anchor-muted max-w-prose">
+                    Her daire yayına alınmadan önce gün ışığı, ses yalıtımı, hijyen ve yürüme mesafesi açısından ekibimizce incelenir.
+                </p>
+            </div>
+
+            <!-- 02 -->
+            <div class="py-10 md:pl-12 border-b border-white/15">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-terracotta-on-dark dark:text-dark-terracotta-on-dark tabular-nums block mb-4">02</span>
+                <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-anchor dark:text-dark-on-anchor mb-2.5">
+                    Şeffaf Fiyatlandırma
+                </h3>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-anchor-muted dark:text-dark-on-anchor-muted max-w-prose">
+                    Görünen gecelik tutara temizlik ve hizmet bedeli dahildir; ödeme ekranında sürpriz kalem çıkmaz.
+                </p>
+            </div>
+
+            <!-- 03 -->
+            <div class="py-10 md:pr-12 border-b md:border-b-0 border-white/15 md:border-r">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-terracotta-on-dark dark:text-dark-terracotta-on-dark tabular-nums block mb-4">03</span>
+                <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-anchor dark:text-dark-on-anchor mb-2.5">
+                    Güvenli Rezervasyon
+                </h3>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-anchor-muted dark:text-dark-on-anchor-muted max-w-prose">
+                    Ödemeniz giriş gününe kadar koruma altındadır; anahtar teslim ve check-in adımları net şekilde paylaşılır.
+                </p>
+            </div>
+
+            <!-- 04 -->
+            <div class="py-10 md:pl-12">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-terracotta-on-dark dark:text-dark-terracotta-on-dark tabular-nums block mb-4">04</span>
+                <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-light-on-anchor dark:text-dark-on-anchor mb-2.5">
+                    Mahalle Odaklı Seçim
+                </h3>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-anchor-muted dark:text-dark-on-anchor-muted max-w-prose">
+                    Yalnızca turistik merkezler değil, yürüyüşle keşfedebileceğiniz gerçek yerleşim dokusundaki evler listelenir.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 7. GUEST NOTES (Open Quote Row on Page Canvas) -->
+<section class="py-section">
+    <div class="max-w-[1440px] mx-auto px-6 lg:px-page-margin">
+        <div class="mb-12">
+            <p data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-light-terracotta-ink dark:text-dark-terracotta-ink mb-3">
+                DENEYİMLER
+            </p>
+            <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface dark:text-dark-on-surface">
+                Misafir notları
+            </h2>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-light-divider dark:divide-dark-divider border-t border-b border-light-hairline dark:border-dark-hairline">
+            <!-- Review 1 -->
+            <blockquote class="py-8 md:py-10 md:pr-10 flex flex-col justify-between gap-6">
+                <div class="flex flex-col gap-4">
+                    <div class="flex items-center gap-1 text-light-terracotta dark:text-dark-terracotta" aria-label="5 üzerinden 5 yıldız">
+                        <i data-lucide="star" class="w-3.5 h-3.5 fill-current" stroke-width="1.75" aria-hidden="true"></i>
+                        <i data-lucide="star" class="w-3.5 h-3.5 fill-current" stroke-width="1.75" aria-hidden="true"></i>
+                        <i data-lucide="star" class="w-3.5 h-3.5 fill-current" stroke-width="1.75" aria-hidden="true"></i>
+                        <i data-lucide="star" class="w-3.5 h-3.5 fill-current" stroke-width="1.75" aria-hidden="true"></i>
+                        <i data-lucide="star" class="w-3.5 h-3.5 fill-current" stroke-width="1.75" aria-hidden="true"></i>
+                    </div>
+                    <p data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface dark:text-dark-on-surface text-pretty">
+                        “Sabahları shoji perdelerinden süzülen ışıkla uyanıp iki sokak ötedeki fırından sıcak ekmek almak, Tokyo’ya ilk kez gerçekten yerleşmişim gibi hissettirdi.”
+                    </p>
+                </div>
+                <footer class="flex items-center gap-3">
+                    <span class="w-9 h-9 rounded-full bg-light-sage dark:bg-dark-sage text-dark-surface font-label text-label-sm flex items-center justify-center shrink-0">EK</span>
+                    <div class="flex flex-col">
+                        <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Elif Karaca</span>
+                        <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">Yanaka · Ekim 2026</span>
+                    </div>
+                </footer>
+            </blockquote>
+
+            <!-- Review 2 (4/5 balanced review) -->
+            <blockquote class="py-8 md:py-10 md:px-10 flex flex-col justify-between gap-6">
+                <div class="flex flex-col gap-4">
+                    <div class="flex items-center gap-1 text-light-terracotta dark:text-dark-terracotta" aria-label="5 üzerinden 4 yıldız">
+                        <i data-lucide="star" class="w-3.5 h-3.5 fill-current" stroke-width="1.75" aria-hidden="true"></i>
+                        <i data-lucide="star" class="w-3.5 h-3.5 fill-current" stroke-width="1.75" aria-hidden="true"></i>
+                        <i data-lucide="star" class="w-3.5 h-3.5 fill-current" stroke-width="1.75" aria-hidden="true"></i>
+                        <i data-lucide="star" class="w-3.5 h-3.5 fill-current" stroke-width="1.75" aria-hidden="true"></i>
+                        <i data-lucide="star" class="w-3.5 h-3.5 text-light-divider dark:text-dark-divider" stroke-width="1.75" aria-hidden="true"></i>
+                    </div>
+                    <p data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface dark:text-dark-on-surface text-pretty">
+                        “Dairenin tasarımı ve kanal manzarası fotoğraflardakiyle birebir aynıydı. Akşam saatlerinde kanal boyunda hafif bir sokak hareketliliği oluyor ama gece yarısından sonra tamamen sessizleşiyor.”
+                    </p>
+                </div>
+                <footer class="flex items-center gap-3">
+                    <span class="w-9 h-9 rounded-full bg-light-sage dark:bg-dark-sage text-dark-surface font-label text-label-sm flex items-center justify-center shrink-0">MA</span>
+                    <div class="flex flex-col">
+                        <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Murat Aydın</span>
+                        <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">Nakameguro · Eylül 2026</span>
+                    </div>
+                </footer>
+            </blockquote>
+
+            <!-- Review 3 -->
+            <blockquote class="py-8 md:py-10 md:pl-10 flex flex-col justify-between gap-6">
+                <div class="flex flex-col gap-4">
+                    <div class="flex items-center gap-1 text-light-terracotta dark:text-dark-terracotta" aria-label="5 üzerinden 5 yıldız">
+                        <i data-lucide="star" class="w-3.5 h-3.5 fill-current" stroke-width="1.75" aria-hidden="true"></i>
+                        <i data-lucide="star" class="w-3.5 h-3.5 fill-current" stroke-width="1.75" aria-hidden="true"></i>
+                        <i data-lucide="star" class="w-3.5 h-3.5 fill-current" stroke-width="1.75" aria-hidden="true"></i>
+                        <i data-lucide="star" class="w-3.5 h-3.5 fill-current" stroke-width="1.75" aria-hidden="true"></i>
+                        <i data-lucide="star" class="w-3.5 h-3.5 fill-current" stroke-width="1.75" aria-hidden="true"></i>
+                    </div>
+                    <p data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface dark:text-dark-on-surface text-pretty">
+                        “Çalışma masası yüksekliği, akustik yalıtım ve hızlı fiber internet sayesinde iki haftalık iş seyahatimi kendi evimdeki düzenle sürdürdüm.”
+                    </p>
+                </div>
+                <footer class="flex items-center gap-3">
+                    <span class="w-9 h-9 rounded-full bg-light-sage dark:bg-dark-sage text-dark-surface font-label text-label-sm flex items-center justify-center shrink-0">KT</span>
+                    <div class="flex flex-col">
+                        <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">Kenji Takahashi</span>
+                        <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">Aoyama · Kasım 2026</span>
+                    </div>
+                </footer>
+            </blockquote>
+        </div>
+    </div>
+</section>
+
+<!-- 8. TWO-COLUMN RULED FAQ -->
+<section id="destek" class="py-section bg-light-surface-elevated dark:bg-dark-surface-elevated border-t border-b border-light-hairline dark:border-dark-hairline">
+    <div class="max-w-[1440px] mx-auto px-6 lg:px-page-margin">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
+            <!-- Left 4 cols -->
+            <div class="lg:col-span-4 flex flex-col gap-5">
+                <p data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-light-terracotta-ink dark:text-dark-terracotta-ink">
+                    DESTEK
+                </p>
+                <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface dark:text-dark-on-surface">
+                    Sıkça sorulan sorular
+                </h2>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted text-pretty">
+                    Rezervasyon, check-in süreci veya uzun süreli konaklamalar hakkında ekibimizle doğrudan iletişime geçebilirsiniz.
+                </p>
+
+                <!-- Hairline-Bordered Contact Box -->
+                <div data-component-id="card-action" data-component-type="card" data-component-variant="action" class="mt-2 p-6 rounded-md border border-light-hairline dark:border-dark-hairline bg-light-surface-subtle dark:bg-dark-surface-subtle flex flex-col gap-2">
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-light-on-surface-muted dark:text-dark-on-surface-muted">
+                        DOĞRUDAN İLETİŞİM
+                    </span>
+                    <a href="mailto:destek@tokiya.jp" data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface hover:text-light-terracotta-ink dark:hover:text-dark-terracotta-ink">
+                        destek@tokiya.jp
+                    </a>
+                    <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums">
+                        09:00–21:00 JST
+                    </span>
+                </div>
+            </div>
+
+            <!-- Right 8 cols: 5 Hairline-Divided Accordion Rows -->
+            <div class="lg:col-span-8">
+                <div data-component-id="accordion-group" data-component-type="accordion" data-component-variant="group" class="divide-y divide-light-hairline dark:divide-dark-hairline border-t border-b border-light-hairline dark:border-dark-hairline">
+                    <!-- FAQ 1 (Expanded) -->
+                    <details open class="faq-item py-6 group">
+                        <summary class="flex items-center justify-between gap-4 cursor-pointer list-none font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+                            <span data-design-text-token="title-md">Gecelik fiyatlara temizlik bedeli ve konaklama vergisi dahil mi?</span>
+                            <span class="faq-symbol text-light-on-surface-muted dark:text-dark-on-surface-muted font-body text-title-lg leading-none shrink-0" aria-hidden="true">−</span>
+                        </summary>
+                        <div class="pt-3 pr-8">
+                            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted max-w-prose">
+                                Evet. TOKIYA’da gördüğünüz gecelik tutar; profesyonel temizlik, nevresim değişimi ve Tokyo Büyükşehir Konaklama Vergisi’ni kapsar. Ödeme adımında ek hizmet bedeli eklenmez.
+                            </p>
+                        </div>
+                    </details>
+
+                    <!-- FAQ 2 -->
+                    <details class="faq-item py-6 group">
+                        <summary class="flex items-center justify-between gap-4 cursor-pointer list-none font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+                            <span data-design-text-token="title-md">Anahtar teslimi ve geç saatlerde check-in nasıl işliyor?</span>
+                            <span class="faq-symbol text-light-on-surface-muted dark:text-dark-on-surface-muted font-body text-title-lg leading-none shrink-0" aria-hidden="true">+</span>
+                        </summary>
+                        <div class="pt-3 pr-8">
+                            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted max-w-prose">
+                                Giriş tarihinizden 48 saat önce size özel akıllı kilit kodu, en yakın metro çıkışından adım adım yürüyüş rehberi ve ev içi kullanım kılavuzu paylaşılır. Gece geç inişlerde dahi dilediğiniz saatte giriş yapabilirsiniz.
+                            </p>
+                        </div>
+                    </details>
+
+                    <!-- FAQ 3 -->
+                    <details class="faq-item py-6 group">
+                        <summary class="flex items-center justify-between gap-4 cursor-pointer list-none font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+                            <span data-design-text-token="title-md">İptal ve tarih değişikliği koşulları nelerdir?</span>
+                            <span class="faq-symbol text-light-on-surface-muted dark:text-dark-on-surface-muted font-body text-title-lg leading-none shrink-0" aria-hidden="true">+</span>
+                        </summary>
+                        <div class="pt-3 pr-8">
+                            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted max-w-prose">
+                                Seçkimizdeki evlerin büyük çoğunluğunda giriş tarihinden 7 gün öncesine kadar kesintisiz ücretsiz iptal ve tarih değişikliği hakkı sunulur. Her evin özel koşulu ilan detayında açıkça belirtilir.
+                            </p>
+                        </div>
+                    </details>
+
+                    <!-- FAQ 4 -->
+                    <details class="faq-item py-6 group">
+                        <summary class="flex items-center justify-between gap-4 cursor-pointer list-none font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+                            <span data-design-text-token="title-md">Uzun süreli (14 gün ve üzeri) konaklamalar için indirim uygulanıyor mu?</span>
+                            <span class="faq-symbol text-light-on-surface-muted dark:text-dark-on-surface-muted font-body text-title-lg leading-none shrink-0" aria-hidden="true">+</span>
+                        </summary>
+                        <div class="pt-3 pr-8">
+                            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted max-w-prose">
+                                Evet. 14 gece ve üzeri konaklamalarda %12, 30 gece ve üzeri aylık konaklamalarda %22 oranında otomatik uzun süreli konaklama indirimi uygulanır; haftalık ara temizlik dahildir.
+                            </p>
+                        </div>
+                    </details>
+
+                    <!-- FAQ 5 -->
+                    <details class="faq-item py-6 group">
+                        <summary class="flex items-center justify-between gap-4 cursor-pointer list-none font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+                            <span data-design-text-token="title-md">Pasaport doğrulaması Japonya yasaları gereği zorunlu mu?</span>
+                            <span class="faq-symbol text-light-on-surface-muted dark:text-dark-on-surface-muted font-body text-title-lg leading-none shrink-0" aria-hidden="true">+</span>
+                        </summary>
+                        <div class="pt-3 pr-8">
+                            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted max-w-prose">
+                                Japonya Özel Konaklama İşletmeciliği Yasası (Minpaku) uyarınca Japonya’da ikamet etmeyen misafirlerin pasaport bilgilerini giriş öncesi güvenli dijital formumuz üzerinden doğrulaması gerekmektedir.
+                            </p>
+                        </div>
+                    </details>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

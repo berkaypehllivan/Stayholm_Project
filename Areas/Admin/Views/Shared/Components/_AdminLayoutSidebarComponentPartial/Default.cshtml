@@ -5,7 +5,7 @@
         string.Equals(currentController, controller, StringComparison.OrdinalIgnoreCase);
 }
 <aside class="sidebar" id="sidebar" aria-label="Ana navigasyon">
-    <a asp-controller="Home" asp-action="Index" class="sidebar-brand" title="TOKIYA — Genel Bakış">
+    <a asp-controller="Dashboard" asp-action="Index" class="sidebar-brand" title="TOKIYA — Genel Bakış">
         <div class="brand-mark" aria-hidden="true">T</div>
         <div class="brand-text">
             <span class="brand-name">TOKIYA</span>
@@ -16,9 +16,9 @@
     <nav class="sidebar-nav">
         <div class="nav-section">
             <div class="nav-section-title">Genel</div>
-            <a asp-controller="Home" asp-action="Index"
-               class="nav-item @(IsActive("Home") ? "active" : "")"
-               aria-current="@(IsActive("Home") ? "page" : null)"
+            <a asp-controller="Dashboard" asp-action="Index"
+               class="nav-item @(IsActive("Dashboard") ? "active" : "")"
+               aria-current="@(IsActive("Dashboard") ? "page" : null)"
                title="Genel Bakış">
                 <i data-lucide="layout-dashboard"></i>
                 <span class="nav-label">Genel Bakış</span>

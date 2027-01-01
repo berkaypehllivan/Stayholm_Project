@@ -1,0 +1,300 @@
+﻿
+<script data-stitch-original-script="5633ede99318e9df===../../images/ward_yanaka.jpg|||28a2b01fb0f80890===../../images/ward_daikanyama.jpg|||dd36f2c484b01a3d===../../images/ward_nakameguro.jpg|||8ed66fc2fc33c7d2===../../images/ward_aoyama.jpg|||28a2b01fb0f80890===../../images/ward_daikanyama.jpg|||dd36f2c484b01a3d===../../images/ward_nakameguro.jpg|||5633ede99318e9df===../../images/ward_yanaka.jpg">
+    document.addEventListener('DOMContentLoaded', () => {
+        if (window.lucide) {
+            lucide.createIcons();
+        }
+
+        // 1. Sticky Navbar Hairline on Scroll
+        const navbar = document.getElementById('main-navbar');
+        const onScroll = () => {
+            if (window.scrollY > 12) {
+                navbar.classList.add('border-light-hairline', 'dark:border-dark-hairline');
+                navbar.classList.remove('border-transparent');
+            } else {
+                navbar.classList.remove('border-light-hairline', 'dark:border-dark-hairline');
+                navbar.classList.add('border-transparent');
+            }
+        };
+        window.addEventListener('scroll', onScroll, { passive: true });
+
+        // 2. Theme Toggle (Light default -> html[data-theme="dark"] + .dark class)
+        const themeToggle = document.getElementById('theme-toggle');
+        const applyTheme = (theme) => {
+            document.documentElement.setAttribute('data-theme', theme);
+            document.documentElement.classList.toggle('dark', theme === 'dark');
+        };
+        themeToggle.addEventListener('click', () => {
+            const current = document.documentElement.getAttribute('data-theme') || 'light';
+            const next = current === 'light' ? 'dark' : 'light';
+            applyTheme(next);
+            try {
+                localStorage.setItem('tokiya-theme', next);
+            } catch (e) { }
+        });
+
+        // 3. Guest Stepper in Booking Rail
+        let guests = 2;
+        const guestLabel = document.getElementById('guest-count-label');
+        document.getElementById('guest-dec').addEventListener('click', () => {
+            if (guests > 1) {
+                guests--;
+                guestLabel.textContent = guests + ' misafir';
+            }
+        });
+        document.getElementById('guest-inc').addEventListener('click', () => {
+            if (guests < 8) {
+                guests++;
+                guestLabel.textContent = guests + ' misafir';
+            }
+        });
+
+        // 4. Booking Rail Submit -> Filter & Scroll to Stays
+        document.getElementById('booking-rail-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const selectedWard = document.getElementById('rail-ward').value;
+            activateStayFilter(selectedWard);
+            document.getElementById('konaklamalar').scrollIntoView({ behavior: 'smooth' });
+        });
+
+        // 5. Interactive Neighborhood Index
+        const wardData = {
+            yanaka: {
+                title: 'Yanaka',
+                kanji: '谷中',
+                img: 'https://lh3.googleusercontent.com/aida/ALJJyrA4wIq8THFI5QucmCg3npjLJEek_5i_QacinN58l5Lq66nvmvfamUGOMijpKGSQApCg4mmojXYJXTqgaUISVOx74g13kgHo25Y-FT9c61mM8MlvR4heZmK2q5twNQdlly3o_3aZh0QDJrf0uGNlRIo_ZZJH5u0AOIEsQaG-IJfOrhEBipULG4FKhtoL1mBBEwSFvDp0r73WVHefSEuBudHfdIsfBVgG8Q3vLbAHRetmaJk-wyc9',
+                desc: 'İkinci Dünya Savaşı’ndan sağlam kalan nadir ahşap machiya evleri, sessiz tapınak avluları ve mahalle fırınlarıyla eski Tokyo’nun en dingin yüzü.',
+                station: 'Nippori İstasyonu · 6 dk',
+                count: 18
+            },
+            daikanyama: {
+                title: 'Daikanyama',
+                kanji: '代官山',
+                img: 'https://lh3.googleusercontent.com/aida/ALJJyrCNFwZUTjfv--Kz_MsBMkqRp8JxEOBqp9RV1j_-nX2YrCyU_HpdyTSeIYMCTRlggjaFtYUQ_YLsx0-JwzHy9KF7eFfUXwY7LPA3ujv74k-vyHBKU5Wi83YPc4ncuuAEYbwSp4QSFN5qav35rHtN2LrnJi1x3AMURpqNzHsz6R_-T4_GdgzEDjMSUPz46GIp7qedsqv4jWOLpqSbng1LAxeY4loyqE9n0Po2rfivOTPPZV1lofgfb6nLuos',
+                desc: 'Tasarım kitapçıları, bağımsız mimarlık stüdyoları ve ağaçlı yokuşlarıyla rafine bir şehir ritmi sunan sakin yaşam bölgesi.',
+                station: 'Daikanyama İstasyonu · 4 dk',
+                count: 24
+            },
+            nakameguro: {
+                title: 'Nakameguro',
+                kanji: '中目黒',
+                img: 'https://lh3.googleusercontent.com/aida/ALJJyrClEm0K7U-dtOXJ0tzM6E-4CpkpG9z4B0uIjSWk7sqX3WlFHS9b0nCeEQKNGOdGX64sRdcxioP-EwgxBVfsDuV61EdvX43vSpVjcFzJe5OziCYGYkFk2sl61vUEFqAKWv7Ll_cANTZgmBCf6570A_3LStdbWBvbWnQov2tSqOYTcHasQsc74_GkCAp-oVq70dVQz9V3vk4t9swK2A5jkgmC3Z6qgX3-OaM5PiSkfYdk72r_3PzMURCInZI',
+                desc: 'Meguro Kanalı boyunca uzanan yürüyüş yolları, üçüncü dalga kahveciler ve akşamüstü sakinliğiyle öne çıkan nehir semti.',
+                station: 'Nakameguro İstasyonu · 4 dk',
+                count: 31
+            },
+            aoyama: {
+                title: 'Aoyama',
+                kanji: '青山',
+                img: 'https://lh3.googleusercontent.com/aida/ALJJyrCOd0M2DzwPIFWBX9gR-hSEVlWn0PHINqnOyjye8dHaEqes42cIxWGUWfEiQWq5nzxydOQtfDfstkrKtwELR-qCOmblrGvfgAlO8CKideFMWoUlaRh-7AsA81xkiSAVjfH2i_qeJlXQpiAITK6-cOH0y-AzSuNe4beCBkVHVPTuh1Wd0UkY4V_yFDapiZjSXzMzt9zpisEmHFj5JEEdN61bNcu8lHIsFHvaIVnff0B8NFSVA7g',
+                desc: 'Çağdaş Japon mimarisinin simge yapıları, küçük sanat galerileri ve ana caddelerin arkasında saklı sessiz yerleşim sokakları.',
+                station: 'Omotesando İstasyonu · 5 dk',
+                count: 16
+            },
+            shimokitazawa: {
+                title: 'Shimokitazawa',
+                kanji: '下北沢',
+                img: 'https://lh3.googleusercontent.com/aida/ALJJyrCNFwZUTjfv--Kz_MsBMkqRp8JxEOBqp9RV1j_-nX2YrCyU_HpdyTSeIYMCTRlggjaFtYUQ_YLsx0-JwzHy9KF7eFfUXwY7LPA3ujv74k-vyHBKU5Wi83YPc4ncuuAEYbwSp4QSFN5qav35rHtN2LrnJi1x3AMURpqNzHsz6R_-T4_GdgzEDjMSUPz46GIp7qedsqv4jWOLpqSbng1LAxeY4loyqE9n0Po2rfivOTPPZV1lofgfb6nLuos',
+                desc: 'Bağımsız plak dükkânları, özenle seçilmiş ikinci el butikler ve küçük tiyatro sahneleriyle yaratıcı mahalle kültürü.',
+                station: 'Shimokitazawa İstasyonu · 3 dk',
+                count: 22
+            },
+            kiyosumi: {
+                title: 'Kiyosumi-Shirakawa',
+                kanji: '清澄白河',
+                img: 'https://lh3.googleusercontent.com/aida/ALJJyrClEm0K7U-dtOXJ0tzM6E-4CpkpG9z4B0uIjSWk7sqX3WlFHS9b0nCeEQKNGOdGX64sRdcxioP-EwgxBVfsDuV61EdvX43vSpVjcFzJe5OziCYGYkFk2sl61vUEFqAKWv7Ll_cANTZgmBCf6570A_3LStdbWBvbWnQov2tSqOYTcHasQsc74_GkCAp-oVq70dVQz9V3vk4t9swK2A5jkgmC3Z6qgX3-OaM5PiSkfYdk72r_3PzMURCInZI',
+                desc: 'Geleneksel Japon bahçesi, çağdaş sanat müzesi ve eski depolardan dönüştürülmüş kavurmahaneleriyle su kenarı semti.',
+                station: 'Kiyosumi-Shirakawa İstasyonu · 3 dk',
+                count: 14
+            },
+            asakusa: {
+                title: 'Asakusa',
+                kanji: '浅草',
+                img: 'https://lh3.googleusercontent.com/aida/ALJJyrA4wIq8THFI5QucmCg3npjLJEek_5i_QacinN58l5Lq66nvmvfamUGOMijpKGSQApCg4mmojXYJXTqgaUISVOx74g13kgHo25Y-FT9c61mM8MlvR4heZmK2q5twNQdlly3o_3aZh0QDJrf0uGNlRIo_ZZJH5u0AOIEsQaG-IJfOrhEBipULG4FKhtoL1mBBEwSFvDp0r73WVHefSEuBudHfdIsfBVgG8Q3vLbAHRetmaJk-wyc9',
+                desc: 'Sumida Nehri hattı, yüzyıllık zanaat atölyeleri ve gün doğarken sessizleşen tarihi geçitleriyle geleneksel Tokyo.',
+                station: 'Asakusa İstasyonu · 7 dk',
+                count: 27
+            }
+        };
+
+        const wardRows = document.querySelectorAll('.ward-row');
+        const previewImg = document.getElementById('ward-preview-img');
+        const previewTitle = document.getElementById('ward-preview-title');
+        const previewKanji = document.getElementById('ward-preview-kanji');
+        const previewDesc = document.getElementById('ward-preview-desc');
+        const previewStation = document.getElementById('ward-preview-station');
+        const previewCta = document.getElementById('ward-preview-cta');
+
+        wardRows.forEach((row) => {
+            row.addEventListener('click', () => {
+                const key = row.getAttribute('data-ward');
+                const info = wardData[key];
+                if (!info) return;
+
+                wardRows.forEach((r) => {
+                    r.classList.remove('bg-light-surface-sand', 'dark:bg-dark-surface-sand', 'border-l-light-terracotta', 'dark:border-l-dark-terracotta');
+                    r.classList.add('border-l-transparent');
+                    const num = r.querySelector('span');
+                    if (num) {
+                        num.classList.remove('text-light-terracotta-ink', 'dark:text-dark-terracotta-ink');
+                        num.classList.add('text-light-on-surface-muted', 'dark:text-dark-on-surface-muted');
+                    }
+                    const arrow = r.querySelector('.ward-arrow');
+                    if (arrow) arrow.classList.add('opacity-0');
+                });
+
+                row.classList.add('bg-light-surface-sand', 'dark:bg-dark-surface-sand', 'border-l-light-terracotta', 'dark:border-l-dark-terracotta');
+                row.classList.remove('border-l-transparent');
+                const activeNum = row.querySelector('span');
+                if (activeNum) {
+                    activeNum.classList.add('text-light-terracotta-ink', 'dark:text-dark-terracotta-ink');
+                    activeNum.classList.remove('text-light-on-surface-muted', 'dark:text-dark-on-surface-muted');
+                }
+                const activeArrow = row.querySelector('.ward-arrow');
+                if (activeArrow) activeArrow.classList.remove('opacity-0');
+
+                previewImg.src = info.img;
+                previewImg.alt = info.title + ' semti görünümü';
+                previewTitle.textContent = info.title;
+                previewKanji.textContent = info.kanji;
+                previewDesc.textContent = info.desc;
+                previewStation.textContent = info.station;
+                previewCta.textContent = info.title + '’daki ' + info.count + ' evi göster →';
+                previewCta.setAttribute('data-ward-filter', key);
+            });
+        });
+
+        previewCta.addEventListener('click', (e) => {
+            const key = previewCta.getAttribute('data-ward-filter');
+            if (key) {
+                activateStayFilter(key);
+            }
+        });
+
+        // 6. Curated Stays Filtering, Sorting & Favorites
+        const stayTabs = document.querySelectorAll('.stay-tab');
+        const stayCards = Array.from(document.querySelectorAll('.stay-card'));
+        const staysGrid = document.getElementById('stays-grid');
+        const staysEmpty = document.getElementById('stays-empty');
+        const resultCountEl = document.getElementById('stays-result-count');
+        const sortSelect = document.getElementById('stays-sort');
+        const headerFavCount = document.getElementById('header-fav-count');
+        const tabFavCount = document.getElementById('tab-fav-count');
+
+        let currentFilter = 'all';
+
+        const updateFavCounts = () => {
+            const favTotal = stayCards.filter((c) => c.getAttribute('data-fav') === 'true').length;
+            headerFavCount.textContent = String(favTotal);
+            tabFavCount.textContent = String(favTotal);
+        };
+
+        const renderStays = () => {
+            let visibleCount = 0;
+            stayCards.forEach((card) => {
+                const ward = card.getAttribute('data-ward');
+                const isFav = card.getAttribute('data-fav') === 'true';
+                const matches =
+                    currentFilter === 'all' ||
+                    (currentFilter === 'favorites' && isFav) ||
+                    ward === currentFilter;
+
+                if (matches) {
+                    card.classList.remove('hidden');
+                    visibleCount++;
+                } else {
+                    card.classList.add('hidden');
+                }
+            });
+
+            if (currentFilter === 'all') {
+                resultCountEl.textContent = '12 konaklama';
+            } else {
+                resultCountEl.textContent = visibleCount + ' konaklama';
+            }
+
+            if (visibleCount === 0) {
+                staysEmpty.classList.remove('hidden');
+            } else {
+                staysEmpty.classList.add('hidden');
+            }
+        };
+
+        function activateStayFilter(filterKey) {
+            currentFilter = filterKey;
+            stayTabs.forEach((tab) => {
+                const isTarget = tab.getAttribute('data-filter') === filterKey;
+                tab.setAttribute('aria-selected', isTarget ? 'true' : 'false');
+                if (isTarget) {
+                    tab.classList.add('border-light-terracotta', 'dark:border-dark-terracotta', 'text-light-on-surface', 'dark:text-dark-on-surface', 'font-label', 'text-label-lg');
+                    tab.classList.remove('border-transparent', 'text-light-on-surface-muted', 'dark:text-dark-on-surface-muted', 'font-body', 'text-body-md');
+                } else {
+                    tab.classList.remove('border-light-terracotta', 'dark:border-dark-terracotta', 'text-light-on-surface', 'dark:text-dark-on-surface', 'font-label', 'text-label-lg');
+                    tab.classList.add('border-transparent', 'text-light-on-surface-muted', 'dark:text-dark-on-surface-muted', 'font-body', 'text-body-md');
+                }
+            });
+            renderStays();
+        }
+
+        stayTabs.forEach((tab) => {
+            tab.addEventListener('click', () => {
+                activateStayFilter(tab.getAttribute('data-filter'));
+            });
+        });
+
+        document.getElementById('reset-stays-filter').addEventListener('click', () => {
+            activateStayFilter('all');
+        });
+
+        sortSelect.addEventListener('change', () => {
+            const mode = sortSelect.value;
+            const sorted = [...stayCards].sort((a, b) => {
+                const pA = Number(a.getAttribute('data-price'));
+                const pB = Number(b.getAttribute('data-price'));
+                const rA = Number(a.getAttribute('data-rating'));
+                const rB = Number(b.getAttribute('data-rating'));
+                if (mode === 'price-asc') return pA - pB;
+                if (mode === 'price-desc') return pB - pA;
+                if (mode === 'rating-desc') return rB - rA;
+                return 0;
+            });
+            sorted.forEach((card) => staysGrid.appendChild(card));
+        });
+
+        document.querySelectorAll('.fav-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const card = btn.closest('.stay-card');
+                const currentlyFav = card.getAttribute('data-fav') === 'true';
+                const nextFav = !currentlyFav;
+                card.setAttribute('data-fav', nextFav ? 'true' : 'false');
+
+                const icon = btn.querySelector('svg');
+                if (nextFav) {
+                    btn.classList.add('text-light-terracotta', 'dark:text-dark-terracotta');
+                    btn.classList.remove('text-light-on-surface', 'dark:text-dark-on-surface');
+                    if (icon) icon.classList.add('fill-current');
+                } else {
+                    btn.classList.remove('text-light-terracotta', 'dark:text-dark-terracotta');
+                    btn.classList.add('text-light-on-surface', 'dark:text-dark-on-surface');
+                    if (icon) icon.classList.remove('fill-current');
+                }
+
+                updateFavCounts();
+                if (currentFilter === 'favorites') {
+                    renderStays();
+                }
+            });
+        });
+
+        // 7. FAQ Accordion +/- Symbol Sync
+        document.querySelectorAll('.faq-item').forEach((item) => {
+            item.addEventListener('toggle', () => {
+                const sym = item.querySelector('.faq-symbol');
+                if (sym) {
+                    sym.textContent = item.open ? '−' : '+';
+                }
+            });
+        });
+    });
+</script>
+

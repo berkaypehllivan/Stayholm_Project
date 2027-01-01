@@ -7,6 +7,7 @@ using MYAcademy_StayholmProject.Dtos.CustomerDtos;
 using MYAcademy_StayholmProject.Dtos.HouseDtos;
 using MYAcademy_StayholmProject.Dtos.ReservationDtos;
 using MYAcademy_StayholmProject.Dtos.ReviewDtos;
+using MYAcademy_StayholmProject.Dtos.WardDtos;
 using MYAcademy_StayholmProject.Entities;
 
 namespace MYAcademy_StayholmProject.Mapping;
@@ -48,10 +49,12 @@ public class GeneralMapping : Profile
         CreateMap<UpdateHouseDto, House>();
         CreateMap<House, ResultHouseDto>()
             .ForMember(dest => dest.CategoryName, opt => opt.Ignore())
-            .ForMember(dest => dest.AmenityNames, opt => opt.Ignore());
+            .ForMember(dest => dest.AmenityNames, opt => opt.Ignore())
+            .ForMember(dest => dest.WardName, opt => opt.Ignore());
         CreateMap<House, GetByIdHouseDto>()
             .ForMember(dest => dest.CategoryName, opt => opt.Ignore())
-            .ForMember(dest => dest.AmenityNames, opt => opt.Ignore());
+            .ForMember(dest => dest.AmenityNames, opt => opt.Ignore())
+            .ForMember(dest => dest.WardName, opt => opt.Ignore());
         CreateMap<GetByIdHouseDto, CreateHouseDto>();
         CreateMap<CreateHouseDto, UpdateHouseDto>();
 
@@ -67,5 +70,12 @@ public class GeneralMapping : Profile
 
         CreateMap<CreateCancellationDto, Cancellation>();
         CreateMap<Cancellation, ResultCancellationDto>();
+
+        CreateMap<CreateWardDto, Ward>();
+        CreateMap<UpdateWardDto, Ward>();
+        CreateMap<Ward, ResultWardDto>();
+        CreateMap<Ward, GetByIdWardDto>();
+        CreateMap<GetByIdWardDto, CreateWardDto>();
+        CreateMap<CreateWardDto, UpdateWardDto>();
     }
 }
