@@ -1,0 +1,51 @@
+﻿<!-- 1. EDITORIAL HOSPITALITY NAVBAR -->
+<header id="main-navbar" class="tokiya-header sticky top-0 z-40 h-[76px] border-b border-transparent transition-colors duration-state-change">
+    <div class="max-w-[1440px] mx-auto h-full px-6 lg:px-page-margin flex items-center justify-between gap-6">
+        <!-- Left: Brand Lockup -->
+        <a href="#" class="inline-flex items-center gap-3 group shrink-0">
+            <span class="w-8 h-8 rounded-sm bg-light-terracotta dark:bg-dark-terracotta text-dark-surface flex items-center justify-center font-headline font-bold text-title-md leading-none">
+                T
+            </span>
+            <span data-design-text-token="title-md" class="font-headline text-title-md tracking-widest uppercase text-light-on-surface dark:text-dark-on-surface">
+                TOKIYA
+            </span>
+        </a>
+
+        <!-- Center: Quiet Wide-Spaced Navigation -->
+        <nav aria-label="Ana menü" class="hidden md:flex items-center gap-9">
+            <a href="#konaklamalar" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted hover:text-light-on-surface dark:text-dark-on-surface-muted dark:hover:text-dark-on-surface transition-colors duration-state-change">Konaklamalar</a>
+            <a href="#semtler" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted hover:text-light-on-surface dark:text-dark-on-surface-muted dark:hover:text-dark-on-surface transition-colors duration-state-change">Semtler</a>
+            <a href="#yasam-tarzi" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted hover:text-light-on-surface dark:text-dark-on-surface-muted dark:hover:text-dark-on-surface transition-colors duration-state-change">Yaşam Tarzı</a>
+            <a href="#neden-tokiya" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted hover:text-light-on-surface dark:text-dark-on-surface-muted dark:hover:text-dark-on-surface transition-colors duration-state-change">Hakkımızda</a>
+        </nav>
+
+        <!-- Right: Minimal Consumer Controls (Unboxed & Airy) -->
+        <div class="flex items-center gap-6 shrink-0">
+            <!-- Inline Typographic Language Switcher -->
+            <div class="hidden sm:inline-flex items-center gap-2 font-label text-label-sm uppercase" aria-label="Dil seçimi">
+                <button type="button" class="text-light-on-surface dark:text-dark-on-surface font-semibold pb-0.5 border-b-[1.5px] border-light-terracotta dark:border-dark-terracotta">TR</button>
+                <span class="text-light-divider dark:text-dark-divider" aria-hidden="true">/</span>
+                <button type="button" class="text-light-on-surface-muted hover:text-light-on-surface dark:text-dark-on-surface-muted dark:hover:text-dark-on-surface transition-colors duration-state-change">EN</button>
+                <span class="text-light-divider dark:text-dark-divider" aria-hidden="true">/</span>
+                <button type="button" class="text-light-on-surface-muted hover:text-light-on-surface dark:text-dark-on-surface-muted dark:hover:text-dark-on-surface transition-colors duration-state-change">JP</button>
+            </div>
+
+            <!-- Theme Toggle Button (Sun in light, Moon in dark) -->
+            <button id="theme-toggle" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Karanlık veya aydınlık temayı değiştir" class="inline-flex items-center justify-center w-9 h-9 rounded-sm text-light-on-surface hover:bg-light-surface-sand dark:text-dark-on-surface dark:hover:bg-dark-surface-sand transition-colors duration-state-change">
+                <i id="theme-icon-sun" data-lucide="sun" class="w-4 h-4 dark:hidden" stroke-width="1.75" aria-hidden="true"></i>
+                <i id="theme-icon-moon" data-lucide="moon" class="w-4 h-4 hidden dark:block" stroke-width="1.75" aria-hidden="true"></i>
+            </button>
+
+            <!-- Favorites Button -->
+            <a href="#konaklamalar" id="header-fav-btn" aria-label="Favori konaklamalar" class="relative inline-flex items-center justify-center w-9 h-9 rounded-sm text-light-on-surface hover:bg-light-surface-sand dark:text-dark-on-surface dark:hover:bg-dark-surface-sand transition-colors duration-state-change">
+                <i data-lucide="heart" class="w-4 h-4" stroke-width="1.75" aria-hidden="true"></i>
+                <span id="header-fav-count" class="absolute -top-0.5 -right-0.5 min-w-[16px] h-[16px] px-1 rounded-full bg-light-terracotta dark:bg-dark-terracotta text-dark-surface font-label text-[10px] font-semibold flex items-center justify-center tabular-nums">2</span>
+            </a>
+
+            <!-- Understated Text Link -->
+            <a href="#destek" data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface hover:text-light-terracotta-ink dark:text-dark-on-surface dark:hover:text-dark-terracotta-ink transition-colors duration-state-change">
+                Giriş Yap
+            </a>
+        </div>
+    </div>
+</header>

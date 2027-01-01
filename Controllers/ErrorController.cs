@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using MYAcademy_StayholmProject.ViewModels;
 
 namespace MYAcademy_StayholmProject.Controllers;
 
@@ -8,6 +9,7 @@ namespace MYAcademy_StayholmProject.Controllers;
 [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
 public class ErrorController : Controller
 {
+    private static readonly char[] UrlTerminators = ['?', '#'];
     private readonly ILogger<ErrorController> _logger;
 
     public ErrorController(ILogger<ErrorController> logger)
@@ -26,18 +28,38 @@ public class ErrorController : Controller
         var exceptionFeature = HttpContext.Features.Get<IExceptionHandlerPathFeature>();
         var reExecuteFeature = HttpContext.Features.Get<IStatusCodeReExecuteFeature>();
 
+        var requestPath = reExecuteFeature?.OriginalPath ?? exceptionFeature?.Path;
         var rawReturnUrl = returnUrl ?? (reExecuteFeature is not null
             ? $"{reExecuteFeature.OriginalPathBase}{reExecuteFeature.OriginalPath}{reExecuteFeature.OriginalQueryString}"
-            : null);
+            : exceptionFeature?.Path);
 
-        var safeReturnUrl = !string.IsNullOrWhiteSpace(rawReturnUrl)
-            && Url.IsLocalUrl(rawReturnUrl)
-            && !rawReturnUrl.StartsWith("/Error", StringComparison.OrdinalIgnoreCase)
-                ? rawReturnUrl
-                : null;
+        var safeReturnUrl = IsSafeReturnUrl(rawReturnUrl) ? rawReturnUrl : null;
+        var isAdminContext = StartsWithSegment(requestPath ?? safeReturnUrl, "/Admin");
+        var isAuthenticated = User.Identity?.IsAuthenticated == true;
 
-        var userName = User.Identity?.IsAuthenticated == true
-            ? (User.Identity.Name ?? "Authenticated")
+        LogError(code, exceptionFeature, reExecuteFeature, safeReturnUrl, isAuthenticated);
+
+        var model = code switch
+        {
+            StatusCodes.Status401Unauthorized or StatusCodes.Status403Forbidden
+                => BuildAccessDeniedModel(code, isAuthenticated, isAdminContext, safeReturnUrl),
+            StatusCodes.Status404NotFound
+                => BuildNotFoundModel(isAuthenticated, isAdminContext, safeReturnUrl),
+            _ => BuildGeneralErrorModel(code, isAuthenticated, isAdminContext, safeReturnUrl)
+        };
+
+        return View("Status", model);
+    }
+
+    private void LogError(
+        int code,
+        IExceptionHandlerPathFeature? exceptionFeature,
+        IStatusCodeReExecuteFeature? reExecuteFeature,
+        string? safeReturnUrl,
+        bool isAuthenticated)
+    {
+        var userName = isAuthenticated
+            ? (User.Identity?.Name ?? "Authenticated")
             : "Anonymous";
 
         if (exceptionFeature is not null)
@@ -64,16 +86,71 @@ public class ErrorController : Controller
                 safeReturnUrl,
                 userName);
         }
+    }
 
-        ViewData["ErrorCode"] = code;
-        ViewData["ReturnUrl"] = safeReturnUrl;
+    private ErrorPageViewModel BuildAccessDeniedModel(
+        int code,
+        bool isAuthenticated,
+        bool isAdminContext,
+        string? safeReturnUrl)
+    {
+        if (!isAuthenticated || code == StatusCodes.Status401Unauthorized)
+        {
+            return new ErrorPageViewModel
+            {
+                StatusCode = code,
+                PageTitle = isAuthenticated ? "Oturum Doğrulaması Gerekli" : "Giriş Gerekli",
+                Title = isAuthenticated ? "Oturum doğrulaması gerekiyor" : "Devam etmek için giriş yapın",
+                Description = isAuthenticated
+                    ? "Oturum süreniz dolmuş veya doğrulanamadı. Devam etmek için lütfen tekrar giriş yapın."
+                    : "Bu adrese erişmek için önce hesabınızla oturum açmanız gerekiyor.",
+                Icon = "lock",
+                Tone = ErrorTone.Danger,
+                ShowBackButton = false,
+                PrimaryAction = new ErrorActionViewModel(
+                    Text: isAuthenticated ? "Tekrar Giriş Yap" : "Giriş Yap",
+                    Icon: "log-in",
+                    Url: ResolveLoginUrl(safeReturnUrl))
+            };
+        }
 
-        if (code is StatusCodes.Status401Unauthorized or StatusCodes.Status403Forbidden)
-            return View("AccessDenied");
+        return new ErrorPageViewModel
+        {
+            StatusCode = code,
+            PageTitle = "Erişim Engellendi",
+            Title = "Bu sayfaya erişim izniniz yok",
+            Description = "Bu içeriği görüntülemek için gerekli yetkiye sahip değilsiniz. Bir hata olduğunu düşünüyorsanız sistem yöneticinizle iletişime geçin.",
+            Icon = "shield-alert",
+            Tone = ErrorTone.Danger,
+            ShowBackButton = true,
+            PrimaryAction = ResolveHomeAction(isAdminContext)
+        };
+    }
 
-        if (code == StatusCodes.Status404NotFound)
-            return View("PageNotFound");
+    private ErrorPageViewModel BuildNotFoundModel(
+        bool isAuthenticated,
+        bool isAdminContext,
+        string? safeReturnUrl)
+    {
+        return new ErrorPageViewModel
+        {
+            StatusCode = StatusCodes.Status404NotFound,
+            PageTitle = "Sayfa Bulunamadı",
+            Title = "Aradığınız sayfa bulunamadı",
+            Description = "Bağlantı hatalı olabilir ya da aradığınız sayfa taşınmış veya kaldırılmış olabilir.",
+            Icon = "compass",
+            Tone = ErrorTone.Neutral,
+            ShowBackButton = true,
+            PrimaryAction = ResolveContextualAction(isAuthenticated, isAdminContext, safeReturnUrl)
+        };
+    }
 
+    private ErrorPageViewModel BuildGeneralErrorModel(
+        int code,
+        bool isAuthenticated,
+        bool isAdminContext,
+        string? safeReturnUrl)
+    {
         var (title, description, icon) = code switch
         {
             StatusCodes.Status400BadRequest => (
@@ -98,10 +175,63 @@ public class ErrorController : Controller
                 "triangle-alert")
         };
 
-        ViewData["ErrorTitle"] = title;
-        ViewData["ErrorDescription"] = description;
-        ViewData["ErrorIcon"] = icon;
+        return new ErrorPageViewModel
+        {
+            StatusCode = code,
+            PageTitle = title,
+            Title = title,
+            Description = description,
+            Icon = icon,
+            Tone = ErrorTone.Warning,
+            ShowBackButton = code is StatusCodes.Status400BadRequest or StatusCodes.Status405MethodNotAllowed,
+            PrimaryAction = ResolveContextualAction(isAuthenticated, isAdminContext, safeReturnUrl)
+        };
+    }
 
-        return View("ServerError");
+    private ErrorActionViewModel ResolveContextualAction(
+        bool isAuthenticated,
+        bool isAdminContext,
+        string? safeReturnUrl)
+    {
+        if (isAdminContext && !isAuthenticated)
+        {
+            return new ErrorActionViewModel(
+                Text: "Giriş Yap",
+                Icon: "log-in",
+                Url: ResolveLoginUrl(safeReturnUrl));
+        }
+
+        return ResolveHomeAction(isAdminContext);
+    }
+
+    // Projedeki gerçek Admin / UI ana sayfa controller-action isimlerine göre güncelle.
+    private ErrorActionViewModel ResolveHomeAction(bool isAdminContext) =>
+        isAdminContext
+            ? new ErrorActionViewModel(
+                Text: "Panele Dön",
+                Icon: "layout-dashboard",
+                Url: Url.Action("Index", "Dashboard", new { area = "Admin" }) ?? "/Admin")
+            : new ErrorActionViewModel(
+                Text: "Ana Sayfaya Dön",
+                Icon: "house",
+                Url: Url.Action("Index", "Home", new { area = "" }) ?? "/");
+
+    private string ResolveLoginUrl(string? returnUrl) =>
+        Url.Action("Login", "Account", new { area = "", returnUrl }) ?? "/Account/Login";
+
+    private bool IsSafeReturnUrl(string? url) =>
+        !string.IsNullOrWhiteSpace(url)
+        && Url.IsLocalUrl(url)
+        && !StartsWithSegment(url, "/Error");
+
+    private static bool StartsWithSegment(string? url, string segment)
+    {
+        if (string.IsNullOrWhiteSpace(url) || !url.StartsWith('/'))
+            return false;
+
+        var terminatorIndex = url.IndexOfAny(UrlTerminators);
+        var pathOnly = terminatorIndex >= 0 ? url[..terminatorIndex] : url;
+
+        return new PathString(pathOnly).StartsWithSegments(segment, StringComparison.OrdinalIgnoreCase);
     }
 }

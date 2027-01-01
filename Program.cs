@@ -25,6 +25,7 @@ builder.Services.AddScoped<ICustomerService, CustomerService>();
 builder.Services.AddScoped<ICancellationService, CancellationService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<IAppUserService, AppUserService>();
+builder.Services.AddScoped<IWardService, WardService>();
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
@@ -49,7 +50,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
                 }
 
                 var returnUrl = $"{context.Request.PathBase}{context.Request.Path}{context.Request.QueryString}";
-                var targetUrl = $"{context.Options.AccessDeniedPath}?returnUrl={Uri.EscapeDataString(returnUrl)}";
+                var targetUrl = $"{context.Options.LoginPath}?returnUrl={Uri.EscapeDataString(returnUrl)}";
                 context.Response.Redirect(targetUrl);
                 return Task.CompletedTask;
             },
@@ -91,7 +92,7 @@ app.MapStaticAssets();
 
 app.MapControllerRoute(
     name: "areas",
-    pattern: "{area:exists}/{controller=Home}/{action=Index}/{id?}")
+    pattern: "{area:exists}/{controller=Dashboard}/{action=Index}/{id?}")
     .WithStaticAssets();
 
 app.MapControllerRoute(

@@ -1,0 +1,157 @@
+﻿<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    globalThis.tailwind = globalThis.tailwind || {};
+    globalThis.tailwind.config = {
+        darkMode: 'class',
+        theme: {
+            extend: {
+                colors: {
+                    'light-surface': '#F5F1E8',
+                    'light-on-surface': '#272B24',
+                    'light-on-surface-muted': '#5F615A',
+                    'light-surface-elevated': '#FFFFFF',
+                    'light-surface-subtle': '#FAF8F4',
+                    'light-surface-sand': '#EFE9DF',
+                    'light-sand-accent': '#DDD2C1',
+                    'light-anchor': '#343B30',
+                    'light-anchor-hover': '#2B3127',
+                    'light-on-anchor': '#F3F1EC',
+                    'light-on-anchor-muted': '#B8BEB2',
+                    'light-terracotta': '#C76B4A',
+                    'light-terracotta-hover': '#B45D3E',
+                    'light-terracotta-ink': '#9B4F35',
+                    'light-terracotta-on-dark': '#E39478',
+                    'light-sage': '#A8B09A',
+                    'light-hairline': '#E7E0D5',
+                    'light-divider': '#D6CCBC',
+                    'light-badge-live-bg': '#EAF0E6',
+                    'light-badge-live-text': '#3B5432',
+                    'light-badge-live-border': '#CBD8C4',
+                    'light-badge-new-bg': '#FBF1E1',
+                    'light-badge-new-text': '#8F5A14',
+                    'light-badge-new-border': '#EED9B3',
+                    'dark-surface': '#151814',
+                    'dark-on-surface': '#ECE9E2',
+                    'dark-on-surface-muted': '#A7A79E',
+                    'dark-surface-elevated': '#1E221D',
+                    'dark-surface-subtle': '#252A23',
+                    'dark-surface-sand': '#272C25',
+                    'dark-sand-accent': '#2F352C',
+                    'dark-anchor': '#1E231C',
+                    'dark-anchor-hover': '#262C24',
+                    'dark-on-anchor': '#ECE9E2',
+                    'dark-on-anchor-muted': '#9BA296',
+                    'dark-terracotta': '#D17A5B',
+                    'dark-terracotta-hover': '#DC896C',
+                    'dark-terracotta-ink': '#D17A5B',
+                    'dark-terracotta-on-dark': '#E39478',
+                    'dark-sage': '#8F9A80',
+                    'dark-hairline': '#2E342C',
+                    'dark-divider': '#3C443A',
+                    'dark-badge-live-bg': '#1F2B1D',
+                    'dark-badge-live-text': '#A9CF99',
+                    'dark-badge-live-border': '#344A30',
+                    'dark-badge-new-bg': '#2D2417',
+                    'dark-badge-new-text': '#ECC078',
+                    'dark-badge-new-border': '#524022',
+                },
+                borderRadius: {
+                    'sm': '6px',
+                    'DEFAULT': '6px',
+                    'md': '10px',
+                    'lg': '14px',
+                    'full': '9999px',
+                },
+                spacing: {
+                    'gutter-xs': '4px',
+                    'gutter-sm': '8px',
+                    'gutter-md': '16px',
+                    'gutter-lg': '24px',
+                    'gutter-xl': '32px',
+                    'section': '88px',
+                    'page-margin': '48px',
+                },
+                fontFamily: {
+                    'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+                    'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+                    'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+                    'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+                    'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+                    'kanji': ['"Noto Sans JP"', 'sans-serif'],
+                },
+                fontSize: {
+                    'display-lg': ['48px', { lineHeight: '54px', letterSpacing: '-0.03em', fontWeight: '600' }],
+                    'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.025em', fontWeight: '600' }],
+                    'headline-lg': ['34px', { lineHeight: '42px', letterSpacing: '-0.02em', fontWeight: '600' }],
+                    'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.02em', fontWeight: '600' }],
+                    'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.015em', fontWeight: '600' }],
+                    'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '-0.01em', fontWeight: '600' }],
+                    'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+                    'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+                    'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+                    'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+                    'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.12em', fontWeight: '600' }],
+                    'kanji-micro': ['12px', { lineHeight: '18px', letterSpacing: '0.06em', fontWeight: '400' }],
+                },
+                transitionDuration: {
+                    'state-change': '150ms',
+                    'surface-enter': '220ms',
+                },
+                transitionDelay: {
+                    'state-change': '0ms',
+                    'surface-enter': '0ms',
+                },
+                transitionTimingFunction: {
+                    'state-change': 'ease-out',
+                    'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+                },
+            },
+        },
+    };
+    if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500&amp;display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest"></script>
+<style>
+    [hidden] {
+        display: none !important;
+    }
+
+    /* Seamless translucent sticky header matching Light & Dark tokens */
+    .tokiya-header {
+        background-color: rgba(245, 241, 232, 0.92);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+    }
+
+    html[data-theme="dark"] .tokiya-header,
+    html.dark .tokiya-header {
+        background-color: rgba(21, 24, 20, 0.90);
+    }
+
+    /* Subtle dark gradient scrim only on bottom-left caption of hero photo */
+    .hero-caption-scrim {
+        background: linear-gradient(to top, rgba(21, 24, 20, 0.62) 0%, rgba(21, 24, 20, 0.18) 55%, rgba(21, 24, 20, 0) 100%);
+    }
+
+    /* Clean date & select styling inside docked rail */
+    .rail-input {
+        background: transparent;
+        border: 0;
+        padding: 0;
+        box-shadow: none !important;
+    }
+
+        .rail-input:focus {
+            outline: none;
+            box-shadow: none !important;
+        }
+
+    /* Hide default details marker */
+    details > summary::-webkit-details-marker {
+        display: none;
+    }
+</style>

@@ -7,15 +7,17 @@
     var houseId = ViewData["HouseId"]?.ToString();
     var isEdit = !string.IsNullOrEmpty(houseId);
 
-ViewData["Title"] = isEdit ? "Konaklamayı Güncelle" : "Yeni Konaklama Ekle";
-ViewData["Breadcrumbs"] = new List<BreadcrumbItem>
-{
-    new("Evler", "House", "HouseList"),
-    new(isEdit ? "Güncelle" : "Yeni Ekle")
-};
-    // Controller'daki Category ve Amenity DTO tipleri paylaşılmadığı için Id ve Name alanları üzerinden okunur.
-    // Compile-time güvenliği için PopulateSelectionListsAsync içinde SelectListItem üretmek daha sağlıklıdır.
+    ViewData["Title"] = isEdit ? "Konaklamayı Güncelle" : "Yeni Konaklama Ekle";
+    ViewData["Breadcrumbs"] = new List<BreadcrumbItem>
+    {
+        new("Evler", "House", "HouseList"),
+        new(isEdit ? "Güncelle" : "Yeni Ekle")
+    };
+
+    // Controller'daki Category, Ward ve Amenity DTO tipleri paylaşılmadığı için Id ve Name alanları üzerinden okunur.
+    // Compile-time güvenliği için SelectListItem (asp-items) kullanmak daha sağlıklıdır.
     var categoryOptions = (ViewData["CategoryOptions"] as IEnumerable)?.Cast<dynamic>().ToList() ?? new List<dynamic>();
+    var wardOptions = (ViewData["WardOptions"] as IEnumerable)?.Cast<dynamic>().ToList() ?? new List<dynamic>();
     var amenityOptions = (ViewData["AmenityOptions"] as IEnumerable)?.Cast<dynamic>().ToList() ?? new List<dynamic>();
     var selectedAmenityIds = new HashSet<string>(Model?.AmenityIds ?? new List<string>(), StringComparer.Ordinal);
     var priceValue = Model?.PricePerNight > 0
@@ -77,12 +79,6 @@ ViewData["Breadcrumbs"] = new List<BreadcrumbItem>
             font-size: 12.5px;
             color: var(--text-secondary);
             margin-top: 2px;
-        }
-
-        .form-grid-2 {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 14px;
         }
 
         .form-grid-3 {
@@ -437,7 +433,7 @@ ViewData["Breadcrumbs"] = new List<BreadcrumbItem>
         }
 
         @@media (max-width: 640px) {
-            .form-grid-2, .form-grid-3 {
+            .form-grid-3 {
                 grid-template-columns: 1fr;
             }
 
@@ -484,7 +480,7 @@ ViewData["Breadcrumbs"] = new List<BreadcrumbItem>
                 <div class="card-header">
                     <div>
                         <h2 class="card-title">Temel Bilgiler</h2>
-                        <p class="card-subtitle">Konaklamanın başlığı, açıklaması ve konum bilgileri.</p>
+                        <p class="card-subtitle">Konaklamanın başlığı, açıklaması ve semt seçimi.</p>
                     </div>
                 </div>
                 <div class="card-body">
@@ -500,17 +496,26 @@ ViewData["Breadcrumbs"] = new List<BreadcrumbItem>
                         <span asp-validation-for="Description" class="validation-msg"></span>
                     </div>
 
-                    <div class="form-grid-2">
-                        <div class="form-group" style="margin-bottom:0;">
-                            <label asp-for="City" class="form-label">Şehir *</label>
-                            <input asp-for="City" class="form-control" id="cityInput" maxlength="100" placeholder="Şehir girin." required />
-                            <span asp-validation-for="City" class="validation-msg"></span>
-                        </div>
-                        <div class="form-group" style="margin-bottom:0;">
-                            <label asp-for="District" class="form-label">Semt / İlçe *</label>
-                            <input asp-for="District" class="form-control" id="districtInput" maxlength="100" placeholder="Semt/İlçe girin." required />
-                            <span asp-validation-for="District" class="validation-msg"></span>
-                        </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label asp-for="WardId" class="form-label">Semt *</label>
+                        <select asp-for="WardId" class="form-control" id="wardSelect" required>
+                            <option value="">Semt seçiniz...</option>
+                            @foreach (var ward in wardOptions)
+                            {
+                                string wardId = Convert.ToString(ward.Id) ?? "";
+                                string wardName = Convert.ToString(ward.Name) ?? "";
+                                var isSelected = string.Equals(Model?.WardId, wardId, StringComparison.Ordinal);
+
+                                <option value="@wardId" selected="@isSelected">@wardName</option>
+                            }
+                        </select>
+                        @if (wardOptions.Count == 0)
+                        {
+                            <span class="form-hint" style="color: var(--danger);">
+                                Sistemde kayıtlı semt bulunmuyor. Önce semt ekleyin.
+                            </span>
+                        }
+                        <span asp-validation-for="WardId" class="validation-msg"></span>
                     </div>
                 </div>
             </section>
@@ -718,7 +723,7 @@ ViewData["Breadcrumbs"] = new List<BreadcrumbItem>
                     <div class="preview-title" id="previewTitle">Konaklama Adı</div>
                     <div class="preview-meta">
                         <i data-lucide="map-pin"></i>
-                        <span id="previewLocation">Semt, Şehir</span>
+                        <span id="previewLocation">Semt seçilmedi</span>
                     </div>
                     <div class="preview-footer">
                         <span class="preview-meta" id="previewRooms">2 kişi · 1 oda · 1 banyo</span>
@@ -867,8 +872,7 @@ ViewData["Breadcrumbs"] = new List<BreadcrumbItem>
 
             // ---------- Canlı Özet Önizleme ----------
             const titleInput = document.getElementById('titleInput');
-            const cityInput = document.getElementById('cityInput');
-            const districtInput = document.getElementById('districtInput');
+            const wardSelect = document.getElementById('wardSelect');
             const priceInput = document.getElementById('priceInput');
             const capacityInput = document.getElementById('capacityInput');
             const bedroomInput = document.getElementById('bedroomInput');
@@ -876,16 +880,18 @@ ViewData["Breadcrumbs"] = new List<BreadcrumbItem>
 
             function updatePreview() {
                 document.getElementById('previewTitle').textContent = titleInput.value.trim() || 'Konaklama Adı';
-                const loc = [districtInput.value.trim(), cityInput.value.trim()].filter(Boolean).join(', ');
-                document.getElementById('previewLocation').textContent = loc || 'Semt, Şehir';
+                const selectedOption = wardSelect.options[wardSelect.selectedIndex];
+                const wardText = wardSelect.value && selectedOption ? selectedOption.text.trim() : '';
+                document.getElementById('previewLocation').textContent = wardText || 'Semt seçilmedi';
                 const p = Number(priceInput.value) || 0;
                 document.getElementById('previewPrice').textContent = '¥' + p.toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
                 document.getElementById('previewRooms').textContent =
                     `${capacityInput.value || 0} kişi · ${bedroomInput.value || 0} oda · ${bathroomInput.value || 0} banyo`;
             }
 
-            [titleInput, cityInput, districtInput, priceInput, capacityInput, bedroomInput, bathroomInput]
+            [titleInput, priceInput, capacityInput, bedroomInput, bathroomInput]
                 .forEach(el => el.addEventListener('input', updatePreview));
+            wardSelect.addEventListener('change', updatePreview);
 
             updatePreview();
             syncCoverBadgesAndPreview();

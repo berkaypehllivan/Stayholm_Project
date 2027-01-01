@@ -13,6 +13,7 @@ public class HouseService : IHouseService
     private readonly IMongoCollection<House> _houseCollection;
     private readonly IMongoCollection<Category> _categoryCollection;
     private readonly IMongoCollection<Amenity> _amenityCollection;
+    private readonly IMongoCollection<Ward> _wardCollection;
     private readonly IMongoCollection<Reservation> _reservationCollection;
     private readonly IMapper _mapper;
 
@@ -21,6 +22,7 @@ public class HouseService : IHouseService
         _houseCollection = dbContext.Houses;
         _categoryCollection = dbContext.Categories;
         _amenityCollection = dbContext.Amenities;
+        _wardCollection = dbContext.Wards;
         _reservationCollection = dbContext.Reservations;
         _mapper = mapper;
     }
@@ -84,6 +86,7 @@ public class HouseService : IHouseService
     {
         var categoryIds = houses.Select(x => x.CategoryId).Where(x => !string.IsNullOrEmpty(x)).Distinct().ToList();
         var amenityIds = houses.SelectMany(x => x.AmenityIds ?? new List<string>()).Distinct().ToList();
+        var wardIds = houses.Select(x => x.WardId).Where(x => !string.IsNullOrEmpty(x)).Distinct().ToList();
 
         var categories = categoryIds.Count > 0
             ? await _categoryCollection.Find(x => categoryIds.Contains(x.Id)).ToListAsync()
@@ -91,9 +94,13 @@ public class HouseService : IHouseService
         var amenities = amenityIds.Count > 0
             ? await _amenityCollection.Find(x => amenityIds.Contains(x.Id)).ToListAsync()
             : new List<Amenity>();
+        var wards = wardIds.Count > 0
+            ? await _wardCollection.Find(x => wardIds.Contains(x.Id)).ToListAsync()
+            : new List<Ward>();
 
         var categoryDict = categories.ToDictionary(x => x.Id, x => x.CategoryName);
         var amenityDict = amenities.ToDictionary(x => x.Id, x => x.Name);
+        var wardDict = wards.ToDictionary(x => x.Id, x => x.Name);
 
         foreach (var dto in dtos)
         {
@@ -101,6 +108,7 @@ public class HouseService : IHouseService
             dto.AmenityNames = (dto.AmenityIds ?? new List<string>())
                 .Select(aid => amenityDict.TryGetValue(aid, out var aName) ? aName : "-")
                 .ToList();
+            dto.WardName = wardDict.TryGetValue(dto.WardId, out var wardName) ? wardName : "—";
         }
 
         return dtos;

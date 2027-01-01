@@ -25,4 +25,5 @@ public class MongoDbContext
     public IMongoCollection<Customer> Customers => _database.GetCollection<Customer>(_settings.CustomerCollectionName);
     public IMongoCollection<Reservation> Reservations => _database.GetCollection<Reservation>(_settings.ReservationCollectionName);
     public IMongoCollection<Cancellation> Cancellations => _database.GetCollection<Cancellation>(_settings.CancellationCollectionName);
+    public IMongoCollection<Ward> Wards => _database.GetCollection<Ward>(_settings.WardCollectionName);
 }

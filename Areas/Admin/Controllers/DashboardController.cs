@@ -3,11 +3,11 @@ using MYAcademy_StayholmProject.Services.Abstract;
 
 namespace MYAcademy_StayholmProject.Areas.Admin.Controllers;
 
-public class HomeController : AdminBaseController
+public class DashboardController : AdminBaseController
 {
     private readonly IDashboardService _dashboardService;
 
-    public HomeController(IDashboardService dashboardService)
+    public DashboardController(IDashboardService dashboardService)
     {
         _dashboardService = dashboardService;
     }
